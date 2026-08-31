@@ -353,10 +353,18 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           Disasm: call 0x100013e0 = hàm CRC; cmp esi,0xF79A83B8 @0x1000194F;
           cmp eax,0x645D8DE0 @0x1000195B; jne 0x10001d2e (CRC Error → 5000ms → ExitProcess 0)
           @0x10001960.
-          **PATCH ĐÃ ÁP DỤNG**: font.dll raw 0xD60 (VA 0x10001960): 0F85C8030000 →
-          660F1F440000 (6-byte NOP). Backup: font.dll.bak. Tool: tools/patch_fontdll_crc.py
-          (verify bytes trước khi patch, chống patch 2 lần), tools/fontdll_strings.py,
-          tools/fontdll_crc_refs.py (xref + CRC thực tế).
+        - **CHI TIẾT CRC font.dll (bổ sung 31/8 tối)**:
+          - Hàm CRC @VA 0x100013E0: fopen/fread 0x400/chuẩn byte-serial XOR bảng @0x1000F600,
+            return ~crc. Bảng **sinh runtime** (trên disk .data chưa init — không tìm thấy
+            bảng chuẩn/poly EDB88320 trong file) → thuật toán rất có thể CRC-32 chuẩn
+            (không chốt được 100% poly từ disk — nhưng KHÔNG ảnh hưởng patch).
+          - CRC thực tế: Welcome.bmp=0x7FF20793 (expected 0xF79A83B8 — SAI), s.cfg không
+            tồn tại (expected 0x645D8DE0 — FAIL). Cả 2 fail → luôn chết 5s.
+          - Patch: NOP jne @VA 0x10001960 (raw 0xD60) — done, backup font.dll.bak.
+            Tools: tools/patch_fontdll_crc.py (verify bytes, chống patch 2 lần),
+            fontdll_strings.py, fontdll_crc_refs.py, fontdll_crc_fn.py, fontdll_crc_table.py.
+          - log2.txt (17:27:32) khớp: hiển thị chữ HANGUL (client dùng codepage sai khi
+            chạy không có font hook đúng) + không có dòng loginID (chưa đến bước login).
         - **HÀNH ĐỘNG TIẾP THEO (theo kết luận CRC)**: (1) chạy lại launcher (LS 8688) —
           client phải sống qua mốc 5s; (2) nếu vẫn thoát: tìm check khác trong YGOnline.exe
           (agent RE đang tiếp tục — CLIENT_DEEP_MAP.md); (3) nếu vào được game: chốt chain,

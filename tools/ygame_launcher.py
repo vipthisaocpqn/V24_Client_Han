@@ -208,6 +208,40 @@ def patch_session_cfg(cfg_path, ls_host, ls_port, count=3):
         f.write("\n".join(lines) + "\n")
     return changed
 
+def inject_dll(pid, dll_path):
+    """DLL injection cổ điển (giống YGOnline.Program.InjectDll trong .Launcher.dat):
+    OpenProcess -> VirtualAllocEx -> WriteProcessMemory(dll path) -> CreateRemoteThread(LoadLibraryA)."""
+    import ctypes
+    PROCESS_ALL_ACCESS = 0x1F0FFF
+    MEM_COMMIT = 0x1000
+    MEM_RESERVE = 0x2000
+    PAGE_READWRITE = 0x04
+    k32 = ctypes.windll.kernel32
+    h = k32.OpenProcess(PROCESS_ALL_ACCESS, False, pid)
+    if not h:
+        return False
+    try:
+        dll_bytes = dll_path.encode("ascii") + b"\x00"
+        addr = k32.VirtualAllocEx(h, None, len(dll_bytes), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE)
+        if not addr:
+            return False
+        written = ctypes.c_size_t(0)
+        if not k32.WriteProcessMemory(h, addr, dll_bytes, len(dll_bytes), ctypes.byref(written)):
+            return False
+        loadlib = k32.GetProcAddress(k32.GetModuleHandleA(b"kernel32.dll"), b"LoadLibraryA")
+        if not loadlib:
+            return False
+        thread = k32.CreateRemoteThread(h, None, 0, loadlib, addr, 0, None)
+        if not thread:
+            return False
+        k32.WaitForSingleObject(thread, 5000)
+        k32.CloseHandle(thread)
+        return True
+    finally:
+        k32.CloseHandle(h)
+
+
+def main():
 
 def main():
     # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
@@ -301,42 +335,32 @@ def main():
                 log("✓ GS endpoint: %s:%d" % ep)
             else:
                 log("⚠ Không parse được IP:port GS từ reply")
-            # --- Launch client: dùng .Launcher.dat (exe .NET trung gian của họ) ---
-            # Nó làm trọn bộ: YGOnline.exe "<ip> <port> 0 1000 <user> <pass>" + set
-            # LRCodePage/LRLCID + inject font.dll & imm32.dll + SetParent + WaitForExit
-            try:
-                injector = os.path.join(CLIENT_ROOT, ".Launcher.dat")
-                if not os.path.isfile(injector):
-                    injector = r"D:\Launcher.dat"
-                args_str = "%s %d %s %s" % (host.strip(), int(port or 1303), user, passw)
-                log("→ Chạy injector: %s [%s]" % (injector, args_str))
-                proc = subprocess.Popen([injector, host.strip(), str(int(port or 1303)), user, passw],
-                                        cwd=CLIENT_ROOT)
-                log("Injector PID %d — chờ 3 giây xem client sống..." % proc.pid)
-                time.sleep(3)
-                if proc.poll() is None:
-                    log("✓ Injector + client đang chạy (PID %d)" % proc.pid)
-                else:
-                    log("✗ Injector đã thoát, exit=%s" % proc.returncode)
-                c.close()
-                return
-            except Exception as e2:
-                log("LỖI launch qua injector: %s — fallback chạy client trực tiếp" % e2)
-            # Fallback: chạy client trực tiếp + env VN + args
+            # --- Launch client: launcher tự làm chain (args + env + inject font.dll/imm32.dll) ---
             try:
                 args_str = "%s %d 0 1000 %s %s" % (host.strip(), int(port or 1303), user, passw)
                 env = dict(os.environ)
                 env["LRCodePage"] = "1258"
                 env["LRLCID"] = "1066"
+                log("→ Launch YGOnline.exe [%s] + env VN" % args_str)
                 proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR, env=env)
-                log("→ YGOnline.exe PID %d args [%s]" % (proc.pid, args_str))
-                time.sleep(3)
-                if proc.poll() is None:
-                    log("✓ Client đang chạy (PID %d)" % proc.pid)
+                log("Client PID %d — chờ 4 giây rồi inject..." % proc.pid)
+                time.sleep(4)
+                if proc.poll() is not None:
+                    log("✗ Client đã thoát sớm, exit=%s" % proc.returncode)
                 else:
-                    log("✗ Client thoát exit=%s" % proc.returncode)
-            except Exception as e3:
-                log("LỖI launch trực tiếp: %s" % e3)
+                    log("✓ Client sống (PID %d) — thử inject font.dll" % proc.pid)
+                    ok_font = inject_dll(proc.pid, os.path.join(CLIENT_DIR, "font.dll"))
+                    log("Inject font.dll: %s" % ("THÀNH CÔNG" if ok_font else "THẤT BẠI"))
+                    imm = os.path.join(CLIENT_DIR, "imm32.dll")
+                    if os.path.isfile(imm):
+                        ok_imm = inject_dll(proc.pid, imm)
+                        log("Inject imm32.dll: %s" % ("THÀNH CÔNG" if ok_imm else "THẤT BẠI"))
+                    else:
+                        log("• imm32.dll không có — bỏ qua (FontMod/ddraw đã đủ cho font Việt)")
+                c.close()
+                return
+            except Exception as e2:
+                log("LỖI launch: %s" % e2)
             c.close()
         except Exception as e:
             log("LỖI: %s" % e)

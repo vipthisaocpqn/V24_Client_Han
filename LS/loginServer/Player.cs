@@ -398,7 +398,41 @@ namespace loginServer
 					Client.Send(array34, array34.Length);
 					return;
 				}
-				Client.Send(array25, array25.Length);
+				if (World.新协议 == 1)
+				{
+					// Phương ngữ mới (client đời mới): reply 0x8001 36B khớp capture gốc:
+					// [01 80][20 00][00 00 00 00][e8 03][ulen2][user][plen2][pass][14 00][session 14 ký tự]
+					try
+					{
+						string session = "KRN60B" + DateTime.Now.ToString("yyMMddHHmmss");
+						byte[] uB = Encoding.Default.GetBytes(text2);
+						byte[] pB = Encoding.Default.GetBytes(text3);
+						byte[] sB = Encoding.Default.GetBytes(session);
+						byte[] pk = new byte[4 + 4 + 2 + 2 + uB.Length + 2 + pB.Length + 2 + sB.Length];
+						pk[0] = 1;
+						pk[1] = 128;
+						Buffer.BlockCopy(BitConverter.GetBytes(32), 0, pk, 2, 2);
+						// [4..7] = 00000000, [8..9] = e8 03 (1000)
+						pk[8] = 0xe8;
+						pk[9] = 0x03;
+						Buffer.BlockCopy(BitConverter.GetBytes((ushort)uB.Length), 0, pk, 10, 2);
+						Buffer.BlockCopy(uB, 0, pk, 12, uB.Length);
+						Buffer.BlockCopy(BitConverter.GetBytes((ushort)pB.Length), 0, pk, 12 + uB.Length, 2);
+						Buffer.BlockCopy(pB, 0, pk, 14 + uB.Length, pB.Length);
+						Buffer.BlockCopy(BitConverter.GetBytes((ushort)sB.Length), 0, pk, 14 + uB.Length + pB.Length, 2);
+						Buffer.BlockCopy(sB, 0, pk, 16 + uB.Length + pB.Length, sB.Length);
+						Client.Send(pk, pk.Length);
+					}
+					catch (Exception exNew)
+					{
+						Form1.WriteLine(1, "reply 0x8001 mới lỗi: " + exNew.Message);
+						Client.Send(array25, array25.Length);
+					}
+				}
+				else
+				{
+					Client.Send(array25, array25.Length);
+				}
 				uidd = text2;
 				World.踢出非本线ID(text2);
 				RxjhClass.更新登陆IP(text2, Client.ToString());
@@ -487,7 +521,25 @@ namespace loginServer
 					byte[] array6 = new byte[array5.Length + 4];
 					Buffer.BlockCopy(array5, 0, array6, 0, array5.Length);
 					Buffer.BlockCopy(BitConverter.GetBytes(serverClass.ServerList[num2 - 1].ServerZId), 0, array6, array6.Length - 2, 2);
-					Client.Send(array6, array6.Length);
+					if (World.新协议 == 1)
+					{
+						// Phương ngữ mới (capture gốc 41B): [64 80][25 00][0c 00][ip ASCII][port u16 LE][chan_len2][tên][00 00]
+						byte[] pkNew = new byte[4 + 2 + bytes.Length + 2 + 2 + bytes3.Length + 2];
+						pkNew[0] = 100;
+						pkNew[1] = 128;
+						Buffer.BlockCopy(BitConverter.GetBytes(pkNew.Length - 4), 0, pkNew, 2, 2);
+						Buffer.BlockCopy(BitConverter.GetBytes((ushort)bytes.Length), 0, pkNew, 4, 2);
+						Buffer.BlockCopy(bytes, 0, pkNew, 6, bytes.Length);
+						byte[] port2 = BitConverter.GetBytes((ushort)int.Parse(serverClass.ServerList[num2 - 1].SERVER_PORT));
+						Buffer.BlockCopy(port2, 0, pkNew, 6 + bytes.Length, 2);
+						Buffer.BlockCopy(BitConverter.GetBytes((ushort)bytes3.Length), 0, pkNew, 8 + bytes.Length, 2);
+						Buffer.BlockCopy(bytes3, 0, pkNew, 10 + bytes.Length, bytes3.Length);
+						Client.Send(pkNew, pkNew.Length);
+					}
+					else
+					{
+						Client.Send(array6, array6.Length);
+					}
 					playerS2.原服务器序号 = serverClass.ServerList[num2 - 1].ServerId;
 					playerS2.原服务器IP = serverClass.ServerList[num2 - 1].SERVER_IP;
 					playerS2.原服务器端口 = serverClass.ServerList[num2 - 1].SERVER_PORT;

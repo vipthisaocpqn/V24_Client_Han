@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Timers;
@@ -78,6 +79,70 @@ namespace loginServer
 		public Form1()
 		{
 			InitializeComponent();
+			_instance = this;
+			KhoiTaoLogBox();
+		}
+
+		private static Form1 _instance;
+
+		// === Log box moi (31/8): RichTextBox cho phep chon/copy log (Ctrl+A/Ctrl+C + menu chuot phai) ===
+		private RichTextBox LogBox;
+
+		private void KhoiTaoLogBox()
+		{
+			LogBox = new RichTextBox();
+			LogBox.ReadOnly = true;
+			LogBox.BackColor = Color.White;
+			LogBox.Font = new Font("Consolas", 9f);
+			LogBox.Dock = DockStyle.Fill;
+			LogBox.BorderStyle = BorderStyle.None;
+			LogBox.ContextMenuStrip = new ContextMenuStrip();
+			var miCopy = new ToolStripMenuItem("Copy");
+			miCopy.Click += delegate { LogBox.Copy(); };
+			var miSelAll = new ToolStripMenuItem("Select all");
+			miSelAll.Click += delegate { LogBox.SelectAll(); };
+			LogBox.ContextMenuStrip.Items.Add(miCopy);
+			LogBox.ContextMenuStrip.Items.Add(miSelAll);
+			GraphPanel.Controls.Add(LogBox);
+			LogBox.BringToFront();
+		}
+
+		// Mau theo loai log — dung chung cho RichTextBox (giong bang mau cua Graphics cu)
+		private static Color MauLog(int type)
+		{
+			switch (type)
+			{
+				case 1: return Color.Red;
+				case 3: return Color.Green;
+				case 4: return Color.Teal;
+				case 5: return Color.DodgerBlue;
+				case 6: return Color.Blue;
+				default: return Color.Black;
+			}
+		}
+
+		private void AppendLogSafe(TxtClass item)
+		{
+			try
+			{
+				if (LogBox == null || LogBox.IsDisposed) return;
+				if (LogBox.InvokeRequired)
+				{
+					LogBox.BeginInvoke((MethodInvoker)delegate { AppendLogSafe(item); });
+					return;
+				}
+				Color c = MauLog(item.type);
+				LogBox.SelectionStart = LogBox.TextLength;
+				LogBox.SelectionLength = 0;
+				LogBox.SelectionColor = c;
+				LogBox.AppendText(item.Txt + Environment.NewLine);
+				// gioi han ~500 dong de tranh RAM phinh
+				if (LogBox.Lines.Length > 500)
+				{
+					LogBox.Lines = LogBox.Lines.Skip(LogBox.Lines.Length - 500).ToArray();
+				}
+			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.AppendLogSafe] " + exLog.Message); }
 		}
 
 		private void GraphPanel_Paint(object sender, PaintEventArgs e)
@@ -139,22 +204,36 @@ namespace loginServer
 				break;
 			case 99:
 				logo.FileTxtLog1(txtt);
+				txt.Add(new TxtClass(type, txtt));
 				return;
 			}
 			int num = 20;
-			txt.Add(new TxtClass(type, txtt));
-			int count = txt.Count;
-			if (num <= 0)
+			TxtClass item = new TxtClass(type, txtt);
+			lock (txt)
 			{
-				num = 20;
-			}
-			if (count > num)
-			{
-				for (int i = 0; i < count - num; i++)
+				txt.Add(item);
+				int count = txt.Count;
+				if (num <= 0)
 				{
-					txt.RemoveAt(0);
+					num = 20;
+				}
+				if (count > num)
+				{
+					for (int i = 0; i < count - num; i++)
+					{
+						txt.RemoveAt(0);
+					}
 				}
 			}
+			// RichTextBox log (31/8): cap nhat UI tu socket thread an toan qua BeginInvoke
+			try
+			{
+				if (_instance != null && _instance.LogBox != null && !_instance.LogBox.IsDisposed)
+				{
+					_instance.AppendLogSafe(item);
+				}
+			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.WriteLine.LogBox] " + exLog.Message); }
 		}
 
 		private void Form1_Load(object sender, EventArgs e)

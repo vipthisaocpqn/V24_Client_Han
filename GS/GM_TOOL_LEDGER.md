@@ -288,6 +288,19 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           (login + version + serverlist; opcodes đúng thứ tự)
         * VIỆC TIẾP: (a) decode reply 0x8010 (IP:port GS); (b) tìm cách YGOnline nhận session
           (cmd args/file); (c) test với LS thật (cần SQL + DB); (d) build exe launcher.
+      - **✅ TEST LS THẬT PASS TOÀN BỘ FLOW (31/8 chiều)** — LS+GS thật chạy (LS 1303/1445,
+        GS 1991, GS↔LS ESTABLISHED), SQL PC-CUA-THINH-VL/sa/123 (sa/123 KHÔNG phải wang567),
+        DB rxjhaccount có sẵn account `001100/963963` (và 000000/000000...):
+        - 0x8000 login → `01 80 15 00 00 00 33 00 06 00 001100 00 06 00 001100 00` (26B,
+          LS ghi username 2 lần, len field 0x15 tính thiếu — parser phải hút pending)
+        - 0x800A version → 40B LOGIN_SERVER_00 chuẩn (opcode SAI trước đây 0x800E → LS
+          disconnect vì default → Dispose; đúng theo case 32778)
+        - 0x8016 serverlist → 359B: 1 server "热血江湖(新服)" + 2 kênh "电信专线-1"/"移动专线-2"
+          (GB18030) — cần GS đã kết nối LS trước (else exception vì 查询服务器 null)
+        - LS UI log: đã thay Graphics vẽ log bằng RichTextBox (Ctrl+C/Ctrl+A + menu Copy/Select
+          all, màu theo type, lock(txt) + BeginInvoke thread-safe, giới hạn 500 dòng) — build 0 error
+        - CÒN LẠI: decode reply 0x800C (IP:port GS) + launch YGOnline.exe (cách truyền session)
+          + build exe launcher
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

@@ -299,8 +299,40 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           (GB18030) — cần GS đã kết nối LS trước (else exception vì 查询服务器 null)
         - LS UI log: đã thay Graphics vẽ log bằng RichTextBox (Ctrl+C/Ctrl+A + menu Copy/Select
           all, màu theo type, lock(txt) + BeginInvoke thread-safe, giới hạn 500 dòng) — build 0 error
-        - CÒN LẠI: decode reply 0x800C (IP:port GS) + launch YGOnline.exe (cách truyền session)
-          + build exe launcher
+        - **✅ 0x800C HOÀN TẤT + DECODE TOÀN BỘ CHUỖI LAUNCHER CŨ (31/8 tối)**:
+          * Reply 0x8064 (select server): `[64 80][len2][ip_len2 LE][ip ASCII][port u16 LE][chan_len2][tên kênh GB18030]×2`
+            — e2e 4/4 PASS; LS thật trả `127.0.0.1:1991` đúng port GS
+          * **`.Launcher.dat` = injector .NET (YGOnline.Program) — decompile IL bằng dotnet-ildasm**:
+            Main nhận 4 args: IP (default 116.118.44.168), Port (default 8688), Username, Password
+            → Start Client\YGOnline.exe `"<ip> <port> 0 1000 <user> <pass>"`
+            → Env LRCodePage=1258 (VN), LRLCID=1066 (VN)
+            → Sleep 3s → OpenProcess → Inject Client\font.dll (hook font) + Client\imm32.dll (hook IME)
+            → FindWindow("YGOnline") → SetParent (embed game vào launcher) → WaitForExit
+          * **HTTP login API server lậu (8080)**: `POST /LoginService.asmx/Login` body
+            `user=X&password=Y&token=<MAC>` → XML `<LoginResult><Success>true</Success>
+            <TokenPassword>AGf0zu0vsKsZ</TokenPassword><User>..</User><Name>..</Name><Status>0</Status></LoginResult>`
+            — TokenPassword 12 ký tự Base62 = pass client gửi LS (khác password web!)
+          * **Chuỗi đầy đủ server lậu**: 80 (web/update) → 8080 (LoginService.asmx) →
+            8688 (LS login, 0x8000 với pass = TokenPassword) → 0x8064 trả IP:port GS → 5801 (game)
+          * Client KHÔNG đọc Session.cfg, KHÔNG hardcode IP trong exe — nhận IP/port/user/pass
+            **qua command line** từ injector; client tự làm full flow LS
+          * LỖI đã sửa trong launcher: opcode version 0x800A (không phải 0x800E — default→Dispose);
+            frame login layout client thật (ulen2/user/plen2/pass/pad18); parse_gs_endpoint
+            (ip_len2 + port u16); recv_packet **idle-based 350ms** (LS tính len field không nhất
+            quán: SetMsg=len+1, login-ok ghi 1 byte tính thiếu, serverlist=thân); hx 2 chế độ
+            (str hex→bytes, bytes→hex str); proxy port 13040 (1305 thuộc excluded range Windows)
+          * **Debug proxy tích hợp launcher** (checkbox): nghe 13040 → forward LS thật; client
+            args trỏ qua proxy → bắt mọi packet client↔LS trong UI (khung xanh)
+        - **TRẠNG THÁI CUỐI (đang dừng)**: client launch OK, sống ~5s, tự login LS THÀNH CÔNG
+          (log LS: 用户登陆[001100]-[963963]登陆成功 127.0.0.1), rồi thoát exit=0 sạch.
+          NGHI VẤN: thiếu inject imm32.dll (file không tồn tại trong máy — có thể nằm trong
+          Client.zip trên server update của họ) hoặc client cần hook thêm. Kaspersky chặn
+          inject font.dll qua CreateRemoteThread (inject THẤT BẠI nhưng FontMod/ddraw tự load OK).
+        - **VIỆC TIẾP THEO khi quay lại**: (1) bật Debug proxy + chạy + copy khung xanh gửi AI
+          — decode packet cuối client gửi trước khi thoát; (2) extract Client.zip từ server
+          update (http://42.96.13.210/update/client/Client.zip) tìm imm32.dll bản mod;
+          (3) tạm tắt Kaspersky khi test inject; (4) nếu client cần imm32: viết DLL hook IME
+          tối giản hoặc copy từ bản cài đặt đầy đủ; (5) build exe launcher khi chạy được.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

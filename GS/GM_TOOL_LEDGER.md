@@ -275,6 +275,19 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           (VIETNAMESE_CHARSET) + Segoe UI sau hook. Kèm font.dll + freetype6.dll.
         * Khi viết launcher mới: giữ nguyên FontMod (ddraw.dll + FontMod.yaml + font.dll) nếu client
           gốc của mình chưa hiển thị được tiếng Việt.
+      - **LAUNCHER MỚI — DECODE LOGIN FLOW HOÀN TẤT + TEST E2E PASS (31/8, commit ygame_launcher)**:
+        * `tools/ygame_launcher.py` — UI đăng nhập; `LsClient` nói đúng protocol LS src:
+          opcode trên wire = 2 byte LE (Player.cs BlockCopy 2 byte zero-padded -> ToInt32):
+          - 0x8000 得到ID login: frame `[00 80][len2][userlen1][user][passlen1][pass][04 00 00 00][01 00]`
+            (len2 = 2+2+data; 04 00 00 00 = ver?; 01 00 = ?) — data đến LS khớp 100% với pcap thật
+          - 0x800E 版本验证: gửi bare `0e 80`; LS trả `0B 81 [len] LOGIN_SERVER_00 00 01 YBOnline--<code> 55 46`
+          - 0x8016 得到服务器列表: gửi bare `16 80`; LS trả `17 80 [len2] [count2] ...`
+          - 0x8010 选定服务器列表: gửi `10 80 [idx2]` — CHƯA decode reply (IP:port GS) — việc tiếp theo
+          - Reply login-OK marker 0x33 @byte6; error marker 0x17 @byte4 + msg gb18030
+        * `tools/test_ls_sim.py` — LS giả theo Player.cs; `tools/test_e2e.py` — test e2e PASS
+          (login + version + serverlist; opcodes đúng thứ tự)
+        * VIỆC TIẾP: (a) decode reply 0x8010 (IP:port GS); (b) tìm cách YGOnline nhận session
+          (cmd args/file); (c) test với LS thật (cần SQL + DB); (d) build exe launcher.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

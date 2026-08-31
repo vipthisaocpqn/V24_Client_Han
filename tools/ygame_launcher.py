@@ -301,21 +301,42 @@ def main():
                 log("✓ GS endpoint: %s:%d" % ep)
             else:
                 log("⚠ Không parse được IP:port GS từ reply")
-            # --- Launch client: YGOnline.exe "<LS_IP> <LS_PORT> 0 1000 <USER> <PASS>" ---
-            # (IL .Launcher.dat: args[1] default "8688" = LS login port — client tự làm
-            #  full flow: login LS -> serverlist -> select -> nhận GS endpoint từ LS)
+            # --- Launch client: dùng .Launcher.dat (exe .NET trung gian của họ) ---
+            # Nó làm trọn bộ: YGOnline.exe "<ip> <port> 0 1000 <user> <pass>" + set
+            # LRCodePage/LRLCID + inject font.dll & imm32.dll + SetParent + WaitForExit
+            try:
+                injector = os.path.join(CLIENT_ROOT, ".Launcher.dat")
+                if not os.path.isfile(injector):
+                    injector = r"D:\Launcher.dat"
+                args_str = "%s %d %s %s" % (host.strip(), int(port or 1303), user, passw)
+                log("→ Chạy injector: %s [%s]" % (injector, args_str))
+                proc = subprocess.Popen([injector, host.strip(), str(int(port or 1303)), user, passw],
+                                        cwd=CLIENT_ROOT)
+                log("Injector PID %d — chờ 3 giây xem client sống..." % proc.pid)
+                time.sleep(3)
+                if proc.poll() is None:
+                    log("✓ Injector + client đang chạy (PID %d)" % proc.pid)
+                else:
+                    log("✗ Injector đã thoát, exit=%s" % proc.returncode)
+                c.close()
+                return
+            except Exception as e2:
+                log("LỖI launch qua injector: %s — fallback chạy client trực tiếp" % e2)
+            # Fallback: chạy client trực tiếp + env VN + args
             try:
                 args_str = "%s %d 0 1000 %s %s" % (host.strip(), int(port or 1303), user, passw)
-                log("→ Launch YGOnline.exe args: [%s]" % args_str)
-                proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR)
-                log("Client PID %d — chờ 3 giây xem client sống..." % proc.pid)
+                env = dict(os.environ)
+                env["LRCodePage"] = "1258"
+                env["LRLCID"] = "1066"
+                proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR, env=env)
+                log("→ YGOnline.exe PID %d args [%s]" % (proc.pid, args_str))
                 time.sleep(3)
                 if proc.poll() is None:
                     log("✓ Client đang chạy (PID %d)" % proc.pid)
                 else:
-                    log("✗ Client đã thoát, exit code=%s — xem Client\\log2.txt" % proc.returncode)
-            except Exception as e2:
-                log("LỖI launch: %s" % e2)
+                    log("✗ Client thoát exit=%s" % proc.returncode)
+            except Exception as e3:
+                log("LỖI launch trực tiếp: %s" % e3)
             c.close()
         except Exception as e:
             log("LỖI: %s" % e)

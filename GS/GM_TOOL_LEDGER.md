@@ -331,8 +331,21 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
         - **VIỆC TIẾP THEO khi quay lại**: (1) bật Debug proxy + chạy + copy khung xanh gửi AI
           — decode packet cuối client gửi trước khi thoát; (2) extract Client.zip từ server
           update (http://42.96.13.210/update/client/Client.zip) tìm imm32.dll bản mod;
-          (3) tạm tắt Kaspersky khi test inject; (4) nếu client cần imm32: viết DLL hook IME
+          (3) tạm tắt Kaspersky (avp) khi test inject — NÓ ĐANG CHẠY và chặn CreateRemoteThread
+          (inject font.dll THẤT BẠI do avp); (4) nếu client cần imm32: viết DLL hook IME
           tối giản hoặc copy từ bản cài đặt đầy đủ; (5) build exe launcher khi chạy được.
+        - **PHÂN TÍCH TĨNH YGOnline.exe (đang làm bởi agent khác)**: peile/capstone cài riêng,
+          PE .text ~10MB, image base 0x400000, EP VA 0xD26FFB, IAT đủ GetCommandLineA/W +
+          connect/socket/send/recv + LoadLibrary. Mục tiêu: truy ngược call-site IAT network
+          → tìm nguồn IP/port client dùng. KẾT QUẢ CẦN ĐỒNG BỘ về đây.
+        - **GIẢ THUYẾT PORT CLIENT (chưa kiểm chứng hết)**: client có thể hardcode port 8688
+          (bỏ qua args[1]) — đã đổi LS config 游戏登陆服务器端口 1303→8688 (backup .bak cùng thư
+          mục) để test; nếu client vẫn không nối LS của ta qua 8688 → IP cũng hardcode → phải
+          patch exe hoặc loopback-IP 42.96.13.210 (netsh add address).
+        - **BẰNG CHỨNG MẠNH**: client gửi đúng 0x8000 với user/pass từ args (đã login LS thật
+          thành công 1 lần — log LS 用户登陆[001100]-[963963]登陆成功) → args[0]=IP, args[1]=port
+          có tác dụng; client chết 5s khi port sai (13040) khớp giả thuyết "client nối port
+          sai → không có LS → thoát". 8688 = default trong IL injector.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

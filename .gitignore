@@ -44,4 +44,9 @@ dist/
 build/
 *.spec.bak
 
+# ===== Python cache =====
+__pycache__/
+*.pyc
+
+
 

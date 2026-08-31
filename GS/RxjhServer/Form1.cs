@@ -1890,9 +1890,7 @@ public class Form1 : Form
                 }
             }
         }
-        catch (Exception)
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.复查IP用户事件] " + exLog.Message); }
     }
 
     private void menuItem32_Click(object sender, EventArgs e)
@@ -2041,9 +2039,7 @@ public class Form1 : Form
                 World.极限比武台服务.EndCompetition();
             }
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.Form1_FormClosing] " + exLog.Message); }
     }
 
     private void FlushAll()
@@ -2057,9 +2053,7 @@ public class Form1 : Form
                 World.ProcessSqlQueue();
             }
         }
-        catch (Exception)
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.FlushAll] " + exLog.Message); }
     }
 
     public void 自动公告事件()
@@ -2126,9 +2120,7 @@ public class Form1 : Form
             World.conn.发送("更新服务器配置|" + World.IDMayChu + "|" + World.SoNguoiOnlineToiDa);
             World.week = (int)DateTime.Now.DayOfWeek;
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.自动公告事件] " + exLog.Message); }
     }
 
     private void timer1_Tick(object source, EventArgs e)
@@ -2444,9 +2436,7 @@ public class Form1 : Form
                 }
             }
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.toolStripButton1_Click] " + exLog.Message); }
     }
 
     private void toolStripButton2_Click(object sender, EventArgs e)
@@ -2458,9 +2448,7 @@ public class Form1 : Form
                 value?.系统提示(toolStripTextBox2.Text, int.Parse(toolStripComboBox1.SelectedItem.ToString()), "系统信息");
             }
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.toolStripButton2_Click] " + exLog.Message); }
     }
 
     private void toolStripButton3_Click(object sender, EventArgs e)
@@ -2639,9 +2627,7 @@ public class Form1 : Form
                 }
             }
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.GraphPanel_Paint] " + exLog.Message); }
     }
 
     public void AppendTrace(string text, Color textcolor)
@@ -3152,9 +3138,7 @@ public class Form1 : Form
                 menuItem63.Text = "武林血战  未开";
             }
         }
-        catch (Exception)
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[Form1.menuItem63_Click] " + exLog.Message); }
     }
 
     private void menuItem51_Click_2(object sender, EventArgs e)

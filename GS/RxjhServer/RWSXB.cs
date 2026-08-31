@@ -591,9 +591,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM1.Text = TinhGiaTriThuocTinh(comboBoxSX1.SelectedItem.ToString(), int.Parse(textBoxSX1.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxSX1_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void comboBoxSX2_SelectedIndexChanged(object sender, EventArgs e)
@@ -602,9 +600,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM2.Text = TinhGiaTriThuocTinh(comboBoxSX2.SelectedItem.ToString(), int.Parse(textBoxSX2.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxSX2_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void comboBoxSX3_SelectedIndexChanged(object sender, EventArgs e)
@@ -613,9 +609,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM3.Text = TinhGiaTriThuocTinh(comboBoxSX3.SelectedItem.ToString(), int.Parse(textBoxSX3.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxSX3_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void comboBoxSX4_SelectedIndexChanged(object sender, EventArgs e)
@@ -624,9 +618,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM4.Text = TinhGiaTriThuocTinh(comboBoxSX4.SelectedItem.ToString(), int.Parse(textBoxSX4.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxSX4_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void textBoxSX1_TextChanged(object sender, EventArgs e)
@@ -635,9 +627,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM1.Text = TinhGiaTriThuocTinh(comboBoxSX1.SelectedItem.ToString(), int.Parse(textBoxSX1.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxSX1_TextChanged] " + exLog.Message); }
 	}
 
 	private void textBoxSX2_TextChanged(object sender, EventArgs e)
@@ -646,9 +636,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM2.Text = TinhGiaTriThuocTinh(comboBoxSX2.SelectedItem.ToString(), int.Parse(textBoxSX2.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxSX2_TextChanged] " + exLog.Message); }
 	}
 
 	private void textBoxSX3_TextChanged(object sender, EventArgs e)
@@ -657,9 +645,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM3.Text = TinhGiaTriThuocTinh(comboBoxSX3.SelectedItem.ToString(), int.Parse(textBoxSX3.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxSX3_TextChanged] " + exLog.Message); }
 	}
 
 	private void textBoxSX4_TextChanged(object sender, EventArgs e)
@@ -668,9 +654,7 @@ public class RWSXB : Form
 		{
 			textBoxSXDM4.Text = TinhGiaTriThuocTinh(comboBoxSX4.SelectedItem.ToString(), int.Parse(textBoxSX4.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxSX4_TextChanged] " + exLog.Message); }
 	}
 
 	private void comboBoxFJQH_SelectedIndexChanged(object sender, EventArgs e)
@@ -679,9 +663,7 @@ public class RWSXB : Form
 		{
 			textBoxSXFJDM.Text = TinhGiaTriCuongHoaPhuGia((comboBoxFJQH.SelectedItem == null) ? "Không" : comboBoxFJQH.SelectedItem.ToString(), int.Parse(textBoxFJ0.Text), (comboBoxFJSX.SelectedItem == null) ? "Không" : comboBoxFJSX.SelectedItem.ToString(), int.Parse(textBoxFJ1.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxFJQH_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void comboBoxFJSX_SelectedIndexChanged(object sender, EventArgs e)
@@ -690,9 +672,7 @@ public class RWSXB : Form
 		{
 			textBoxSXFJDM.Text = TinhGiaTriCuongHoaPhuGia((comboBoxFJQH.SelectedItem == null) ? "Không" : comboBoxFJQH.SelectedItem.ToString(), int.Parse(textBoxFJ0.Text), (comboBoxFJSX.SelectedItem == null) ? "Không" : comboBoxFJSX.SelectedItem.ToString(), int.Parse(textBoxFJ1.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxFJSX_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void textBoxFJ0_TextChanged(object sender, EventArgs e)
@@ -701,9 +681,7 @@ public class RWSXB : Form
 		{
 			textBoxSXFJDM.Text = TinhGiaTriCuongHoaPhuGia((comboBoxFJQH.SelectedItem == null) ? "Không" : comboBoxFJQH.SelectedItem.ToString(), int.Parse(textBoxFJ0.Text), (comboBoxFJSX.SelectedItem == null) ? "Không" : comboBoxFJSX.SelectedItem.ToString(), int.Parse(textBoxFJ1.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxFJ0_TextChanged] " + exLog.Message); }
 	}
 
 	private void textBoxFJ1_TextChanged(object sender, EventArgs e)
@@ -712,9 +690,7 @@ public class RWSXB : Form
 		{
 			textBoxSXFJDM.Text = TinhGiaTriCuongHoaPhuGia((comboBoxFJQH.SelectedItem == null) ? "Không" : comboBoxFJQH.SelectedItem.ToString(), int.Parse(textBoxFJ0.Text), (comboBoxFJSX.SelectedItem == null) ? "Không" : comboBoxFJSX.SelectedItem.ToString(), int.Parse(textBoxFJ1.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxFJ1_TextChanged] " + exLog.Message); }
 	}
 // Tinh gia tri bit thuoc tinh tu lua chon cuong hoa + thuoc tinh phu gia tren combobox (chuoi dau vao giu tieng Trung vi phu thuoc do dai/ky tu)
 
@@ -1021,9 +997,7 @@ public class RWSXB : Form
 		{
 			textBoxSTDM.Text = TinhGiaTriThuocTinhDa(comboBoxST.SelectedItem.ToString(), int.Parse(textBoxSTSX.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.comboBoxST_SelectedIndexChanged] " + exLog.Message); }
 	}
 
 	private void textBoxSTSX_TextChanged(object sender, EventArgs e)
@@ -1032,9 +1006,7 @@ public class RWSXB : Form
 		{
 			textBoxSTDM.Text = TinhGiaTriThuocTinhDa(comboBoxST.SelectedItem.ToString(), int.Parse(textBoxSTSX.Text)).ToString();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.textBoxSTSX_TextChanged] " + exLog.Message); }
 	}
 
 	private void buttonITEMSelect_Click(object sender, EventArgs e)
@@ -1367,9 +1339,7 @@ public class RWSXB : Form
 		{
 			World.检查玩家name(textBoxName.Text)?.横幅公告(textBoxPack.Text);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[RWSXB.button1_Click] " + exLog.Message); }
 	}
 
 	private void buttonShuaXin_Click(object sender, EventArgs e)

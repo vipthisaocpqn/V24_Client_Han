@@ -341,9 +341,10 @@ def main():
                 env["LRLCID"] = "1066"
                 log("→ Launch YGOnline.exe [%s] + env VN" % args_str)
                 proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR, env=env)
-                log("Client PID %d — theo dõi kết nối mỗi giây x 15..." % proc.pid)
+                log("Client PID %d — GIỮ kết nối LS của launcher + theo dõi 30 giây..." % proc.pid)
+                # GIỮ connection LS của launcher sống (client có thể cần — như launcher cũ giữ)
                 import subprocess as sp
-                for i in range(15):
+                for i in range(30):
                     time.sleep(1)
                     if proc.poll() is not None:
                         log("✗ Client thoát lúc giây %d, exit=%s" % (i + 1, proc.returncode))
@@ -358,11 +359,13 @@ def main():
                     except Exception:
                         pass
                 else:
-                    log("✓ Client sống qua 15 giây")
-                # inject sau khi theo doi
+                    log("✓ Client sống qua 30 giây — có thể đang chạy game!")
                 if proc.poll() is None:
                     ok_font = inject_dll(proc.pid, os.path.join(CLIENT_DIR, "font.dll"))
                     log("Inject font.dll: %s" % ("OK" if ok_font else "FAIL"))
+                    log("→ Giữ launcher mở. Client đang chạy.")
+                    # KHÔNG đóng connection LS — giữ process sống
+                    proc.wait()
                 c.close()
                 return
             except Exception as e2:

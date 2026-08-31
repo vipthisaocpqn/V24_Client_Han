@@ -391,9 +391,26 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           Welcome.bmp: bản gốc trong Client.zip cũng fail CRC (7FF20793 ≠ F79A83B8) → vẫn cần
           patch NOP font.dll (đang áp dụng, .bak còn). Cả 2 lớp CRC giờ đã qua:
           s.cfg PASS thật, Welcome.bmp PASS qua NOP.
-        - **PHẦN NHẬN GÓI CLIENT (RE)**: WSAAsyncSelect (msg 0x480, mask 0x3F) +
-          ioctlsocket(FIONREAD) + recv 0x2000/khối; CUT_WSClient; chế độ mã hóa yêu cầu
-          header AA 55. Client tự nhận 0x8001/0x8017/0x8064 — không cần launcher kích hoạt.
+        - **CHỐT 0x8052 (31/8 đêm, bằng chứng capture)**: trong stream LS→C gốc 226B
+          chỉ có đúng 4 reply: 0x8001(len 32) @0x000, 0x8017(len 56) ×2 @0x03D/0x07B,
+          0x8064(len 37) @0x0B9. KHÔNG có 0x8052 → 0x8051 digest là one-way handshake
+          (LS không reply). Handler case 0x8051 (commit ff40256: push serverlist rồi return,
+          không reply) = đúng hành vi LS gốc. KHÔNG cần reverse thêm cho 0x8052.
+        - **VIỆC CÒN LẠI của LS (phương ngữ mới — chưa làm xong)**:
+          (1) reply login 0x8001 MỚI 36B: [01 80][20 00][00 00 00 00][e8 03][ulen2][user]
+              [plen2][pass][14 00][session "KRN60B"+yymmddhhmmss 14 ký tự]
+              (LS src hiện trả 26B kiểu cũ có 33 00 — client đời mới cần layout mới);
+          (2) 0x8064 MỚI 41B: [64 80][25 00][0c 00][ip 12B][port u16 0x16A9=5801]
+              [06 00][tên kênh CP1258][00 00] (LS src trả kiểu cũ ip_len 1 byte);
+          (3) phân tích hàm recv LS (SockClient/HandleReceive) xem có check AA55 framing
+              giống GS không — nếu không thì frames 0x8000/0x8051/0x800C client gửi liên tiếp
+              phải được buffer-split đúng (hiện có thể đang đọc 1 recv = 1 packet);
+          (4) build + test e2e với client thật.
+        - **ARCHITECTURE CHỐT (từ GS.zip/LS.zip)**: GS framing AA 55...55 AA; GS KHÔNG tin
+          client — command 1 (connection login) → GS gửi nội bộ sang LS "用户登陆|USER|IP|
+          SERVER_ID|WORLD_ID|BOUND|0|NULL" → LS xác nhận → GS 连接登陆2 → character list
+          (cmd 16) / char login (cmd 5) / create (20) / delete (30) / switch channel (211/218).
+          Blocker duy nhất hiện tại = LS compat với client mới; GS chưa cần sửa.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

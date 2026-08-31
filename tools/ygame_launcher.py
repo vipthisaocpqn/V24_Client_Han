@@ -37,9 +37,14 @@ CLIENT_DIR = os.path.join(CLIENT_ROOT, "Client")
 
 
 def hx(s, n=None):
-    b = bytes.fromhex(s.replace(" ", "")) if isinstance(s, str) else s
-    if n:
-        b = b[:n]
+    """Hai chế độ:
+    - s là string hex ("0080") -> trả BYTES (dùng khi dựng frame)
+    - s là bytes -> trả hex string cắt n byte (dùng khi log)
+    """
+    if isinstance(s, str):
+        b = bytes.fromhex(s.replace(" ", ""))
+        return b
+    b = s if (n is None or len(s) <= n) else s[:n]
     return b.hex(" ")
 
 

@@ -89,6 +89,18 @@ def handle(conn):
                 entry = hx("0300") + "Kenh 1".encode("gb18030") + hx("0000000000000000")
                 body = struct.pack("<H", 1) + entry
                 conn.sendall(hx("1780") + struct.pack("<H", len(body)) + body)
+            elif opcode32 == 0x800C:
+                # 选定服务器列表 — LS trả 0x8064: [64 80][len2][ip_len][0][ip][port4]...[namelen][name]x2
+                ip = b"127.0.0.1"
+                port = struct.pack("<i", 1991)
+                name = "Kenh 1".encode("gb18030")
+                nl = bytes([len(name)])
+                payload = bytes([len(ip)]) + b"\x00" + ip + port + b"\x00\x00" + nl + name + nl + name
+                conn.sendall(hx("6480") + struct.pack("<H", len(payload)) + payload)
+                # 得到服务器列表: 17 80 [len2 = thân] [count2] <entries...>
+                entry = hx("0300") + "Kenh 1".encode("gb18030") + hx("0000000000000000")
+                body = struct.pack("<H", 1) + entry
+                conn.sendall(hx("1780") + struct.pack("<H", len(body)) + body)
             else:
                 conn.sendall(set_msg("Opcode chua ho tro: %s" % hex(opcode32)))
     except OSError as e:
@@ -123,6 +135,13 @@ def main():
     rep3 = c.recv_packet()
     print("serverlist len:", len(rep3), "head:", rep3[:16].hex(" "))
     assert rep3[:2] == b"\x17\x80", "serverlist FAIL"
+    # 0x800C chọn server 1 kênh 1
+    c.select_server(0, 0)
+    rep4 = c.recv_packet()
+    print("select reply:", rep4[:48].hex(" "))
+    ep = c.parse_gs_endpoint(rep4)
+    assert ep == ("127.0.0.1", 1991), "gs endpoint FAIL: %r" % (ep,)
+    print("GS endpoint:", ep)
     c.close()
     print("\n=== ALL_LS_FLOW_OK ===")
     print("opcodes lan luot:", got_opcodes)

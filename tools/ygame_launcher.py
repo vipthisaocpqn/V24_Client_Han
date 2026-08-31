@@ -136,10 +136,29 @@ class LsClient:
         self.sock.sendall(hx("1680"))
         self.log("→ 0x8016 serverlist")
 
-    def select_server(self, idx):
-        """0x800C 选定服务器列表 — case 32780."""
-        self.sock.sendall(hx("0c80") + struct.pack("<H", idx))
-        self.log("→ 0x800C select server %d" % idx)
+    def select_server(self, server_idx, channel_idx):
+        """0x800C 选定服务器列表 — Player.cs L442-443: data[4]=số server, data[8]=số kênh (1-based).
+
+        Frame: [0c 80][len2][?][sidx][?? ??][chidx]... — sidx/chidx đặt tại offset tuyệt đối 4 và 8.
+        Reply 0x8064: [64 80][len2][ip_len1@4][??1][ip][port4 LE][...][namelen][name][namelen][name]
+        """
+        b = bytearray(10)
+        b[0:2] = hx("0c80")
+        struct.pack_into("<H", b, 2, 10)          # len2 = tổng frame (10)
+        b[4] = server_idx + 1                     # data[4] = server (1-based)
+        b[8] = channel_idx + 1                    # data[8] = kênh (1-based)
+        self.sock.sendall(bytes(b))
+        self.log("→ 0x800C select server=%d kênh=%d" % (server_idx + 1, channel_idx + 1))
+
+    def parse_gs_endpoint(self, frame):
+        """Parse reply 0x8064 từ 选定服务器列表 → trả (ip, port)."""
+        if frame[:2] != b"\x64\x80":
+            return None
+        ip_len = frame[4]
+        ip = frame[6:6 + ip_len].decode("ascii", "replace")
+        port_off = 6 + ip_len
+        port = struct.unpack("<i", frame[port_off:port_off + 4])[0]
+        return ip, port
 
 
 def main():
@@ -199,8 +218,21 @@ def main():
                 names = re.findall(rb"[A-Za-z0-9 -]{3,20}", rep3[6:])
                 for n in names[:6]:
                     log("    · " + n.decode("ascii", "replace"))
+            else:
+                log("✗ Serverlist không đúng định dạng — dừng")
+                c.close()
+                return
+            # --- 0x800C: chọn server 1, kênh 1 (mặc định) ---
+            c.select_server(0, 0)
+            rep4 = c.recv_packet()
+            log("← select reply (%d B): %s" % (len(rep4), rep4[:64].hex(" ")))
+            ep = c.parse_gs_endpoint(rep4)
+            if ep:
+                log("✓ GS endpoint: %s:%d" % ep)
+                log("HOÀN TẤT luồng LS — bước kế: launch YGOnline.exe tới %s:%d" % ep)
+            else:
+                log("⚠ Không parse được IP:port GS từ reply (xem hex trên)")
             c.close()
-            log("HOÀN TẤT luồng LS — bước kế: chọn server (0x800C) + launch YGOnline.exe")
         except Exception as e:
             log("LỖI: %s" % e)
 

@@ -242,8 +242,6 @@ def inject_dll(pid, dll_path):
 
 
 def main():
-
-def main():
     # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
     # để Popen không bắn WinError 740. Tự elevate 1 lần qua UAC.
     if not getattr(sys, "frozen", False) or True:  # áp cho cả script lẫn exe

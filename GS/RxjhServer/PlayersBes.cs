@@ -9358,9 +9358,10 @@ public class PlayersBes : 气功属性
 						Buffer.BlockCopy(array5, num10, array7, 0, 1);
 					}
 				}
-				catch
-				{
-				}
+				catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.读出人物数据] " + exLog.Message);
+}
 				KhiCong[num10] = new LoaiKhiCong(array7);
 				switch (num10)
 				{
@@ -10257,9 +10258,10 @@ public class PlayersBes : 气功属性
 							土灵符坐标.Add(10 + num47, 坐标Class2);
 						}
 					}
-					catch
-					{
-					}
+					catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.读出人物数据] " + exLog.Message);
+}
 					num3 = num47 + 1;
 				}
 			}
@@ -17029,9 +17031,10 @@ public class PlayersBes : 气功属性
 				Client.SendPak(发包类, 31744, ID_ToanServerCuaNhanVat);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.更新金钱和负重] " + exLog.Message);
+}
 	}
 
 	public void 初始化气功()
@@ -17265,9 +17268,10 @@ public class PlayersBes : 气功属性
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.计算人物武勋阶段和荣誉] " + exLog.Message);
+}
 	}
 
 	public int 当前荣誉称号()
@@ -17795,9 +17799,10 @@ public class PlayersBes : 气功属性
 				FLD_ID_DanhDu = num - 1008001049;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.更新荣誉] " + exLog.Message);
+}
 	}
 
 	public void UpdateSkillsAndStatus()
@@ -18399,9 +18404,10 @@ public class PlayersBes : 气功属性
 				}
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.初始化凝神珠包裹] " + exLog.Message);
+}
 	}
 
 	public void 凝神珠操作包(int int_70, int int_71, int int_72, int int_73, int int_74)
@@ -18485,9 +18491,10 @@ public class PlayersBes : 气功属性
 				Client.SendPak(发包类, 28928, ID_ToanServerCuaNhanVat);
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.初始化行囊包裹] " + exLog.Message);
+}
 	}
 
 	public void 初始化杂货行囊包裹()
@@ -18514,9 +18521,10 @@ public class PlayersBes : 气功属性
 				Client.SendPak(发包类, 15621, ID_ToanServerCuaNhanVat);
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.初始化杂货行囊包裹] " + exLog.Message);
+}
 	}
 
 	public void 更新灵兽初始话装备篮包裹()
@@ -23558,9 +23566,10 @@ public class PlayersBes : 气功属性
 				Client.SendPak(发包类, 1795, ID_ToanServerCuaNhanVat);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[PlayersBes.打开玫瑰排行] " + exLog.Message);
+}
 	}
 
 	public byte[] 得到更新人物排名数据(string 人物名, string 门派帮派名, int 人物正邪, int 人物等级, int 职业, int 转职, int 排名)

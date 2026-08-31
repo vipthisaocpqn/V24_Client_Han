@@ -222,9 +222,10 @@ public class Wedding : IDisposable
 			}
 			play.行走状态id = 1;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.清空行走状态] " + exLog.Message);
+}
 	}
 
 	public void 准备时间结束事件(object source, ElapsedEventArgs e)
@@ -294,9 +295,10 @@ public class Wedding : IDisposable
 			开始计时器.Enabled = true;
 			开始计时器.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.准备时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 开始时间结束事件(object source, ElapsedEventArgs e)
@@ -346,9 +348,10 @@ public class Wedding : IDisposable
 			新娘入场计时器.Enabled = true;
 			新娘入场计时器.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.开始时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 新娘入场时间结束事件(object source, ElapsedEventArgs e)
@@ -389,9 +392,10 @@ public class Wedding : IDisposable
 			致辞计时器.Enabled = true;
 			致辞计时器.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.新娘入场时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 致辞时间结束事件(object source, ElapsedEventArgs e)
@@ -432,9 +436,10 @@ public class Wedding : IDisposable
 			提问新郎计时器.Enabled = true;
 			提问新郎计时器.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.致辞时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 提问新郎时间结束事件(object source, ElapsedEventArgs e)
@@ -537,9 +542,10 @@ public class Wedding : IDisposable
 				结束计时器3.AutoReset = true;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.提问新郎时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 提问新娘时间结束事件(object source, ElapsedEventArgs e)
@@ -662,9 +668,10 @@ public class Wedding : IDisposable
 				结束计时器3.AutoReset = true;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.提问新娘时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 回答时间结束事件(object source, ElapsedEventArgs e)
@@ -705,9 +712,10 @@ public class Wedding : IDisposable
 			交换戒指计时器.Enabled = true;
 			交换戒指计时器.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.回答时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 交换戒指时间结束事件(object source, ElapsedEventArgs e)
@@ -748,9 +756,10 @@ public class Wedding : IDisposable
 			酬谢嘉宾计时器.Enabled = true;
 			酬谢嘉宾计时器.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.交换戒指时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 酬谢嘉宾时间结束事件(object source, ElapsedEventArgs e)
@@ -796,9 +805,10 @@ public class Wedding : IDisposable
 			结束计时器1.Enabled = true;
 			结束计时器1.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.酬谢嘉宾时间结束事件] " + exLog.Message);
+}
 	}
 
 	public void 时间结束事件1(object source, ElapsedEventArgs e)
@@ -827,9 +837,10 @@ public class Wedding : IDisposable
 			结束计时器2.Enabled = true;
 			结束计时器2.AutoReset = true;
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.时间结束事件1] " + exLog.Message);
+}
 	}
 
 	public void 时间结束事件2(object source, ElapsedEventArgs e)
@@ -845,9 +856,10 @@ public class Wedding : IDisposable
 				Dispose();
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.时间结束事件2] " + exLog.Message);
+}
 	}
 
 	public void 时间结束事件3(object source, ElapsedEventArgs e)
@@ -859,9 +871,10 @@ public class Wedding : IDisposable
 			结束计时器3.Dispose();
 			Dispose();
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.时间结束事件3] " + exLog.Message);
+}
 	}
 
 	public void 颁发婚礼奖励()
@@ -916,9 +929,10 @@ public class Wedding : IDisposable
 			新郎.KhacChuTrenNhan = 新娘.UserName + ",我爱你一生一世!!!";
 			新娘.KhacChuTrenNhan = 新郎.UserName + ",我爱你一生一世!!!";
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.颁发婚礼奖励] " + exLog.Message);
+}
 	}
 
 	public void Dispose()
@@ -1016,8 +1030,9 @@ public class Wedding : IDisposable
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[Wedding.Dispose] " + exLog.Message);
+}
 	}
 }

@@ -430,9 +430,10 @@ public class 势力战系统
 				player.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[势力战系统.发送势力战快开始消息] " + exLog.Message);
+}
 	}
 
 	public static void 发送势力战人数及分数(Players player)
@@ -483,9 +484,10 @@ public class 势力战系统
 				player.Client.SendPak(发包类, 5410, player.ID_ToanServerCuaNhanVat);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[势力战系统.发送势力战战绩] " + exLog.Message);
+}
 	}
 
 	public static void 发送势力战自动开PK模式数据(Players player)
@@ -585,9 +587,10 @@ public class 势力战系统
 				player.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[势力战系统.发送势力战消息1] " + exLog.Message);
+}
 	}
 
 	public static void 发送势力战消息2(Players player)
@@ -605,9 +608,10 @@ public class 势力战系统
 				player.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[势力战系统.发送势力战消息2] " + exLog.Message);
+}
 	}
 
 	public static void 发送势力战结束消息新(Players player, int 参数势力战胜利状态)
@@ -651,9 +655,10 @@ public class 势力战系统
 				player.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[势力战系统.发送势力战结束消息新] " + exLog.Message);
+}
 	}
 
 	public static void 发送势力战关闭消息旧(Players player)
@@ -667,8 +672,9 @@ public class 势力战系统
 				player.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[势力战系统.发送势力战关闭消息旧] " + exLog.Message);
+}
 	}
 }

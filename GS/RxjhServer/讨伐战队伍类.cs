@@ -117,9 +117,10 @@ public class 讨伐战队伍类
 				break;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.讨伐队管理] " + exLog.Message);
+}
 	}
 
 	public static void 再次进入讨伐队(Players player, byte[] data, int legth)
@@ -171,9 +172,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.再次进入讨伐队] " + exLog.Message);
+}
 	}
 
 	public static void 进入讨伐(Players player, byte[] data, int legth)
@@ -244,9 +246,10 @@ public class 讨伐战队伍类
 				player.系统提示("讨伐副本正在被使用.");
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.进入讨伐] " + exLog.Message);
+}
 	}
 
 	public static void 银币广场集合(Players player, byte[] data, int legth)
@@ -270,9 +273,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.银币广场集合] " + exLog.Message);
+}
 	}
 
 	public static void 委任讨伐队队长(Players player, byte[] data, int legth)
@@ -301,9 +305,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.委任讨伐队队长] " + exLog.Message);
+}
 	}
 
 	public static void 强制逐出讨伐队(Players player, byte[] data, int legth)
@@ -347,9 +352,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.强制逐出讨伐队] " + exLog.Message);
+}
 	}
 
 	public static void 移动村庄(Players player, byte[] data, int legth)
@@ -362,9 +368,10 @@ public class 讨伐战队伍类
 				World.讨伐战副本.Dispose();
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.移动村庄] " + exLog.Message);
+}
 	}
 
 	public static void 关闭讨伐队面板(Players player, byte[] data, int legth)
@@ -372,9 +379,10 @@ public class 讨伐战队伍类
 		try
 		{
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.关闭讨伐队面板] " + exLog.Message);
+}
 	}
 
 	public static void 打开讨伐队面板(Players player, byte[] data, int legth)
@@ -416,9 +424,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.打开讨伐队面板] " + exLog.Message);
+}
 	}
 
 	public static void 退出讨伐队(Players player, byte[] data, int legth)
@@ -463,9 +472,10 @@ public class 讨伐战队伍类
 				player.Client.Send(array2, array2.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.退出讨伐队] " + exLog.Message);
+}
 	}
 
 	public static void 创建讨伐队(Players player, byte[] data, int legth)
@@ -501,9 +511,10 @@ public class 讨伐战队伍类
 				player.系统提示("您讨伐次数不足,无法创建讨伐副本");
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.创建讨伐队] " + exLog.Message);
+}
 	}
 
 	public static void 查看讨伐队目录(Players player, byte[] data, int legth)
@@ -531,9 +542,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.查看讨伐队目录] " + exLog.Message);
+}
 	}
 
 	public static void 查看讨伐队信息(Players player, byte[] data, int legth)
@@ -617,9 +629,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.查看讨伐队信息] " + exLog.Message);
+}
 	}
 
 	public static void 加入讨伐队(Players player, byte[] data, int legth)
@@ -638,9 +651,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.加入讨伐队] " + exLog.Message);
+}
 	}
 
 	public static void 取消参加讨伐(Players player, byte[] data, int legth)
@@ -676,9 +690,10 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.取消参加讨伐] " + exLog.Message);
+}
 	}
 
 	public static void 我的讨伐队管理(Players player, byte[] data, int legth)
@@ -692,9 +707,10 @@ public class 讨伐战队伍类
 				player.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.我的讨伐队管理] " + exLog.Message);
+}
 	}
 
 	public static void 查看佣兵大厅(Players player, byte[] data, int legth)
@@ -702,9 +718,10 @@ public class 讨伐战队伍类
 		try
 		{
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.查看佣兵大厅] " + exLog.Message);
+}
 	}
 
 	public static void 大厅登记(Players player, byte[] data, int legth)
@@ -712,9 +729,10 @@ public class 讨伐战队伍类
 		try
 		{
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.大厅登记] " + exLog.Message);
+}
 	}
 
 	public static void 取消登记(Players player, byte[] data, int legth)
@@ -722,9 +740,10 @@ public class 讨伐战队伍类
 		try
 		{
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.取消登记] " + exLog.Message);
+}
 	}
 
 	public static void 更新讨伐队队员信息(int 讨伐队队伍ID)
@@ -770,8 +789,9 @@ public class 讨伐战队伍类
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog)
+{
+	Form1.WriteLine(6, "[讨伐战队伍类.更新讨伐队队员信息] " + exLog.Message);
+}
 	}
 }

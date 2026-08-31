@@ -350,9 +350,10 @@ def main():
         real_port = int(port or 1303)
         connect_port = real_port
         if var_proxy.get():
-            # Proxy nghe 1305 -> forward LS thật; mọi thứ (launcher + client) đi qua proxy
+            # Proxy nghe 13040 -> forward LS thật; mọi thứ (launcher + client) đi qua proxy
+            # (KHÔNG dùng 130x — Windows giữ dải port Hyper-V/WSL, bind sẽ bị 10013)
             import threading
-            proxy_port = 1305
+            proxy_port = 13040
             threading.Thread(target=run_proxy, args=(proxy_port, host, real_port, plog), daemon=True).start()
             time.sleep(0.5)
             connect_port = proxy_port

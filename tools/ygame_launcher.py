@@ -142,7 +142,7 @@ class LsClient:
         """0x800C 选定服务器列表 — Player.cs L442-443: data[4]=số server, data[8]=số kênh (1-based).
 
         Frame: [0c 80][len2][?][sidx][?? ??][chidx]... — sidx/chidx đặt tại offset tuyệt đối 4 và 8.
-        Reply 0x8064: [64 80][len2][ip_len1@4][??1][ip][port4 LE][...][namelen][name][namelen][name]
+        Reply 0x8064: [64 80][len2][ip_len2@4][ip][port2][...][namelen][name][namelen][name]
         """
         b = bytearray(10)
         b[0:2] = hx("0c80")
@@ -167,6 +167,45 @@ class LsClient:
         ip = frame[6:6 + ip_len].decode("ascii", "replace")
         port = struct.unpack("<H", frame[6 + ip_len:8 + ip_len])[0]
         return ip, port
+
+
+def patch_session_cfg(cfg_path, ls_host, ls_port, count=3):
+    """Patch Session.cfg của client: các dòng `N|hostname|` và `N|port|`.
+
+    Format (đọc từ client mod): dòng đánh số 1-10 = hostname LS, 11-15 = port.
+    Tìm theo PREFIX SỐ (không dùng index cố định — file có dòng trống xen kẽ).
+    Backup .bak trước khi sửa. Trả về list mô tả thay đổi.
+    """
+    with open(cfg_path, "r", encoding="gb18030", errors="replace") as f:
+        lines = f.read().splitlines()
+    bak = cfg_path + ".bak"
+    if not os.path.exists(bak):
+        with open(bak, "w", encoding="gb18030") as f:
+            f.write("\n".join(lines) + "\n")
+    changed = []
+    hosts_patched = 0
+    ports_patched = 0
+    for i, line in enumerate(lines):
+        parts = line.split("|")
+        if len(parts) < 2:
+            continue
+        try:
+            num = int(parts[0])
+        except ValueError:
+            continue
+        if 1 <= num <= 10 and hosts_patched < 1:
+            parts[1] = ls_host
+            lines[i] = "|".join(parts)
+            changed.append("L%d host=%s" % (num, ls_host))
+            hosts_patched += 1
+        elif 11 <= num <= 15 and ports_patched < count:
+            parts[1] = str(ls_port)
+            lines[i] = "|".join(parts)
+            changed.append("L%d port=%s" % (num, ls_port))
+            ports_patched += 1
+    with open(cfg_path, "w", encoding="gb18030") as f:
+        f.write("\n".join(lines) + "\n")
+    return changed
 
 
 def main():
@@ -259,14 +298,24 @@ def main():
             ep = c.parse_gs_endpoint(rep4)
             if ep:
                 log("✓ GS endpoint: %s:%d" % ep)
-                # --- Launch client (thu nghiem) ---
-                if os.path.isfile(CLIENT_EXE):
-                    log("→ Khởi động " + CLIENT_EXE)
-                    subprocess.Popen([CLIENT_EXE], cwd=CLIENT_DIR)
-                    log("Client đã chạy — quan sát: client tự vào game hay hiện login screen?")
+            else:
+                log("⚠ Không parse được IP:port GS từ reply")
+            # --- Patch Session.cfg của client trỏ về LS của ta + launch ---
+            try:
+                sess = os.path.join(CLIENT_DIR, "Session.cfg")
+                if not os.path.isfile(sess):
+                    sess = os.path.join(CLIENT_ROOT, "Session.cfg")
+                if os.path.isfile(sess):
+                    changes = patch_session_cfg(sess, host.strip(), int(port or 1303))
+                    log("✓ Patched Session.cfg: " + ", ".join(changes))
                 else:
-                    log("⚠ Không tìm thấy Client\\YGOnline.exe — cấu hình CLIENT_EXE trong file này")
-                c.close()
+                    log("⚠ Không tìm thấy Session.cfg để patch")
+                log("→ Khởi động " + CLIENT_EXE)
+                subprocess.Popen([CLIENT_EXE], cwd=CLIENT_DIR)
+                log("Client đã chạy — client sẽ tự login qua LS (Session.cfg đã trỏ về %s:%s)" % (host.strip(), port))
+            except Exception as e2:
+                log("LỖI patch/launch: %s" % e2)
+            c.close()
         except Exception as e:
             log("LỖI: %s" % e)
 

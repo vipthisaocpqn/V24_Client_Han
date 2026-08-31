@@ -170,6 +170,28 @@ class LsClient:
 
 
 def main():
+    # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
+    # để Popen không bắn WinError 740. Tự elevate 1 lần qua UAC.
+    if not getattr(sys, "frozen", False) or True:  # áp cho cả script lẫn exe
+        try:
+            import ctypes
+            is_admin = ctypes.windll.shell32.IsUserAnAdmin() != 0
+        except Exception:
+            is_admin = False
+        if not is_admin:
+            params = " ".join('"%s"' % a for a in sys.argv)
+            python_exe = sys.executable
+            if getattr(sys, "frozen", False):
+                # exe: chạy lại chính exe với UAC
+                ctypes.windll.shell32.ShellExecuteW(
+                    None, "runas", sys.executable, params, None, 1)
+            else:
+                # script: chạy lại python.exe với script + args
+                ctypes.windll.shell32.ShellExecuteW(
+                    None, "runas", python_exe, '"%s" %s' % (os.path.abspath(__file__), params),
+                    None, 1)
+            sys.exit(0)
+
     root = tk.Tk()
     root.title(APP_TITLE)
     root.geometry("440x320")

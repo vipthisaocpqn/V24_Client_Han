@@ -334,18 +334,23 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           (3) tạm tắt Kaspersky (avp) khi test inject — NÓ ĐANG CHẠY và chặn CreateRemoteThread
           (inject font.dll THẤT BẠI do avp); (4) nếu client cần imm32: viết DLL hook IME
           tối giản hoặc copy từ bản cài đặt đầy đủ; (5) build exe launcher khi chạy được.
-        - **PHÂN TÍCH TĨNH YGOnline.exe (đang làm bởi agent khác)**: peile/capstone cài riêng,
-          PE .text ~10MB, image base 0x400000, EP VA 0xD26FFB, IAT đủ GetCommandLineA/W +
-          connect/socket/send/recv + LoadLibrary. Mục tiêu: truy ngược call-site IAT network
-          → tìm nguồn IP/port client dùng. KẾT QUẢ CẦN ĐỒNG BỘ về đây.
-        - **GIẢ THUYẾT PORT CLIENT (chưa kiểm chứng hết)**: client có thể hardcode port 8688
-          (bỏ qua args[1]) — đã đổi LS config 游戏登陆服务器端口 1303→8688 (backup .bak cùng thư
-          mục) để test; nếu client vẫn không nối LS của ta qua 8688 → IP cũng hardcode → phải
-          patch exe hoặc loopback-IP 42.96.13.210 (netsh add address).
-        - **BẰNG CHỨNG MẠNH**: client gửi đúng 0x8000 với user/pass từ args (đã login LS thật
-          thành công 1 lần — log LS 用户登陆[001100]-[963963]登陆成功) → args[0]=IP, args[1]=port
-          có tác dụng; client chết 5s khi port sai (13040) khớp giả thuyết "client nối port
-          sai → không có LS → thoát". 8688 = default trong IL injector.
+        - **KẾT LUẬN RE YGOnline.exe (agent RE 31/8 — CHỐT, thay giả thuyết cũ)**:
+          (a) WinMain VA 0x6E6160 (RVA 0x2E6160, RAW 0x2E5560); sscanf VA 0x6E68B1,
+          format 9%s @0xED467C. Token5 = USERNAME (log loginID:%s khớp loginID:vipthisaocp
+          trong log2.txt cũ) → HỢP ĐỒNG ARGS ĐÚNG: `IP PORT 0 1000 USER PASS`.
+          (b) IL .Launcher.dat: chỉ ghép args + cwd + env, chạy client, inject SAU 3s —
+          inject KHÔNG phải điều kiện để client đăng nhập (client nối mạng trước khi inject).
+          Injector báo thành công giả (chỉ check tạo remote thread, không check LoadLibraryA).
+          (c) **THỦ PHẠM THOÁT 5 GIÂY: font.dll CRC check** — nhánh CRC sai → tạo thread
+          báo "CRC Error" → chờ 0x1388=5000ms → ExitProcess(0). KHỚP TUYỆT ĐỐI "thoát giây 5,
+          exit=0". KHÔNG phải antivirus, KHÔNG phải imm32.dll thiếu (giả thuyết cũ — SAI).
+          (d) Kết quả RE đầy đủ: tools/client_static_map.py + client_static_map.json
+          (sha256 YGOnline.exe 45fccb81..., EP, xref IAT). auto_e2e.py = e2e tool của agent RE.
+        - **HÀNH ĐỘNG TIẾP THEO (theo kết luận CRC)**: (1) xác định 2 file font.dll kiểm tra
+          CRC (agent RE đang tính — chờ kết quả); (2) dùng file gốc ĐÚNG CRC từ Client.zip
+          (http://42.96.13.210/update/client/Client.zip) hoặc từ unins000.dat; hoặc patch
+          nhánh CRC trong font.dll (khóa nhánh sai); (3) test lại launch với LS 8688;
+          (4) build exe launcher khi vào game được.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

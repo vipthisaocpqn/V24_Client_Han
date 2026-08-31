@@ -325,12 +325,20 @@ def main():
     log_box.pack(fill="both", expand=True, padx=8, pady=6)
 
     def plog(msg):
+        log_file = os.environ.get("V24_LOG_FILE")
+        if log_file:
+            with open(log_file, "a", encoding="utf-8") as f:
+                f.write("[proxy] " + msg + "\n")
         proxy_log_box.configure(state="normal")
         proxy_log_box.insert("end", msg + "\n")
         proxy_log_box.see("end")
         proxy_log_box.configure(state="disabled")
 
     def log(msg):
+        log_file = os.environ.get("V24_LOG_FILE")
+        if log_file:
+            with open(log_file, "a", encoding="utf-8") as f:
+                f.write(msg + "\n")
         log_box.configure(state="normal")
         log_box.insert("end", msg + "\n")
         log_box.see("end")
@@ -392,13 +400,37 @@ def main():
                 log("⚠ Không parse được IP:port GS từ reply")
             # --- Launch client: launcher tự làm chain (args + env + inject font.dll/imm32.dll) ---
             try:
-                args_str = "%s %d 0 1000 %s %s" % (host, proxy_port if var_proxy.get() else real_port, user, passw)
+                # Thứ tự được xác nhận từ YGLauncher/GameLauncher.cs:
+                # YGOnline.exe <ip> <port> 0 1000 <user> <pass>  (hop dong RE — xem GM_TOOL_LEDGER)
+                args_str = "%s %d 0 1000 %s %s" % (host, proxy_port if var_proxy.get() else real_port, user, passw)  # RE: sscanf 9%s @VA0x6E68B1 token5=user (loginID)
                 env = dict(os.environ)
                 env["LRCodePage"] = "1258"
                 env["LRLCID"] = "1066"
                 log("→ Launch YGOnline.exe [%s] + env VN" % args_str)
-                proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR, env=env)
-                log("Client PID %d — GIỮ kết nối LS của launcher + theo dõi 30 giây..." % proc.pid)
+                # Client gốc được chạy với working directory là thư mục game,
+                # không phải Client: Session.cfg nằm ở thư mục cha.
+                proc = subprocess.Popen(
+                    [CLIENT_EXE, host, str(proxy_port if var_proxy.get() else real_port),
+                     "0", "1000", user, passw],
+                    cwd=CLIENT_ROOT, env=env)
+                log("Client PID %d — chờ cửa sổ game để inject DLL" % proc.pid)
+                # Launcher C# gốc chờ cửa sổ game xuất hiện (tối đa 15 giây)
+                # rồi mới hook; inject quá sớm có thể bị client từ chối.
+                time.sleep(1.5)
+                log("Bắt đầu inject DLL sau thời gian khởi tạo client")
+                font_path = os.path.join(CLIENT_DIR, "font.dll")
+                imm32_path = os.path.join(CLIENT_DIR, "imm32.dll")
+                if os.path.isfile(font_path):
+                    ok_font = inject_dll(proc.pid, font_path)
+                    log("Inject font.dll: %s" % ("OK" if ok_font else "FAIL"))
+                else:
+                    log("⚠ Thiếu font.dll: %s" % font_path)
+                if os.path.isfile(imm32_path):
+                    ok_imm32 = inject_dll(proc.pid, imm32_path)
+                    log("Inject imm32.dll: %s" % ("OK" if ok_imm32 else "FAIL"))
+                else:
+                    log("⚠ Thiếu imm32.dll — bỏ qua IME hook")
+                log("Theo dõi client 30 giây...")
                 # GIỮ connection LS của launcher sống (client có thể cần — như launcher cũ giữ)
                 import subprocess as sp
                 for i in range(30):
@@ -418,8 +450,6 @@ def main():
                 else:
                     log("✓ Client sống qua 30 giây — có thể đang chạy game!")
                 if proc.poll() is None:
-                    ok_font = inject_dll(proc.pid, os.path.join(CLIENT_DIR, "font.dll"))
-                    log("Inject font.dll: %s" % ("OK" if ok_font else "FAIL"))
                     log("→ Giữ launcher mở. Client đang chạy.")
                     # KHÔNG đóng connection LS — giữ process sống
                     proc.wait()
@@ -432,6 +462,13 @@ def main():
             log("LỖI: %s" % e)
 
     ttk.Button(root, text="Đăng nhập", command=do_login).pack(pady=6)
+    # Chế độ tự động cho smoke-test/runtime: không lưu credential trong source.
+    # Ví dụ PowerShell: $env:V24_AUTO_LOGIN='1'; $env:V24_USER='001100';
+    # $env:V24_PASS='963963'; python tools\ygame_launcher.py
+    if os.environ.get("V24_AUTO_LOGIN") == "1":
+        e_user.insert(0, os.environ.get("V24_USER", ""))
+        e_pass.insert(0, os.environ.get("V24_PASS", ""))
+        root.after(300, do_login)
     root.mainloop()
 
 

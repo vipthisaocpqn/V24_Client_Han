@@ -251,7 +251,9 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
       3) Đối chiếu framing/protocol với src China (ep.dll, AA55…55AA, LS handshake) → quyết định:
          khớp gần = map opcode; khác hoàn toàn = cân nhắc tìm server src dòng Hàn có sẵn.
 - [ ] **CLIENT MOD ĐÃ ĐƯỢC PHÂN TÍCH — TƯƠNG THÍCH SRC V24 CHINA (31/8, pcap 12MB @ 42.96.13.210)**:
-      - Client = China cdcgames gốc, mod Việt hóa ("Kênh 1/2", tên server tiếng Việt trong login response)
+      - **ĐÃ XÁC ĐỊNH: client CHINA (cdcgames) gốc, mod Việt hóa** — quét toàn bộ file client:
+        0 ký tự Hangul, hàng nghìn CJK (Msg.txt 507, log3.txt 28.332, ServerInfo 235...).
+        Trước đây nhầm là "client Hàn" — SAI. Cùng dòng với src V24 China → khả năng tương thích cao.
       - Server lậu: web 80 (update), HTTP login API 8080 (POST /LoginServi...), **LS TCP 8688**, **GS TCP 5801**
       - IP server hardcode `42.96.13.210` trong YulgangLogin.exe + Launcher.exe
       - **Framing game packet = AA55 + len(2) + seq(4) + opcode(2) + data + 55AA — TRÙNG src V24**

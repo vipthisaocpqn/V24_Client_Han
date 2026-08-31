@@ -35,3 +35,7 @@ DB/
 # ===== Tạm =====
 $tmp/
 *_pid.txt
+
+# ===== Kho archive .bak (chuyển từ GS/LS ra — xóa sau khi server chạy ổn 1-2 tuần) =====
+_bak_archive/
+

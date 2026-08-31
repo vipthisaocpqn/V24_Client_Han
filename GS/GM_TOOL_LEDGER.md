@@ -223,10 +223,18 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
       còn 2 chỗ có chủ đích trong 灵兽类.cs (catch trong loop per-item).
 - [x] Khởi tạo git riêng V24_China + .gitignore + baseline commit f417324.
 - [x] Viết CODEBASE_MAP.md đầy đủ (anchors, log channels, 3 mẫu lỗi, quy trình debug, git).
-- [x] Build Release (chỉ Debug đã verify phiên này) → Release GS + LS = 0 Error.
-- [ ] Quyết định file .bak: đã có git history — xóa được (giữ lại nếu muốn so điểm trước-baseline).
-- [ ] (Tùy chọn) Chỉ số int.Parse → int.TryParse ở mã thường chạy (2.274 chỗ — làm từng cụm nhỏ,
-      mỗi cụm 1 commit; ưu tiên: parse chuỗi packet/DB trong Players.cs).
+- [x] Build Release → Release GS + LS = 0 Error.
+- [x] File .bak: 57 file (5.3MB) đã chuyển vào `_bak_archive/` (ngoài git — .gitignore mục riêng);
+      xóa hẳn thư mục này sau khi server chạy ổn 1-2 tuần.
+- [x] Smoke test cơ chế log (31/8): chạy project console tạm ngoài repo chứa bản sao NGUYÊN VĂN
+      `logo.FileBugTxtLog` + router `Form1.WriteLine` + catch-mẫu → file `logs\BugLog_*.txt`
+      được ghi đúng format `[File.Method] + exLog.Message` từ cả 2 đường (router + catch).
+      Log nằm cạnh exe chạy (BaseDirectory) — với GS/LS thật là thư mục chứa exe server.
+      Lưu ý: LS kênh 6 ghi `logs\同进在线_*.log` (FileTxtLog2), KHÔNG phải BugLog như GS.
+      Flags mặc định: `World.AlWorldlog = true` sẵn (World.cs:3204); `jllog` bật qua menu Form1 (2348/2353).
+- [ ] int.Parse → int.TryParse: bắt đầu từ World.cs (483 chỗ `int.Parse(Config.IniReadValue...)`
+      — mẫu thống nhất, giá trị từ INI do GM sửa, sai số = server không lên). Từng cụm nhỏ, mỗi cụm 1 commit.
+- [ ] (Sau đó) Players.cs còn lại 790 chỗ; RWSXB 103; HPHCreateItem 75... (tổng 2.087).
 
 ## LỖI ĐÃ GẶP / BÀI HỌC QUY TRÌNH
 - Replace hàng loạt regex lồng nhau → hỏng cú pháp (`logo.GMToolLog(' + ...`); luôn build-verify

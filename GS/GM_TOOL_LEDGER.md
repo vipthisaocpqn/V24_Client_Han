@@ -250,9 +250,20 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
          framing AA55/55AA, top_lens, dump stream .bin).
       3) Đối chiếu framing/protocol với src China (ep.dll, AA55…55AA, LS handshake) → quyết định:
          khớp gần = map opcode; khác hoàn toàn = cân nhắc tìm server src dòng Hàn có sẵn.
-      Lưu ý: 2 pcap cũ trong workspace (packet.pcapng, pkt3.pcapng) chỉ toàn TLS/443 — KHÔNG có
-      traffic game, cần bắt lại khi chơi thật. Pcap chỉ thấy CIPHERTEXT — muốn decode nội dung
-      phải reverse client mod (tìm hàm crypt + key trong exe — bản mod thường dễ hơn bản chính thống).
+- [ ] **CLIENT MOD ĐÃ ĐƯỢC PHÂN TÍCH — TƯƠNG THÍCH SRC V24 CHINA (31/8, pcap 12MB @ 42.96.13.210)**:
+      - Client = China cdcgames gốc, mod Việt hóa ("Kênh 1/2", tên server tiếng Việt trong login response)
+      - Server lậu: web 80 (update), HTTP login API 8080 (POST /LoginServi...), **LS TCP 8688**, **GS TCP 5801**
+      - IP server hardcode `42.96.13.210` trong YulgangLogin.exe + Launcher.exe
+      - **Framing game packet = AA55 + len(2) + seq(4) + opcode(2) + data + 55AA — TRÙNG src V24**
+      - LS 8688: TLV plaintext kiểu `00 80 [len] [opcode] [data]` — giống họ AtServerConnect (g_cur_key XOR)
+        Client gửi user/pass plain (username thấy rõ trong stream), server trả session key + server list + IP game
+      - File reference: `kr_capture.pcapng` (root, 12MB) + `streams_kr/*.bin` (stream 2 chiều đã tách)
+      - Việc còn lại để nối client mod vào server mình:
+        1) Đổi IP trong launcher/exe client → server mình (cần công cụ patch hex hoặc launcher config)
+        2) Server mình: LS nghe 8688 (hoặc patch client port), GS nghe 5801
+        3) Login flow: launcher họ dùng HTTP POST 8080 — cần viết HTTP login API cho LS (hoặc xem launcher
+           có đọc từ Session.cfg không để đổi về TCP login thuần của LS src)
+        4) So sánh opcode cụ thể trong streams_kr vs code Handlers của src để map chính xác
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

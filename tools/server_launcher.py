@@ -10,13 +10,36 @@ Chạy:  python tools/server_launcher.py
 import os
 import socket
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
 from tkinter import ttk, messagebox, scrolledtext
 
 APP_TITLE = "V24 China — Trình khởi động LS/GS"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# ROOT = thư mục chứa project V24_China.
+# - Chạy bằng python: tools/ nằm trong <repo>/tools/ -> ROOT = cha của tools/
+# - Chạy bằng .exe (PyInstaller): exe nằm ở <repo>/ (copy tự do) -> dò ngược cho tới khi thấy LS/GS
+if getattr(sys, "frozen", False):
+    _base = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    _base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _detect_root():
+    cand = _base
+    for _ in range(4):
+        if any(os.path.isfile(os.path.join(cand, *p)) for p in (
+                ("LS", "bin", "Debug", "net461", "loginServer.exe"),
+                ("GS", "bin", "Debug", "net461", "RxjhServer.exe"),
+                ("GS", "bin", "Release", "net461", "RxjhServer.exe"))):
+            return cand
+        cand = os.path.dirname(cand)
+    return _base
+
+
+ROOT = _detect_root()
 
 LS_DIR_CANDIDATES = [
     os.path.join(ROOT, "LS", "bin", "Debug", "net461"),

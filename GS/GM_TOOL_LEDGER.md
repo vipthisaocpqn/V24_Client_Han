@@ -251,6 +251,13 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
       - IniEditor tự dò encoding: GS config = UTF-8, LS config = GB18030 (key TQ) — round-trip đã test pass
       - Log trạng thái + PID; Stop tất cả; thoát tool server vẫn chạy (có hỏi)
       - CHƯA test start exe thật (cần SQL Server chạy + DB restore sẵn) — test khi chạy server thật lần tới.
+      - **Bản .exe (31/8)**: `dist\ServerLauncher.exe` (11MB, PyInstaller onefile, icon game).
+        Build lại khi sửa tool: `python -m PyInstaller --noconfirm build\pyi\ServerLauncher.spec --distpath dist --workpath build\pyi`
+        ROOT detection tự dò: chạy python (từ tools/) hoặc exe (đặt trong project/1 cấp con đều được).
+        dist/ + build/ đã gitignore (chỉ track source tools/server_launcher.py + spec trong build/pyi —
+        LƯU Ý: build/ đang bị ignore → spec KHÔNG còn trong git; nếu build lại từ đầu, lệnh PyInstaller
+        sẽ tự sinh spec: `python -m PyInstaller --onefile --windowed --name ServerLauncher --icon GS\app.ico tools\server_launcher.py`).
+        Đã test: exe chạy sống (UI lên), ROOT detection tìm đúng project từ dist/.
 
 ## LỖI ĐÃ GẶP / BÀI HỌC QUY TRÌNH
 - Replace hàng loạt regex lồng nhau → hỏng cú pháp (`logo.GMToolLog(' + ...`); luôn build-verify

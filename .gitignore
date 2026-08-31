@@ -39,3 +39,9 @@ $tmp/
 # ===== Kho archive .bak (chuyển từ GS/LS ra — xóa sau khi server chạy ổn 1-2 tuần) =====
 _bak_archive/
 
+# ===== Build tool Python (PyInstaller) =====
+dist/
+build/
+*.spec.bak
+
+

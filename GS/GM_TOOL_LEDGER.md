@@ -266,6 +266,15 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
         3) Login flow: launcher họ dùng HTTP POST 8080 — cần viết HTTP login API cho LS (hoặc xem launcher
            có đọc từ Session.cfg không để đổi về TCP login thuần của LS src)
         4) So sánh opcode cụ thể trong streams_kr vs code Handlers của src để map chính xác
+      - **ĐÃ XÁC MINH CƠ CHẾ LAUNCHER + FONT (31/8)**:
+        * Launcher (YulgangLogin.exe) đăng nhập 1 lần (HTTP 8080 + LS 8688, lưu accounts.xml DPAPI),
+          truyền session xuống YGOnline.exe (cfg theo username: ybopt2_<user>.cfg) → vào game thẳng,
+          KHÔNG đăng nhập lần 2 trong game. netmon.log = launcher tự log connection theo PID.
+        * Font Việt: hook CreateFontW qua ddraw.dll proxy (FontMod.yaml — project FontMod):
+          SimSun→Microsoft YaHei, Gulim→..., FontInfo.txt chứng minh client tạo font CharSet 163
+          (VIETNAMESE_CHARSET) + Segoe UI sau hook. Kèm font.dll + freetype6.dll.
+        * Khi viết launcher mới: giữ nguyên FontMod (ddraw.dll + FontMod.yaml + font.dll) nếu client
+          gốc của mình chưa hiển thị được tiếng Việt.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

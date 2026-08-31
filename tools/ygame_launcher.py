@@ -300,21 +300,14 @@ def main():
                 log("✓ GS endpoint: %s:%d" % ep)
             else:
                 log("⚠ Không parse được IP:port GS từ reply")
-            # --- Patch Session.cfg của client trỏ về LS của ta + launch ---
+            # --- Launch client: YGOnline.exe "<IP> <PORT> 0 1000 <USER> <PASS>" ---
             try:
-                sess = os.path.join(CLIENT_DIR, "Session.cfg")
-                if not os.path.isfile(sess):
-                    sess = os.path.join(CLIENT_ROOT, "Session.cfg")
-                if os.path.isfile(sess):
-                    changes = patch_session_cfg(sess, host.strip(), int(port or 1303))
-                    log("✓ Patched Session.cfg: " + ", ".join(changes))
-                else:
-                    log("⚠ Không tìm thấy Session.cfg để patch")
-                log("→ Khởi động " + CLIENT_EXE)
-                subprocess.Popen([CLIENT_EXE], cwd=CLIENT_DIR)
-                log("Client đã chạy — client sẽ tự login qua LS (Session.cfg đã trỏ về %s:%s)" % (host.strip(), port))
+                args_str = "%s %d 0 1000 %s %s" % (ep[0], ep[1], user, passw)
+                log("→ Launch YGOnline.exe args: [%s]" % args_str)
+                subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR)
+                log("Client đã chạy — client tự login LS + vào game")
             except Exception as e2:
-                log("LỖI patch/launch: %s" % e2)
+                log("LỖI launch: %s" % e2)
             c.close()
         except Exception as e:
             log("LỖI: %s" % e)

@@ -365,10 +365,32 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
             fontdll_strings.py, fontdll_crc_refs.py, fontdll_crc_fn.py, fontdll_crc_table.py.
           - log2.txt (17:27:32) khớp: hiển thị chữ HANGUL (client dùng codepage sai khi
             chạy không có font hook đúng) + không có dòng loginID (chưa đến bước login).
-        - **HÀNH ĐỘNG TIẾP THEO (theo kết luận CRC)**: (1) chạy lại launcher (LS 8688) —
-          client phải sống qua mốc 5s; (2) nếu vẫn thoát: tìm check khác trong YGOnline.exe
-          (agent RE đang tiếp tục — CLIENT_DEEP_MAP.md); (3) nếu vào được game: chốt chain,
-          build exe launcher; (4)restore font.dll.bak khi cần bản gốc.
+        - **PROTOCOL MỚI (client đời mới) vs LS src — BẢNG SO SÁNH (31/8 đêm)**:
+          Từ capture thật (streams_kr, 103B C→LS + 226B LS→C) + RE dispatch:
+          C→LS: 0x8000 (ulen2 user plen2 pass + machine-id u32 + u16(1) + '0' + 12×00)
+                → 0x8051 (frame 0x22, payload 32B digest — thay cho 0x8016!)
+                → 0x800C (len2=9, body: u32 sidx + u32 chidx + byte 0xE8)
+          LS→C: reply login MỚI 61B: [01 80][20 00][00 00 00 00][e8 03][ulen2][user][plen2][pass]
+                [14 00][session 14 ký tự "KRN60B"+yymmddhhmmss]
+                → 2× serverlist 0x8017 tự push (MỖI SERVER 1 PACKET 62B, không gộp!)
+                → 0x8064 mới 41B: [len2=0x0C][ip ASCII 12B][port u16 0x16A9=5801]
+                [chan_len2=6][Kênh 1 (CP1258)] + tail 00 00
+          LS src V24 (phương ngữ cũ): 0x8000 reply 26B có 33 00; serverlist chỉ trả khi
+          hỏi 0x8016; 0x8051 rơi vào default → Dispose() → **client đời mới sẽ chết ở đây**.
+          CẦN LÀM LS: (1) thêm case 0x8051 → trả serverlist push; (2) đổi reply 0x8000
+          sang layout 61B; (3) 0x800C reply layout mới; (4) decode digest 32B (RE tiếp).
+        - **S.CFG PATH SỬA (RE font.dll: GetModuleFileNameA → cắt 2 cấp → ROOT)**:
+          font.dll check `ROOT\datas\fx\s.cfg` (KHÔNG phải Client\datas\fx) +
+          `ROOT\Client\GameGuard\Welcome.bmp`. CRC expected: s.cfg=0x645D8DE0,
+          Welcome.bmp=0xF79A83B8.
+        - **⚠ WELCOME.BMP GỐC TRONG Client.zip CŨNG FAIL CRC!** (zip=7FF20793 ≠ expected
+          F79A83B8; disk=zip → KHÔNG ai sửa file). font.dll sinh cho build khác → CRC check
+          là "timebomb" với chính bản phân phối của họ. s.cfg không có trong Client.zip
+          (1008 entries), server update 404. **PATCH NOP nhánh jne là con đường duy nhất —
+          ĐÃ LÀM (font.dll @VA 0x10001960, backup .bak).** Hướng "đưa file đúng CRC" BẤT KHẢ THI.
+        - **PHẦN NHẬN GÓI CLIENT (RE)**: WSAAsyncSelect (msg 0x480, mask 0x3F) +
+          ioctlsocket(FIONREAD) + recv 0x2000/khối; CUT_WSClient; chế độ mã hóa yêu cầu
+          header AA 55. Client tự nhận 0x8001/0x8017/0x8064 — không cần launcher kích hoạt.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

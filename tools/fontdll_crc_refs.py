@@ -17,8 +17,11 @@ DLL = r"D:\V24 cu\YulgangOnline\Client\font.dll"
 CLIENT = r"D:\V24 cu\YulgangOnline\Client"
 
 TARGETS = {
+    # font.dll: GetModuleFileNameA(tự nó) → cắt 2 cấp (font.dll → Client → ROOT) → append chuỗi
+    # `\Client\GameGuard\Welcome.bmp` / `\datas\fx\s.cfg` → cả 2 đều TÍNH TỪ GAME ROOT
+    # (RE xác nhận: find_last_of("\\/") ×2 — sửa từ bản cũ check sai Client\datas\fx)
     "Welcome.bmp": os.path.join(CLIENT, "GameGuard", "Welcome.bmp"),
-    "s.cfg": os.path.join(CLIENT, "datas", "fx", "s.cfg"),
+    "s.cfg": os.path.join(os.path.dirname(CLIENT), "datas", "fx", "s.cfg"),
 }
 
 pe = pefile.PE(DLL)

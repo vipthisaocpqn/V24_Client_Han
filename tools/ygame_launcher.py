@@ -36,8 +36,11 @@ CLIENT_EXE = os.path.join(CLIENT_ROOT, "Client", "YGOnline.exe")
 CLIENT_DIR = os.path.join(CLIENT_ROOT, "Client")
 
 
-def hx(s):
-    return bytes.fromhex(s.replace(" ", ""))
+def hx(s, n=None):
+    b = bytes.fromhex(s.replace(" ", "")) if isinstance(s, str) else s
+    if n:
+        b = b[:n]
+    return b.hex(" ")
 
 
 class LsClient:
@@ -318,12 +321,12 @@ def main():
     ttk.Label(frm, text="Mật khẩu:").grid(row=1, column=0, sticky="e", padx=4, pady=4)
     e_pass = ttk.Entry(frm, width=26, show="*")
     e_pass.grid(row=1, column=1, pady=4)
-    ttk.Label(frm, text="LS host:port").grid(row=2, column=0, sticky="e", padx=4, pady=4)
+    ttk.Label(frm, text="LS that host:port").grid(row=2, column=0, sticky="e", padx=4, pady=4)
     e_ls = ttk.Entry(frm, width=26)
     e_ls.insert(0, "%s:%s" % (LS_HOST_DEFAULT, LS_PORT_DEFAULT))
     e_ls.grid(row=2, column=1, pady=4)
     var_proxy = tk.BooleanVar(value=False)
-    cb_proxy = ttk.Checkbutton(frm, text="Debug proxy (bắt packet client↔LS)",
+    cb_proxy = ttk.Checkbutton(frm, text="Debug proxy (packet client<->LS qua 127.0.0.1:13040)",
                                variable=var_proxy)
     cb_proxy.grid(row=3, column=0, columnspan=2, sticky="w", padx=4, pady=2)
     proxy_log_box = tk.Text(root, height=8, state="disabled", fg="#06c")

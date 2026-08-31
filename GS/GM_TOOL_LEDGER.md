@@ -1,0 +1,268 @@
+﻿# GM TOOL LEDGER — Trạng thái dịch/rename/cải tiến công cụ GM
+Project: V24 China (RxjhServer GS + LoginServer)
+Cập nhật: 2026-08-29
+Build verify cuối: Debug + Release = Build succeeded (0 lỗi)
+
+---
+
+## MỤC ĐÍCH FILE NÀY
+File này là "bộ nhớ làm việc" giữa các phiên. Phiên mới chỉ cần đọc file này là biết:
+- Đã làm gì (không làm lại)
+- Làm gì tiếp theo
+- Những chỗ CẤM đụng (đã phát hiện trùng/risks)
+- Bài học quy trình
+
+**Bộ đôi tài liệu (BẮT BUỘC dùng cả 2):**
+| File | Vai trò | Sửa được? |
+|---|---|---|
+| `GM_TOOL_LEDGER.md` (file này) | Trạng thái hiện tại + quy tắc + CẤM ĐỔI + việc tiếp theo | Có — cập nhật liên tục |
+| `GM_TOOL_REPORT.md` | Nhật ký thi công từng batch: đã sửa gì, GIỮ gì và TẠI SAO, grep gì để xác minh | **Append-only** — không sửa/xoá mục cũ |
+
+Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp theo" hoặc dán Prompt 2.
+
+---
+
+## QUY TẮC BẮT BUỘC (mọi batch — suy ra từ các phiên đã làm)
+1. Chỉ dịch: `.Text`, `MessageBox.Show`, chuỗi log thuần (Form1.WriteLine), combobox items hiển thị.
+2. CẤM dịch/đổi: SQL (INSERT/UPDATE/SELECT + tên bảng/cột TBL_XWWL_*, FLD_*), protocol client
+   (VD: `用户换线通知|`), chuỗi so sánh logic/switch-case, tên hàm trùng property class ngoài.
+3. Method đổi tên sang English: grep refs TOÀN project trước, đổi TẤT CẢ chỗ gọi,
+   comment tiếng Việt mô tả nghiệp vụ ngay phía trên hàm.
+4. Nếu không chắc chuỗi có dùng trong logic → GIỮ nguyên, ghi vào mục CẤM ĐỔI chờ audit tay.
+5. Build verify Debug sau MỖI cụm sửa; Release trước khi kết thúc phiên.
+6. Script PowerShell làm việc với chuỗi Unicode phải có UTF-8 BOM, ưu tiên anchor cụ thể,
+   tránh regex lồng nhau (đã từng hỏng cú pháp).
+7. BACKUP `.bak` file gốc TRƯỚC mọi batch replace hàng loạt (sau sự cố 职业参数调整 hỏng 20KB→674KB).
+8. **REPORT BẮT BUỘC**: xong mỗi batch phải ghi 1 mục vào `GM_TOOL_REPORT.md` (nhật ký thời gian
+   thực, append-only, không sửa mục cũ) theo template có trong file đó. Ledger = trạng thái hiện tại;
+   Report = lịch sử chi tiết để AI/người sau truy vết được TẠI SAO đã quyết định như vậy.
+
+---
+
+## CẤM ĐỔI (đã phát hiện qua build lỗi/audit)
+| Chuỗi/Tên | Lý do | File liên quan |
+|---|---|---|
+| `是否使用` | property của class `兑换码Class` — đổi làm vỡ build | FormCreateCdk.cs |
+| `换线中` | property của `NetState` | 全体跨线.cs |
+| `用户换线通知\|` | chuỗi protocol gửi LoginServer/client | 全体跨线.cs |
+| `封IP表` | tên bảng SQL | UserList.cs |
+| Mọi chuỗi `TBL_XWWL_*`, `FLD_*` trong SQL | tên cột/bảng DB | các form sửa DB |
+| Tên hàm core server (系统提示, 增加物品带属性, 制造物品...) | API chính, gọi xuyên suốt | Players.cs... |
+| Chuỗi thuộc tính đầu vào `TinhGiaTriThuocTinh` (攻击增加, 防御增加, 精九药品恢复量... trong comboboxSX1-4 RWSXB) | hàm so sánh theo txt.Length + ký tự TQ — dịch là vỡ logic tính bit | RWSXB.cs |
+| Chuỗi `奥里给XX` | debug trace marker — giữ nguyên để trace | RWSXB.cs |
+| `动态称号`, `新人路费`, `新人礼包` | cbbCdkeyName.Text ghép trực tiếp vào SQL (`AND 说明='...'`) + Players.cs so sánh `row["说明"] == "动态称号"` | FormCreateCdk.cs, Players.cs 28762-28868 |
+| `Timer` (tên trần) | namespace RxjhServer có class Timer riêng → khai báo phải dùng `System.Windows.Forms.Timer` | BinIP.cs (và mọi form thêm Timer UI) |
+| Key INI TQ trong Config.IniWriteValue (开启快速连接, 封IP...) | key config cũ của GM — đổi là mất giá trị đã lưu | BinIP.cs |
+
+---
+
+## HOÀN THÀNH (chi tiết đầy đủ)
+
+### A. Form1 (main UI)
+- [x] UI mới: StatusStrip 5 nhãn tiếng Việt, ToolStrip (nhãn mô tả + checkbox trong toolbar),
+      GraphPanel header gradient + đèn trạng thái, Consolas/Segoe UI, MinimumSize.
+- [x] timer1_Tick cập nhật status tiếng Việt; menu "Công cụ GM" đầy đủ.
+
+### B. Tool Add Item GM (HPHaddITEM + ItemInfo) — HOÀN THÀNH TOÀN BỘ
+- [x] Sửa slot gửi đồ: 17 chỗ DUOC_KIEN_HANG_RONG_VI_TRI → GetInventoryEmptySlotPosition (đúng túi đồ)
+- [x] Check túi đầy trước khi gửi (MessageBox + log)
+- [x] Nút Mở/Khóa: điều kiện theo flag Mo_khoa_Reload (bỏ so sánh chuỗi Unicode hỏng)
+- [x] Exception log chi tiết trong BtAdd_Click
+- [x] 5 dialog xem item sai type (Pill/Tui_Pet/kho_Heaven/kho/NhiemVu) → truyền đúng type
+- [x] Xóa item: đủ 14 loại kho (case 0-14) + new byte[World.数据库单个物品大小] + LuuDuLieuNhanVat()
+- [x] Trang bị thần: 15 PictureBox (6 gốc + 9 động y=630), click xem/xóa (LoaiKho=10)
+- [x] 4 kho mở rộng: Áo choàng 60 (LoaiKho=11), Hợp tổ 24 (12), Ngọc TT 6 (13), Kho灵兽 3 (14)
+      — hàm dùng chung TaoGridDong/CapNhatGridDong/HamTaoKhoMoRong/HideKhoMoRong
+- [x] Nút Khóa/Mở khóa item (btnKhoa_Click) theo chuẩn RWSXB
+- [x] Nút Clone item (btnClone_Click) — clone y hệt M0-M4 + tỉnh ngộ + trung cấp vào túi
+- [x] Nút Vàng cộng/trừ vàng game (Player_Money) chuẩn GMGJ; nút Trừ vàng riêng
+- [x] Nút "Gỡ pill đã dùng" (BtnXoaPill_Click) — gỡ 5 nguồn hiệu ứng TryRemove + Dispose
+- [x] Tìm kiếm toàn kho (BtnTimKiem_Click) — quét 11 kho, hiện grvData, click kết quả mở ItemInfo
+- [x] Panel SỬA THUỘC TÍNH trực tiếp (pnlEdit + btnApply_Click): Cường hóa (giữ prefix MAGIC0),
+      Tỉnh ngộ, Trung cấp, Option 1-4 — refresh packet đúng kho + LuuDuLieuNhanVat + log
+- [x] UI sửa xong chồng lấn: túi chính 36 ô (36-95 = hành trang ở Túi phụ), NTC 2 hàng dưới
+      Money/Võ huân, nút pill/vàng dời sang phải kho chung
+- [x] GMToolLog: 18 điểm log → logs\GMTool_YYYY_MM_DD.log
+
+### C. Dịch tiếng Việt 17 form (đã build verify từng cụm)
+- [x] UserList (36 chuỗi: 24 cột + 12 menu), SkillContrl (13 tên nghề + 7 Text), Move (36),
+      FormUser组队 (19), NPCADD (18), Form4 (15), Form5 (5), 全体跨线 (7+log),
+      游戏公告 (8+log), BBGEdit (20), OpenEdit (32), SELL (4), ItemEdit (19), BinIP (17),
+      强化参数调整 (13), FormCreateCdk (16), 石头属性调整 (10)
+
+### D. Đổi tên hàm TQ → English + comment tiếng Việt
+- [x] UserList: 封号 → KhoaTaiKhoan (7 refs)
+- [x] FormUser组队: FormUser组队_Load → FormUserNhom_Load; 踢出组队 → DaKhoiDoi;
+      刷新队伍ToolStripMenuItem_Click → LamMoiDoiToolStripMenuItem_Click
+- [x] BinIP: 删除ToolStripMenuItem_Click → XoaToolStripMenuItem_Click
+- [x] 全体跨线: 换线 → ChuyenKenh (giữ protocol 用户换线通知|)
+- [x] SkillContrl: 初始化 → KhoiTao
+- [x] FormCreateCdk: 称号名字 → LayTenDanhHieu; 分区名字 → LayTenPhanKhu
+      (是否使用 GIỮ TQ — trùng property 兑换码Class)
+
+---
+
+## ⚠️ SỰ CỐ PHIÊN NÀY (30/8): 职业参数调整.cs BỊ HỎNG
+- Nguyên nhân: script rename dùng [regex]'...$1' — pattern regex KHÔNG đóng ngoặc đầy đủ
+  → [regex] cast FAIL giữa chừng, nhưng lệnh WriteAllText VẪN chạy với $c rác
+  → Replace '$1' literal + comment được chèn vào TỪNG ký tự match → file phình 20KB → 674KB, 19.834 ký tự $
+- File hỏng: RxjhServer\职业参数调整.cs (code gốc KHÔNG thể khôi phục từ file hỏng)
+- Batch P1a (24 replacements chuyển nghề) đã chạy THÀNH CÔNG trước khi hỏng — nhưng bị chôn theo file hỏng
+- CÁCH KHÔI PHỤC: VS Code → mở file → Timeline (chuột phải tab → Open Timeline) → chọn bản save
+  trước khi chạy script (trước 30/8 ~8:00) → Restore. HOẶC: bak từ CopyPaste cũ nếu có.
+- BÀI HỌC (THÊM VÀO QUY TẮC): Script regex rename PHẢI validate pattern bằng
+  [regex]::new($pattern) trong try/catch trước khi dùng; KHÔNG BAO GIỜ ghi file khi có exception
+  giữa chừng; luôn backup file gốc thành .bak TRƯỚC khi replace hàng loạt.
+- VIỆC CẦN LÀM SAU KHÔI PHỤC: chạy lại Batch P1a (24 replacements 转数 đã có sẵn map trong
+  ledger mục này) + rename 5 hàm + log anchors.
+
+### Batch P1a map (để chạy lại sau khôi phục):
+- 错误职业 → Nghề sai; 没转职 → Chưa chuyển nghề
+- 一转 → Nhất chuyển ... 十一转 → Thập nhất chuyển (đồng bộ 2 vế result/case)
+
+1. **RWSXB.cs (Quản lý nhân vật, 171KB)** — ĐANG LÀM:
+   - [x] Batch R1: 115 chuỗi .Text → dịch xong 100% (102 + 13), build OK (30/8)
+   - [x] Batch R2: 43 anchors MessageBox/log thuần → dịch xong, build OK (30/8)
+   - [x] Batch R3: 59 occurrences đồng bộ combobox+case (loại đồ 19 items an toàn 100% vì chỉ
+         xuất hiện 1 chỗ; cường hóa 8 + thuộc tính 6 đổi đồng bộ 2 vế combobox+case), build OK (30/8)
+   - [x] Batch R4: 45 chỗ "无"/"绑定中" → "Không"/"Đang khóa" (28 tham số hàm + 7 combobox
+         + 10 cặp listview) — đã xác minh hàm 附加属性选择 không có case "无" nên hành vi giữ nguyên, build OK (30/8)
+   - [ ] Batch R5: các chuỗi còn lại ~300 (đa số là 奥里给XX debug log — GIỮ NGUYÊN làm trace marker,
+         + các chuỗi hiển thị ListView array[XX] + các chuỗi thuộc tính đá trong hàm 属性选择
+         như 精九药品恢复量 — cần kiểm tra combobox nguồn trước khi dịch đồng bộ)
+   - [x] Batch R5: Rename 7/7 hàm TQ → English + comment VN (30/8):
+         查看玩家信息 → XemThongTinNguoiChoi (4 refs)
+         附加属性选择 → TinhGiaTriCuongHoaPhuGia (5 refs)
+         属性选择 → TinhGiaTriThuocTinh (12 refs) — LƯU Ý: đầu vào chuỗi GIỮ TIẾNG TRUNG
+           (logic dựa độ dài chuỗi + ký tự TQ: txt.Length, txt[2]...) — CẤM dịch chuỗi đầu vào
+         石头属性选择 → TinhGiaTriThuocTinhDa (3 refs) — cascade bug: 石头属性Selection bị
+           rename đè bởi 属性Selection trước → thành 石头TinhGiaTriThuocTinh, đã fix
+         删除物品 → XoaVatPham (2 refs)
+         绑定人物物品 → RangBuocVatPham (2 refs)
+         解绑人物物品 → GoRangBuocVatPham (2 refs)
+   - [x] CẤM ĐỔI mới ghi nhận: các chuỗi thuộc tính đầu vào của TinhGiaTriThuocTinh
+         (攻击增加, 防御增加, 精九药品恢复量... trong comboboxSX1-4) GIỮ TIẾNG TRUNG —
+         hàm so sánh theo txt.Length + ký tự TQ, dịch là vỡ logic tính bit
+2. **SendItem.cs (96KB)** — HOÀN THÀNH (30/8):
+   - [x] Batch S1: 57/57 chuỗi .Text UI dịch xong (sửa thêm "刷装备"→"Spawn Trang bị" bị lẫn chữ Trung)
+   - [x] Batch S2: 33 anchors MessageBox/log + đồng bộ case↔combobox loại đồ (14 items,
+         case 313-355 + combobox 2297-2310) + rename 掉出物品 → RocVatPham (7 refs)
+   - [x] Batch S3: 34 anchors log/message + comment RocVatPham
+   - [x] Fix 2 lỗi cú pháp do replace mảnh ghép chuỗi log (dòng 402, 956 — quote "" thừa)
+   - [x] GIỮ NGUYÊN: protocol `离线挂机|`, `刷怪掉宝|` (gửi client/LS)
+   - Còn lại ~16 chuỗi TQ nhỏ (log debug "GetDrop出错", "RocVatPham1-5 出错" — uu tien thap)
+3. **职业参数调整 / 石头属性调整 / 等级封印** — HOÀN THÀNH (30/8):
+   - [x] 石头属性调整: 24 anchors (2 vế case↔result đồng bộ) + 9 tooltip + log + SQL GIỮ nguyên
+   - [x] 职业参数调整: khôi phục file sau sự cố → Batch P1a lại (24 replacements chuyển nghề
+         đồng bộ 2 vế) → rename: SuaThamSoNghe_Load (2 refs), LayTenNghe (giữ các refs nội bộ),
+         LaySoChuyenSinh (2), TaiLaiDuLieu (3), GhiDuLieu (2) + 6 log anchors
+   - [x] GIỮ NGUYÊN: SQL TBL_XWWL_职业参数/石头属性 + tên cột FLD_几转/FLD_职业/FLD_增减/FLD_TYPE +
+         class name 职业参数调整 (Form1 tham chiếu) + 加载职业系数 (hàm World.cs)
+   - [x] 等级封印: .Text đã sạch từ phiên trước, 25 chuỗi còn lại là label/tooltip hiển thị — giữ
+   - BÀI HỌC BỔ SUNG: rename class/constructor PHẢI giữ tên class khi Form ngoài tham chiếu;
+     tên hàm chứa chuỗi con của hàm khác (属性选择 ⊂ 石头属性选择) phải rename dài→ngắn hoặc dùng word boundary
+4. **FormCreateCdk** — HOÀN THÀNH (30/8):
+   - [x] Backup .bak trước batch (theo quy tắc mới sau sự cố 职业参数调整)
+   - [x] 8 danh hiệu CDK dịch Hán-Việt (chi tiết trong GM_TOOL_REPORT.md batch C1)
+   - [x] 8 phân khu: 一区..八区 → Khu 1..Khu 8 (key "d1".."d8" GIỮ nguyên)
+   - [x] Trạng thái Đã dùng/Chưa dùng + cbbUsed items + 5 MessageBox
+   - [x] cbbCdkeyName: chỉ dịch "全部"; GIỮ 动态称号/新人路费/新人礼包 (ghép vào SQL — xem CẤM ĐỔI)
+5. **游戏公告 (Quản lý thông báo game)** — VIẾT LẠI TOÀN BỘ (30/8):
+   - [x] UI mới: ToolStrip (Làm mới/Thêm/Sửa/Xóa/Áp dụng lên server) + SplitContainer
+         (danh sách trái / GroupBox chi tiết phải: ID, Loại, Nội dung) + StatusStrip (tổng số + trạng thái)
+         — thay layout cũ button39-42 + dateTimePicker1 không dùng
+   - [x] Sửa SQL injection/crash: INSERT/UPDATE/DELETE cũ ghép chuỗi thẳng (vỡ khi nội dung chứa dấu ')
+         → tham số hóa SqlParameter; SELECT đi kèm từng thao tác → đổi thành cache `danhSach`
+         (List<BanGhiThongBao> — đọc 1 lần khi mở form/Làm mới, khỏi truy vấn lại khi click)
+   - [x] FIX bug Xóa cũ: `DELETE ... WHERE TXT='<nội dung ô nhập>'` — xóa sai dòng nếu user sửa ô nhập
+         → giờ xóa đúng theo ID của dòng đang chọn, có MessageBox xác nhận
+   - [x] FIX bug Sửa cũ: UPDATE theo txt+type → giờ UPDATE theo ID
+   - [x] FIX thiếu feedback: các nút cũ không báo thành công/thất bại (ExeSqlCommand trả số dòng,
+         code cũ bỏ qua) → giờ kiểm tra >0, hiện status + MessageBox + Form1.WriteLine
+   - [x] Nút "Áp dụng lên server" mới: gọi Form1.ReloadThongBaoTuDB() (hàm static mới bọc world.Set公告()
+         — kiểm tra world null) → thông báo mới có hiệu lực ngay không cần vào menu Reload TBL_XWWL_Gg
+   - [x] Constructor gọi NapDanhSach() — mở form là thấy dữ liệu (cũ phải bấm Xem)
+   - [x] GIỮ NGUYÊN: bảng TBL_XWWL_Gg + cột ID/txt/type (SQL), tên class 游戏公告 (Form1 tham chiếu),
+         public các control listBox_0/textBox_0/textBox_1/textBox1 (không có ref ngoài — đã grep)
+   - [x] Backup: 游戏公告.cs.bak trước khi viết lại
+6. **BinIP (Cài đặt chống CC)** — NÂNG CẤP UI (30/8):
+   - [x] Thêm cột "Số" (số kết nối cùng IP) cho listView2 (kết nối hiện tại)
+   - [x] Tô màu cảnh báo theo số kết nối/IP: >=3 cam (LemonChiffon/156,101,0), >=5 đỏ (MistyRose/Firebrick),
+         bình thường trắng/đen — dùng ToMauCanhBao() + DemKetNoiTheoIp()
+   - [x] Timer tự động làm mới 5s (timerLamMoi) + checkbox "Tự động làm mới (5 giây)" (chkAutoRefresh)
+         ở đáy groupBox1 — mở form tự bật (BinIP_Load set true), tắt/bật được
+   - [x] StatusStrip đáy: tssKetNoi (Đang online: N kết nối) + tssLocIp (trạng thái thao tác)
+   - [x] Log thao tác GM: Xóa IP lọc (daXoa), Ngắt kết nối (daNgat), Khóa IP (daKhoa) — Form1.WriteLine [BinIP]
+   - [x] An toàn hóa: IPAddress.TryParse thay Parse, int.TryParse thay Parse (tránh crash)
+   - [x] LƯU Ý XUNG ĐỘT: namespace RxjhServer có class Timer riêng → phải khai báo
+         System.Windows.Forms.Timer (build bắt lỗi CS1061/CS0029, đã sửa) — ghi vào CẤM ĐỔI/bài học
+   - [x] Backup: BinIP.cs.bak
+   - GIỮ NGUYÊN: toàn bộ key config TQ (Config.IniWriteValue "GameServer","开启快速连接"...) + World.* logic
+7. **GMGJ.cs (Công cụ GM phiên bản mới)** — VIỆT HÓA UI (30/8):
+   - [x] Backup GMGJ.cs.bak trước batch
+   - [x] G1: 41 `.Text` tiêu đề/nhãn/nút (Công cụ GM trực tuyến, Sửa thuộc tính, Sửa/Thêm vật phẩm,
+         Tra cứu người chơi, Tên nhân vật, Tài khoản, Quyền GM, Số ngày VIP, Thuộc tính 1-4...)
+   - [x] G2: 77 chuỗi thông báo/hướng dẫn gán vào label tishi (yêu cầu online, lưu ý cường hóa tối đa,
+         thứ tự nghề, Chính/Tà, khóa/mở tài khoản, tra cứu xong, cấp quyền GM thành công...)
+   - [x] G3: 48 — 24 nút tăng/giảm chỉ số (Tăng/Giảm công, thủ, võ phòng, HP, nội công, chính xác, né,
+         lịch luyện, võ huân, xu, vàng, điểm) + 24 log kết quả tương ứng
+   - [x] G4: 40 thông báo gửi client qua 系统提示 (Bạn được cộng..., Bạn bị hệ thống giảm...,
+         16 thông báo đổi nghề "Đã đổi nghề thành [Đao Khách/Kiếm Khách/.../Hàn Phi Quan]")
+   - [x] G5-G7: log lỗi gửi trang bị, 18 tiêu đề "GM提示"→"Thông báo GM", 5 "系统提示"→"Hệ thống",
+         "天的VIP！"→" ngày VIP!", format ngày "yyyy年MM月dd日 hh时mm分"→"dd/MM/yyyy HH:mm"
+   - [x] KẾT QUẢ: 0 chuỗi `.Text` TQ còn lại trong phần hiển thị chính (từ 173 → 0), 0 MessageBox TQ
+   - [x] GIỮ NGUYÊN (đã grep xác minh dùng trong case/==):
+         19 loại vật phẩm (武器/衣服/护手/鞋子/内甲/项链/戒指/耳环/男女披风/门派战甲/石头类/技能书/气功书/
+         幸运符/灵兽召唤符/盒子箱子/礼包传书卷/召唤书碎片/其他), 30+ tên thuộc tính đá
+         (攻击增加, 防御增加, 命中率增加...), 无, 不绑, 绑定, 内/外/毒/风/火/水, 宋体/新宋体 (tên font)
+8. ~50 chuỗi debug log TQ ở các form khác (ưu tiên thấp, giữ làm trace) — CHƯA.
+
+## LỖI ĐÃ GẶP / BÀI HỌC QUY TRÌNH
+- Replace hàng loạt regex lồng nhau → hỏng cú pháp (`logo.GMToolLog(' + ...`); luôn build-verify
+  sau mỗi cụm, dọn sạch rồi chèn lại bằng anchor chính xác.
+- .ps1 không BOM → chuỗi Unicode so sánh sai (IndexOf trả -1); luôn thêm BOM trước khi chạy.
+- Global replace tên hàm dễ đụng property class ngoài → build bắt được 2 lần (是否使用, 换线中);
+  hoàn nguyên bằng anchor `.TenMoi` → `.TenCu`.
+- Exe bị khóa bởi tiến trình GameServer đang chạy → build sang OutputPath tạm để verify code,
+  dọn thư mục tạm sau.
+
+---
+
+## QUY TRÌNH KHI LỖI API / NGẮT KẾT NỐI
+(ai tiếp tay cũng làm theo đúng thứ tự này)
+
+### A. Khi connection/API key rớt GIỮA batch đang làm dở:
+1. KHÔNG panic — file code đã sửa nằm an toàn trên đĩa (Cline tự lưu từng edit).
+2. Cline extension tự retry vài lần; nếu tự hồi phục → bấm Retry trong chat là tiếp tục.
+3. Nếu rớt hẳn: đổi/điền API key trong Settings → bấm Retry task → tiếp tục đúng chỗ.
+
+### B. Khi phải mở PHIÊN MỚI (mất context, đóng VS Code, máy restart):
+1. Gõ: "Đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp theo" — KHÔNG kể lại bối cảnh.
+2. Agent TỰ LÀM theo thứ tự:
+   a. Đọc ledger → tìm mục "VIỆC TIẾP THEO" lấy việc đầu tiên chưa có [x].
+   b. Đọc mục "QUY TẮC" + "CẤM ĐỔI" → tuân thủ nghiêm trong suốt batch.
+      Đọc thêm `GM_TOOL_REPORT.md` (các mục gần nhất) nếu cần hiểu lý do quyết định cũ.
+   c. Làm batch → build verify Debug → **append 1 mục vào `GM_TOOL_REPORT.md`** →
+      cập nhật ledger (đánh [x], cập nhật ngày + build verify) → MỚI chuyển batch kế tiếp.
+3. Nếu batch đang dở bị đứt giữa chừng (ledger chưa đánh dấu hoàn thành):
+   - Trước khi làm lại, AUDIT phần đã sửa: build trước → nếu build OK nghĩa là cụm đó an toàn,
+     đánh dấu rồi làm tiếp; nếu FAIL → xác định đoạn dở dang, hoàn nguyên đoạn hỏng rồi làm lại.
+
+### C. Quy tắc "an toàn ngắt" (thực hiện xuyên suốt khi làm việc):
+- Xong MỖI batch hoàn chỉnh → cập nhật ledger NGAY (không đợi cuối phiên).
+- Không bao giờ để ledger lệch so với thực tế code — ledger là nguồn sự thật duy nhất.
+- Batch = đơn vị nhỏ nhất có thể dừng an toàn; giữa batch KHÔNG dừng để hỏi nếu quy tắc đã rõ.
+- Khi gặp lỗi build lặp lại 2 lần không sửa được → DỪNG, hoàn nguyên batch, ghi lỗi vào ledger
+  mục "LỖI ĐÃ GẶP", báo người dùng — không tự sửa bừa để chạy tiếp.
+
+### D. Checklist nhanh trước khi kết thúc phiên (agent tự chạy):
+- [ ] Build Debug + Release đều succeeded?
+- [x] BẮT BUỘC: kiểm tra 2 lệnh dưới trước khi tin "lỗi build":
+      `dotnet build ... | Select-String ': error'`  và  `dotnet build ... | Select-Object -Last 4`
+      (pipeline `Select-String 'Build succeeded'` bị warnings lấn át → exit code 1 sai)
+- [ ] `GM_TOOL_REPORT.md` đã append mục cho MỌI batch làm trong phiên?
+- [ ] Ledger đã cập nhật: batch nào xong [x], việc tiếp theo là gì?
+- [ ] Các script .ps1 tạm đã xóa?
+- [ ] Các file .bak còn cần giữ hay xoá được?
+- [ ] Không còn chuỗi/đoạn code dở dang (build failed) để lại trên đĩa?
+

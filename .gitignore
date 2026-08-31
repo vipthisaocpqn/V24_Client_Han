@@ -1,0 +1,37 @@
+# ===== Build outputs / cache IDE =====
+[Bb]in/
+[Oo]bj/
+.vs/
+ProjectEvaluation/
+CopilotIndices/
+copilot-chat/
+CopilotSnapshots/
+DesignTimeBuild/
+FileContentIndex/
+v16/
+v17/
+*.user
+
+# ===== Runtime logs (server tự ghi khi chạy, không theo dõi) =====
+logs/
+log_GM/
+lichsu/
+寄售物品记录/
+物品记录/
+*.log
+
+# ===== Bắt gói tin / capture (artifact debug, nặng) =====
+*.etl
+*.pcapng
+
+# ===== Backup DB (138.5MB — phải backup riêng ngoài git) =====
+DB/
+
+# ===== File backup cục bộ (*.bak) — sau khi có git, điểm quay về là git history =====
+*.bak
+*.bak2
+*.bak3
+
+# ===== Tạm =====
+$tmp/
+*_pid.txt

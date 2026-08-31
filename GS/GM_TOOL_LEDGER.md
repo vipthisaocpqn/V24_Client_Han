@@ -232,9 +232,16 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
       Log nằm cạnh exe chạy (BaseDirectory) — với GS/LS thật là thư mục chứa exe server.
       Lưu ý: LS kênh 6 ghi `logs\同进在线_*.log` (FileTxtLog2), KHÔNG phải BugLog như GS.
       Flags mặc định: `World.AlWorldlog = true` sẵn (World.cs:3204); `jllog` bật qua menu Form1 (2348/2353).
-- [ ] int.Parse → int.TryParse: bắt đầu từ World.cs (483 chỗ `int.Parse(Config.IniReadValue...)`
-      — mẫu thống nhất, giá trị từ INI do GM sửa, sai số = server không lên). Từng cụm nhỏ, mỗi cụm 1 commit.
-- [ ] (Sau đó) Players.cs còn lại 790 chỗ; RWSXB 103; HPHCreateItem 75... (tổng 2.087).
+- [x] int.Parse → int.TryParse — **Batch W-all HOÀN THÀNH (31/8, commit 756a2be)**: 483/483 chỗ
+      `int.Parse(Config.IniReadValue(...))` trong World.cs → `World.ParseIniSafe(value, key, fallback)`
+      (helper static mới trong class World: TryParse → fail = giữ fallback + log BugLog kèm tên key INI sai).
+      Phân nhóm transform: W1=149 (ternary Length==0 ? var : Parse), W2=263 (gán trực tiếp),
+      W3=50 (ternary !=0 ? Parse : lit), W6=7 (!(==\"\")), W7=13 (==\"\" ? var : Parse), W4=1 (Language_Charset/1252).
+      Quy trình: script editor + dry-run preview + đếm diff 483↔483 + fix 149 ngoặc (CS1026) → build
+      Debug/Release GS + Debug LS = 0 Error.
+- [ ] int.Parse còn lại: Players.cs 790, RWSXB 103, HPHCreateItem 75, GMGJ 66, PlayersBes 46...
+      (tổng ~2.087 − 483 = ~1.604) — làm theo từng mẫu/pattern, mỗi pattern 1 commit.
+- [ ] (Tuần sau) Chạy server thật để test log BugLog + ParseIniSafe với config.ini cố tình sửa sai 1 key số.
 
 ## LỖI ĐÃ GẶP / BÀI HỌC QUY TRÌNH
 - Replace hàng loạt regex lồng nhau → hỏng cú pháp (`logo.GMToolLog(' + ...`); luôn build-verify

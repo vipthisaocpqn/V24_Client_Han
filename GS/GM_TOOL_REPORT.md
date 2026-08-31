@@ -230,3 +230,38 @@ Bài học lớn nhất của giai đoạn này (đã thành quy tắc 7 trong L
   - Script PS có tên file TQ PHẢI có UTF-8 BOM, nếu không PS 5.1 đọc GBK → Test-Path sai (đã dính, 9 file MISS).
   - Mẫu inline 1 dòng ưu tiên cho lần sau; mỗi batch 1 commit để rollback nhanh.
 
+## [2026-08-31] Batch G2 — Dọn .bak + Smoke test log + Batch W1..W7 (ParseIniSafe 483 chỗ World.cs)
+- MỤC TIÊU: (a) chứng minh cơ chế log catch hoạt động thật trước khi tin nó; (b) dọn 57 file .bak;
+  (c) loại nhóm crash lớn nhất: GM sửa config.ini sai số → int.Parse ném FormatException khi khởi động.
+- ĐÃ SỬA:
+  - **Smoke test log** (project console tạm NGOÀI repo, đã xóa): sao chép NGUYÊN VĂN logo.FileBugTxtLog
+    + router Form1.WriteLine + catch-mẫu → chạy thật → `logs\BugLog_*.txt` ghi đúng
+    `[File.Method] + exLog.Message` từ cả 2 đường (router trực tiếp + catch). KẾT LUẬN: 136 catch
+    đã điền hoạt động. Log ghi cạnh exe chạy (BaseDirectory). LS kênh 6 = logs\同进在线_*.log (FileTxtLog2).
+  - **.bak archive**: 44 (GS) + 13 (LS) file → `_bak_archive/` (gitignore riêng; xóa hẳn sau 1-2 tuần chạy ổn).
+  - **ParseIniSafe** (World.cs, commit 756a2be): helper static mới
+    `public static int ParseIniSafe(string value, string keyName, int fallback)` — TryParse,
+    fail = trả fallback + `Form1.WriteLine(6, "[World.ParseIniSafe] Key INI ...")` kèm tên key.
+    483/483 chỗ `int.Parse(Config.IniReadValue(...))` chuyển sang helper, chia 6 mẫu:
+    W1=149 (Length==0 ? var : Parse) · W2=263 (gán trực tiếp) · W3=50 (!=0 ? Parse : lit)
+    · W6=7 (!(=="") ? Parse : lit) · W7=13 (=="" ? var : Parse) · W4=1 (Language_Charset, fallback 1252).
+    Điều kiện rỗng giữ NGUYÊN (hành vi khi key trống không đổi); fallback = chính biến (giữ giá trị
+    mặc định field) hoặc literal gốc của từng dòng.
+- GIỮ NGUYÊN + LÝ DO: chỉ phần Parse bị bọc — cấu trúc ternary/điều kiện/branch logic giữ nguyên;
+  không đụng int.Parse ở nơi khác (Players.cs... — làm từng pattern riêng).
+- RỦI RO ĐÃ KIỂM:
+  - Quy trình script: dry-run preview TRƯỚC trên buffer → đếm match từng mẫu → Compare-Object dòng:
+    483 dòng cũ ↔ 491 dòng mới (483 transform + 8 helper) — không dòng nào đụng ngoài kế hoạch → mới Apply.
+  - Lỗi phát hiện qua build: 149 dòng W1 thiếu 1 ngoặc đóng (CS1026) → script fix riêng (regex dòng),
+    preview đúng → apply → build lại.
+  - BUILD CUỐI: Debug GS 0 Error · Release GS 0 Error · Debug LS 0 Error.
+  - Kết quả verify dương tính giả trong cùng 1 lệnh shell (lệnh sau chạy trước lệnh trước do không
+    đảm bảo tuần tự) — mọi verify QUAN TRỌNG phải chạy lệnh độc lập.
+- KẾT QUẢ: OK (commit 756a2be)
+- GHI CHÚ CHO NGƯỜI SAU:
+  - Thêm key INI mới: dùng ngay `ParseIniSafe(Config.IniReadValue("GameServer", "Key"), "Key", <default>)`.
+  - Nếu BugLog thấy `[World.ParseIniSafe]` → config.ini có key sai số — GM sửa theo tên key in trong log.
+  - int.Parse còn lại ~1.604 chỗ (Players 790, RWSXB 103, HPHCreateItem 75...): làm từng pattern,
+    mỗi pattern dry-run + build + commit riêng — KHÔNG gộp nhiều pattern một lượt.
+
+

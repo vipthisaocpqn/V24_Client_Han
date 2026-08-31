@@ -241,6 +241,48 @@ def inject_dll(pid, dll_path):
         k32.CloseHandle(h)
 
 
+def run_proxy(listen_port, target_host, target_port, log):
+    """Proxy TCP log 2 chiều — chạy trong thread (giống proxy_logger.py)."""
+    import threading
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        srv.bind(("0.0.0.0", listen_port))
+    except OSError as e:
+        log("[proxy] LỖI bind %d: %s" % (listen_port, e))
+        return
+    srv.listen(5)
+    log("[proxy] nghe 0.0.0.0:%d -> %s:%d" % (listen_port, target_host, target_port))
+
+    def pipe(src, dst, label):
+        try:
+            while True:
+                data = src.recv(65536)
+                if not data:
+                    break
+                names = {b"\x01\x80": "LOGIN-OK/MSG", b"\x17\x80": "SERVERLIST",
+                         b"\x0b\x81": "VERSION", b"\x64\x80": "GS-ENDPOINT",
+                         b"\x00\x80": "LOGIN-REQ", b"\x0a\x80": "VERSION-REQ",
+                         b"\x16\x80": "SERVERLIST-REQ", b"\x0c\x80": "SELECT-REQ"}
+                tag = names.get(data[:2], "")
+                log("[proxy %s] %d B: %s %s" % (label, len(data), hx(data, 24), tag))
+                dst.sendall(data)
+        except OSError:
+            pass
+
+    while True:
+        c, a = srv.accept()
+        log("[proxy] client nối: %s:%s" % a[:2])
+        try:
+            t = socket.create_connection((target_host, target_port), timeout=5)
+        except OSError as e:
+            log("[proxy] nối target lỗi: %s" % e)
+            c.close()
+            continue
+        threading.Thread(target=pipe, args=(c, t, "C->LS"), daemon=True).start()
+        threading.Thread(target=pipe, args=(t, c, "LS->C"), daemon=True).start()
+
+
 def main():
     # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
     # để Popen không bắn WinError 740. Tự elevate 1 lần qua UAC.
@@ -280,8 +322,20 @@ def main():
     e_ls = ttk.Entry(frm, width=26)
     e_ls.insert(0, "%s:%s" % (LS_HOST_DEFAULT, LS_PORT_DEFAULT))
     e_ls.grid(row=2, column=1, pady=4)
-    log_box = tk.Text(root, height=10, state="disabled")
+    var_proxy = tk.BooleanVar(value=False)
+    cb_proxy = ttk.Checkbutton(frm, text="Debug proxy (bắt packet client↔LS)",
+                               variable=var_proxy)
+    cb_proxy.grid(row=3, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    proxy_log_box = tk.Text(root, height=8, state="disabled", fg="#06c")
+    proxy_log_box.pack(fill="x", padx=8, pady=2)
+    log_box = tk.Text(root, height=8, state="disabled")
     log_box.pack(fill="both", expand=True, padx=8, pady=6)
+
+    def plog(msg):
+        proxy_log_box.configure(state="normal")
+        proxy_log_box.insert("end", msg + "\n")
+        proxy_log_box.see("end")
+        proxy_log_box.configure(state="disabled")
 
     def log(msg):
         log_box.configure(state="normal")
@@ -292,8 +346,19 @@ def main():
     def do_login():
         user, passw = e_user.get().strip(), e_pass.get()
         host, _, port = e_ls.get().partition(":")
+        host = host.strip()
+        real_port = int(port or 1303)
+        connect_port = real_port
+        if var_proxy.get():
+            # Proxy nghe 1305 -> forward LS thật; mọi thứ (launcher + client) đi qua proxy
+            import threading
+            proxy_port = 1305
+            threading.Thread(target=run_proxy, args=(proxy_port, host, real_port, plog), daemon=True).start()
+            time.sleep(0.5)
+            connect_port = proxy_port
+            log("⚙ Debug proxy BẬT: launcher + client sẽ đi qua 127.0.0.1:%d" % proxy_port)
         try:
-            c = LsClient(host.strip(), int(port or 8688), log)
+            c = LsClient(host, connect_port, log)
             c.connect()
             c.send_login(user, passw)
             rep = c.recv_packet()
@@ -335,7 +400,7 @@ def main():
                 log("⚠ Không parse được IP:port GS từ reply")
             # --- Launch client: launcher tự làm chain (args + env + inject font.dll/imm32.dll) ---
             try:
-                args_str = "%s %d 0 1000 %s %s" % (host.strip(), int(port or 1303), user, passw)
+                args_str = "%s %d 0 1000 %s %s" % (host, connect_port, user, passw)
                 env = dict(os.environ)
                 env["LRCodePage"] = "1258"
                 env["LRLCID"] = "1066"

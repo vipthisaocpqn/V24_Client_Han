@@ -151,13 +151,19 @@ class LsClient:
         self.log("→ 0x800C select server=%d kênh=%d" % (server_idx + 1, channel_idx + 1))
 
     def parse_gs_endpoint(self, frame):
-        """Parse reply 0x8064 từ 选定服务器列表 → trả (ip, port)."""
+        """Parse reply 0x8064 từ 选定服务器列表 → trả (ip, port).
+
+        Layout từ hex thật (LS thật 31/8): 64 80 | 25 00 | 09 00 | "127.0.0.1" | c7 07 | 0a 00 | <tên kênh> x2
+        - [4:6]  = ip_len 2 byte LE
+        - [6:6+iplen] = IP ASCII
+        - [6+iplen:8+iplen] = port uint16 LE  (c7 07 = 1991)
+        - kế: channellen2 + tên kênh (x2)
+        """
         if frame[:2] != b"\x64\x80":
             return None
-        ip_len = frame[4]
+        ip_len = struct.unpack("<H", frame[4:6])[0]
         ip = frame[6:6 + ip_len].decode("ascii", "replace")
-        port_off = 6 + ip_len
-        port = struct.unpack("<i", frame[port_off:port_off + 4])[0]
+        port = struct.unpack("<H", frame[6 + ip_len:8 + ip_len])[0]
         return ip, port
 
 

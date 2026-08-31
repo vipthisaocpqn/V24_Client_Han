@@ -90,12 +90,13 @@ def handle(conn):
                 body = struct.pack("<H", 1) + entry
                 conn.sendall(hx("1780") + struct.pack("<H", len(body)) + body)
             elif opcode32 == 0x800C:
-                # 选定服务器列表 — LS trả 0x8064: [64 80][len2][ip_len][0][ip][port4]...[namelen][name]x2
+                # 选定服务器列表 — LS trả 0x8064 (layout hex thật):
+                # [64 80][len2][ip_len2 LE][ip][port2 LE][chan_len2][tên kênh]x2
                 ip = b"127.0.0.1"
-                port = struct.pack("<i", 1991)
+                port = struct.pack("<H", 1991)
                 name = "Kenh 1".encode("gb18030")
-                nl = bytes([len(name)])
-                payload = bytes([len(ip)]) + b"\x00" + ip + port + b"\x00\x00" + nl + name + nl + name
+                cl = struct.pack("<H", len(name))
+                payload = struct.pack("<H", len(ip)) + ip + port + cl + name + cl + name
                 conn.sendall(hx("6480") + struct.pack("<H", len(payload)) + payload)
                 # 得到服务器列表: 17 80 [len2 = thân] [count2] <entries...>
                 entry = hx("0300") + "Kenh 1".encode("gb18030") + hx("0000000000000000")

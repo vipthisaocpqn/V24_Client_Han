@@ -17,6 +17,7 @@ import socket
 import struct
 import subprocess
 import sys
+import time
 import tkinter as tk
 from tkinter import ttk
 
@@ -28,7 +29,7 @@ ROOT = (
 )
 
 LS_HOST_DEFAULT = "127.0.0.1"
-LS_PORT_DEFAULT = 8688
+LS_PORT_DEFAULT = 1303
 # Thu muc client (mod): sua 2 dong duoi neu client o cho khac
 CLIENT_ROOT = r"D:\V24 cu\YulgangOnline"
 CLIENT_EXE = os.path.join(CLIENT_ROOT, "Client", "YGOnline.exe")
@@ -300,12 +301,19 @@ def main():
                 log("✓ GS endpoint: %s:%d" % ep)
             else:
                 log("⚠ Không parse được IP:port GS từ reply")
-            # --- Launch client: YGOnline.exe "<IP> <PORT> 0 1000 <USER> <PASS>" ---
+            # --- Launch client: YGOnline.exe "<LS_IP> <LS_PORT> 0 1000 <USER> <PASS>" ---
+            # (IL .Launcher.dat: args[1] default "8688" = LS login port — client tự làm
+            #  full flow: login LS -> serverlist -> select -> nhận GS endpoint từ LS)
             try:
-                args_str = "%s %d 0 1000 %s %s" % (ep[0], ep[1], user, passw)
+                args_str = "%s %d 0 1000 %s %s" % (host.strip(), int(port or 1303), user, passw)
                 log("→ Launch YGOnline.exe args: [%s]" % args_str)
-                subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR)
-                log("Client đã chạy — client tự login LS + vào game")
+                proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR)
+                log("Client PID %d — chờ 3 giây xem client sống..." % proc.pid)
+                time.sleep(3)
+                if proc.poll() is None:
+                    log("✓ Client đang chạy (PID %d)" % proc.pid)
+                else:
+                    log("✗ Client đã thoát, exit code=%s — xem Client\\log2.txt" % proc.returncode)
             except Exception as e2:
                 log("LỖI launch: %s" % e2)
             c.close()

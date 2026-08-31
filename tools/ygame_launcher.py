@@ -103,38 +103,23 @@ class LsClient:
         self.log("→ 0x8000 login (user=%s, frame=%d bytes)" % (user, len(body)))
 
     def recv_packet(self, timeout=5):
-        """Nhận 1 frame từ LS. 3 dạng thấy trong code Player.cs:
-        1. `01 80 [len2 LE] ...`    — msg/login-ok (len LE, gồm cả header 4 byte)
-        2. `0B 81 [len2 BE] ...`    — version reply (0B81...; len = 0x28xx BE chứa cả frame)
-        3. `17 80 [len2 LE] ...`    — serverlist
+        """Nhận 1 frame từ LS — KHÔNG dựa vào length field (LS tính len thiếu/loạn giữa
+        các loại packet: SetMsg tính len2 = msg+1; login-ok chỉ ghi 1 byte length vào [2]
+        và tính thiếu; serverlist ghi thân...). Thay vào đó: đọc liên tục tới khi LS im
+        350ms (packet LS luôn gửi trọn trong 1 cú) — đơn giản, đúng với mọi loại.
         """
         self.sock.settimeout(timeout)
-        head = self.recv_exact(2)
-        frame = head
-        if head == b"\x01\x80":
-            # SetMsg: len2 = bytes.Length + 1 (số byte từ [6]); total = 8 + len2? -> đọc theo
-            # quan sát thật: 01 80 19 00 | 17 00 18 00 <msg 24B> => len2=0x19=25, msg 24B
-            # => total = 4 + len2; nhưng login-ok (33) ghi username 2 lần và len tính thiếu
-            # => luôn hút phần pending sau frame.
-            ln = struct.unpack("<H", self.recv_exact(2))[0]
-            frame = head + struct.pack("<H", ln) + self.recv_exact(max(0, ln - 2))
-        elif head == b"\x17\x80":
-            ln = struct.unpack("<H", self.recv_exact(2))[0]
-            frame = head + struct.pack("<H", ln) + self.recv_exact(max(0, ln))
-        elif head == b"\x0b\x81":
-            frame = head + self.recv_exact(38)
-        else:
-            frame = head
-        # hút hết byte pending (tránh lệch frame kế)
-        try:
-            self.sock.settimeout(0.25)
-            while True:
-                more = self.sock.recv(4096)
+        frame = self.recv_exact(1)
+        # đọc tiếp tới khi im 350ms
+        while True:
+            try:
+                self.sock.settimeout(0.35)
+                more = self.sock.recv(65536)
                 if not more:
                     break
                 frame += more
-        except OSError:
-            pass
+            except socket.timeout:
+                break
         return frame
 
     def request_version(self):

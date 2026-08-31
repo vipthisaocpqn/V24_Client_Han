@@ -242,6 +242,15 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
 - [ ] int.Parse còn lại: Players.cs 790, RWSXB 103, HPHCreateItem 75, GMGJ 66, PlayersBes 46...
       (tổng ~2.087 − 483 = ~1.604) — làm theo từng mẫu/pattern, mỗi pattern 1 commit.
 - [ ] (Tuần sau) Chạy server thật để test log BugLog + ParseIniSafe với config.ini cố tình sửa sai 1 key số.
+- [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
+      Chạy: `python tools/server_launcher.py`. Chức năng:
+      - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server
+      - Tab GS: SQL 6 DB ([WebDb][BBG][rxjhaccount][PublicDb][GameLog][GameServer]) + IP/Port LS + cổng game 1991
+      - Sửa config TRỰC TIẾP trên UI → Lưu config → Start LS → tự poll port login → mở nút Start GS
+        (nút GS bị khóa đến khi LS nghe port — đúng quy trình LS xong mới GS)
+      - IniEditor tự dò encoding: GS config = UTF-8, LS config = GB18030 (key TQ) — round-trip đã test pass
+      - Log trạng thái + PID; Stop tất cả; thoát tool server vẫn chạy (có hỏi)
+      - CHƯA test start exe thật (cần SQL Server chạy + DB restore sẵn) — test khi chạy server thật lần tới.
 
 ## LỖI ĐÃ GẶP / BÀI HỌC QUY TRÌNH
 - Replace hàng loạt regex lồng nhau → hỏng cú pháp (`logo.GMToolLog(' + ...`); luôn build-verify

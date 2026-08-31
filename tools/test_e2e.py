@@ -25,6 +25,22 @@ def set_msg(msg):
 got_opcodes = []
 
 
+def drain(conn):
+    """Đọc-bỏ mọi byte còn đọng trong buffer (pad sau frame — LS thật bỏ qua chúng)."""
+    try:
+        conn.settimeout(0.15)
+        while True:
+            b = conn.recv(4096)
+            if not b:
+                break
+    except OSError:
+        pass
+    try:
+        conn.settimeout(5)
+    except OSError:
+        pass
+
+
 def handle(conn):
     try:
         while True:
@@ -32,6 +48,10 @@ def handle(conn):
             if not head or len(head) < 2:
                 break
             opcode32 = head[0] | (head[1] << 8)
+            # Bo qua pad/frame rac (opcode that luon co byte cao = 0x80)
+            if (opcode32 >> 8) != 0x80:
+                print("  LS <- bo qua rac:", head.hex(" "))
+                continue
             got_opcodes.append(hex(opcode32))
             print("  LS <- opcode:", hex(opcode32))
             if opcode32 == 0x8000:
@@ -42,14 +62,33 @@ def handle(conn):
                     if not chunk:
                         break
                     rest += chunk
-                print("  LS <- login data:", rest[:44].hex(" "))
-                ok = bytearray(hx("01800C000000330001016061646D696E2000"))
-                struct.pack_into("<H", ok, 2, len(ok))
+                # rest = data[4:]: rest[0:2]=ulen2 LE, rest[2:2+ulen]=user,
+                # rest[2+ulen:4+ulen]=plen2 LE, rest[4+ulen:4+ulen+plen]=pass
+                ulen = struct.unpack("<H", rest[0:2])[0]
+                user = rest[2:2 + ulen].decode("gb18030")
+                off = 2 + ulen
+                plen = struct.unpack("<H", rest[off:off + 2])[0]
+                pwd = rest[off + 2:off + 2 + plen].decode("gb18030")
+                print("  LS <- login user=%r pass=%r" % (user, pwd))
+                assert user == "vipthisaocp" and pwd == "test123", "user/pass bi lech!"
+                # MO PHONG CHINH XAC reply LS that (quan sat 31/8):
+                # 01 80 15 00 00 00 33 00 06 00 <user> 00 06 00 30 30 (21 byte theo len,
+                # nhung thuc te con tail username lan 2 — LS gui nguyen array25)
+                u2 = user.encode("gb18030")
+                ok = bytearray(hx("01800C0000003300") + bytes([len(u2)]) + u2)
+                # array25 thuc: 01800C0000003300 + ulen1 + user + 3 pad + ulen1 + user
+                ok = bytearray(hx("01800C0000003300") + bytes([len(u2)]) + u2 + b"\\x00\\x00\\x00" + bytes([len(u2)]) + u2)
+                struct.pack_into("<H", ok, 2, 0x15)  # 21 — như LS thật (tính thiếu 5)
                 conn.sendall(bytes(ok))
+                # KHÔNG drain — LS thật xử lý frame đầu rồi chờ; pad sẽ bị bỏ qua
+                # ở vòng recv kế (opcode 0x0000 không match case nào -> sim bỏ qua, như dưới)
             elif opcode32 == 0x800E:
                 conn.sendall(hx("0B8128004C4F47494E5F5345525645525F3030000159424F6E6C696E652D2D31323535363334313137005546"))
             elif opcode32 == 0x8016:
-                conn.sendall(hx("1780") + struct.pack("<H", 14) + b"\x01\x00" + hx("0000000000000000"))
+                # 得到服务器列表: 17 80 [len2 = thân] [count2] <entries...>
+                entry = hx("0300") + "Kenh 1".encode("gb18030") + hx("0000000000000000")
+                body = struct.pack("<H", 1) + entry
+                conn.sendall(hx("1780") + struct.pack("<H", len(body)) + body)
             else:
                 conn.sendall(set_msg("Opcode chua ho tro: %s" % hex(opcode32)))
     except OSError as e:

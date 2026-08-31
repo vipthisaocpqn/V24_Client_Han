@@ -12,6 +12,7 @@ Flow (decode từ pcap 42.96.13.210 + đối chiếu LS/loginServer/Player.cs):
 Chạy:  python tools/ygame_launcher.py
 """
 import os
+import re
 import socket
 import struct
 import subprocess
@@ -67,20 +68,25 @@ class LsClient:
         return buf
 
     def send_login(self, user, passw):
-        """0x8000 — frame: [00 80][len2][userlen1][user][passlen1][pass][extra].
+        """0x8000 — sao chép CHÍNH XÁC frame login client thật (pcap 8688, 48+18 bytes):
 
-        len2 = số byte TỪ đầu opcode tới cuối frame (= 2 + 2 + data_len).
-        Data khả sát pcap: 0b 00 <user> 0c 00 <pass> 04 00 00 00 01 00
+        [00 80][len2][ulen2 LE][user][plen2 LE][pass][04 00 00 00][01 00][30 00 00 00][18x00]
+
+        LS (得到ID) đọc: data[4]=ulen(byte thấp), user@6, data[6+ulen]=plen, pass@8+ulen.
+        Pass plaintext OK (LS so FLD_PASSWORD trực tiếp khi len < 36).
+        18 byte zero cuối = pad — LS đọc pass cần đủ độ dài frame.
         """
         u = user.encode("gb18030")
         p = passw.encode("gb18030")
         data = (
-            bytes([len(u)]) + u
-            + bytes([len(p)]) + p
-            + hx("04000000")      # 04 00 00 00
-            + hx("0100")          # 01 00
+            struct.pack("<H", len(u)) + u      # ulen2 + user
+            + struct.pack("<H", len(p)) + p    # plen2 + pass
+            + hx("04000000")                    # 04 00 00 00
+            + hx("0100")                        # 01 00
+            + hx("30000000")                    # 30 00 00 00
+            + b"\x00" * 18                      # zero pad như client thật
         )
-        frame_len = 2 + 2 + len(data)  # opcode(2) + len field(2) + data
+        frame_len = 2 + 2 + len(data) - 20      # trừ phần pad (LS chỉ cần tới hết pass)
         body = hx("0080") + struct.pack("<H", frame_len) + data
         self.sock.sendall(body)
         self.log("→ 0x8000 login (user=%s, frame=%d bytes)" % (user, len(body)))
@@ -93,22 +99,32 @@ class LsClient:
         """
         self.sock.settimeout(timeout)
         head = self.recv_exact(2)
-        if head == b"\x01\x80" or head == b"\x17\x80":
+        frame = head
+        if head == b"\x01\x80":
+            # SetMsg: len2 = bytes.Length + 1 (số byte từ [6]); total = 8 + len2? -> đọc theo
+            # quan sát thật: 01 80 19 00 | 17 00 18 00 <msg 24B> => len2=0x19=25, msg 24B
+            # => total = 4 + len2; nhưng login-ok (33) ghi username 2 lần và len tính thiếu
+            # => luôn hút phần pending sau frame.
             ln = struct.unpack("<H", self.recv_exact(2))[0]
-            rest = self.recv_exact(max(0, ln - 4))
-            return head + struct.pack("<H", ln) + rest
-        if head == b"\x0b\x81":
-            # version reply: len LE tại [2:4] = số byte SAU header 4 byte (gồm cả đuôi 55 46)
+            frame = head + struct.pack("<H", ln) + self.recv_exact(max(0, ln - 2))
+        elif head == b"\x17\x80":
             ln = struct.unpack("<H", self.recv_exact(2))[0]
-            rest = self.recv_exact(ln)
-            return head + struct.pack("<H", ln) + rest
-        # không nhận diện — đọc thêm 1 lần nua coi có gì (trả raw cho debug)
+            frame = head + struct.pack("<H", ln) + self.recv_exact(max(0, ln))
+        elif head == b"\x0b\x81":
+            frame = head + self.recv_exact(38)
+        else:
+            frame = head
+        # hút hết byte pending (tránh lệch frame kế)
         try:
-            self.sock.settimeout(0.5)
-            more = self.sock.recv(4096)
+            self.sock.settimeout(0.25)
+            while True:
+                more = self.sock.recv(4096)
+                if not more:
+                    break
+                frame += more
         except OSError:
-            more = b""
-        return head + more
+            pass
+        return frame
 
     def request_version(self):
         """0x800E — gửi bare opcode 2 byte (Player.cs chỉ switch 2 byte đầu; handler tự đọc thêm nếu cần)."""
@@ -158,20 +174,31 @@ def main():
             c.connect()
             c.send_login(user, passw)
             rep = c.recv_packet()
-            log("← reply %s" % rep[:48].hex(" "))
-            if rep[:2] == b"\x01\x80" and len(rep) > 4 and rep[4] == 0x17:
-                log("THẤT BẠI: " + rep[8:].decode("gb18030", "replace"))
+            log("← login (%d B): %s" % (len(rep), rep[:64].hex(" ")))
+            if rep[:2] == b"\x01\x80" and len(rep) > 6 and rep[6] == 0x33:
+                log("✓ ĐĂNG NHẬP THÀNH CÔNG (LS đã verify SQL)")
+            else:
+                msg = rep[8:].decode("gb18030", "replace") if rep[:2] == b"\x01\x80" else "?"
+                log("✗ THẤT BẠI: %s" % msg)
                 c.close()
                 return
-            log("Login reply OK")
             c.request_version()
             rep2 = c.recv_packet()
-            log("← version: %s" % rep2[:48].hex(" "))
+            log("← version (%d B): %s" % (len(rep2), rep2[:64].hex(" ")))
+            if b"LOGIN_SERVER" in rep2:
+                log("✓ Version OK")
             c.request_serverlist()
             rep3 = c.recv_packet()
-            log("← serverlist: %d bytes, head=%s" % (len(rep3), rep3[:16].hex(" ")))
+            log("← serverlist (%d B): %s" % (len(rep3), rep3[:64].hex(" ")))
+            if rep3[:2] == b"\x17\x80":
+                cnt = struct.unpack("<H", rep3[4:6])[0] if len(rep3) >= 6 else 0
+                log("✓ Serverlist OK — %d server" % cnt)
+                # đếm tên server ASCII trong thân
+                names = re.findall(rb"[A-Za-z0-9 -]{3,20}", rep3[6:])
+                for n in names[:6]:
+                    log("    · " + n.decode("ascii", "replace"))
             c.close()
-            log("HOÀN TẤT luồng LS — bước launch YGOnline sẽ bổ sung sau khi test với LS thật")
+            log("HOÀN TẤT luồng LS — bước kế: chọn server (0x8010) + launch YGOnline.exe")
         except Exception as e:
             log("LỖI: %s" % e)
 

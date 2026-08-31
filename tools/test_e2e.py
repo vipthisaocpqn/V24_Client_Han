@@ -82,7 +82,7 @@ def handle(conn):
                 conn.sendall(bytes(ok))
                 # KHÔNG drain — LS thật xử lý frame đầu rồi chờ; pad sẽ bị bỏ qua
                 # ở vòng recv kế (opcode 0x0000 không match case nào -> sim bỏ qua, như dưới)
-            elif opcode32 == 0x800E:
+            elif opcode32 == 0x800A:
                 conn.sendall(hx("0B8128004C4F47494E5F5345525645525F3030000159424F6E6C696E652D2D31323535363334313137005546"))
             elif opcode32 == 0x8016:
                 # 得到服务器列表: 17 80 [len2 = thân] [count2] <entries...>

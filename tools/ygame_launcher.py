@@ -4,10 +4,10 @@ ygame_launcher.py — Launcher đăng nhập game V24 (client Yulgang China mod 
 
 Flow (decode từ pcap 42.96.13.210 + đối chiếu LS/loginServer/Player.cs):
   1. TCP tới LS port (client mod hardcode 8688; LS src mặc định 1303)
-  2. 0x8000 得到ID: user/pass -> LS verify DB -> OK trả 0x800C packet
-  3. 0x800E 版本验证: LS trả "LOGIN_SERVER_00..."
+  2. 0x8000 得到ID: user/pass -> LS verify DB -> OK trả packet marker 0x33
+  3. 0x800A 版本验证: LS trả "LOGIN_SERVER_00..."
   4. 0x8016 得到服务器列表: server list + kênh
-  5. 0x8010 选定服务器列表: chọn server -> trả IP:port GS -> launch YGOnline.exe
+  5. 0x800C 选定服务器列表: chọn server -> trả IP:port GS -> launch YGOnline.exe
 
 Chạy:  python tools/ygame_launcher.py
 """
@@ -127,17 +127,19 @@ class LsClient:
         return frame
 
     def request_version(self):
-        """0x800E — gửi bare opcode 2 byte (Player.cs chỉ switch 2 byte đầu; handler tự đọc thêm nếu cần)."""
-        self.sock.sendall(hx("0e80"))
-        self.log("→ 0x800E version")
+        """0x800A 版本验证 — Player.cs: case 32778 (=0x800A). Gửi bare opcode 2 byte LE."""
+        self.sock.sendall(hx("0a80"))
+        self.log("→ 0x800A version")
 
     def request_serverlist(self):
+        """0x8016 得到服务器列表 — case 32790."""
         self.sock.sendall(hx("1680"))
         self.log("→ 0x8016 serverlist")
 
     def select_server(self, idx):
-        self.sock.sendall(hx("1080") + struct.pack("<H", idx))
-        self.log("→ 0x8010 select server %d" % idx)
+        """0x800C 选定服务器列表 — case 32780."""
+        self.sock.sendall(hx("0c80") + struct.pack("<H", idx))
+        self.log("→ 0x800C select server %d" % idx)
 
 
 def main():
@@ -198,7 +200,7 @@ def main():
                 for n in names[:6]:
                     log("    · " + n.decode("ascii", "replace"))
             c.close()
-            log("HOÀN TẤT luồng LS — bước kế: chọn server (0x8010) + launch YGOnline.exe")
+            log("HOÀN TẤT luồng LS — bước kế: chọn server (0x800C) + launch YGOnline.exe")
         except Exception as e:
             log("LỖI: %s" % e)
 

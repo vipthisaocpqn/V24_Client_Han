@@ -346,11 +346,21 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           exit=0". KHÔNG phải antivirus, KHÔNG phải imm32.dll thiếu (giả thuyết cũ — SAI).
           (d) Kết quả RE đầy đủ: tools/client_static_map.py + client_static_map.json
           (sha256 YGOnline.exe 45fccb81..., EP, xref IAT). auto_e2e.py = e2e tool của agent RE.
-        - **HÀNH ĐỘNG TIẾP THEO (theo kết luận CRC)**: (1) xác định 2 file font.dll kiểm tra
-          CRC (agent RE đang tính — chờ kết quả); (2) dùng file gốc ĐÚNG CRC từ Client.zip
-          (http://42.96.13.210/update/client/Client.zip) hoặc từ unins000.dat; hoặc patch
-          nhánh CRC trong font.dll (khóa nhánh sai); (3) test lại launch với LS 8688;
-          (4) build exe launcher khi vào game được.
+        - **KẾT QUẢ CRC font.dll (ĐÃ CHỐT + ĐÃ PATCH)**:
+          font.dll CRC-check đúng 2 file (strings @VA 0x1000C670/0x1000C690):
+            (1) `\Client\GameGuard\Welcome.bmp` — expected 0xF79A83B8, thực tế 0x7FF20793 (SAI — file bị mod VN đổi);
+            (2) `\datas\fx\s.cfg` — expected 0x645D8DE0, file KHÔNG TỒN TẠI.
+          Disasm: call 0x100013e0 = hàm CRC; cmp esi,0xF79A83B8 @0x1000194F;
+          cmp eax,0x645D8DE0 @0x1000195B; jne 0x10001d2e (CRC Error → 5000ms → ExitProcess 0)
+          @0x10001960.
+          **PATCH ĐÃ ÁP DỤNG**: font.dll raw 0xD60 (VA 0x10001960): 0F85C8030000 →
+          660F1F440000 (6-byte NOP). Backup: font.dll.bak. Tool: tools/patch_fontdll_crc.py
+          (verify bytes trước khi patch, chống patch 2 lần), tools/fontdll_strings.py,
+          tools/fontdll_crc_refs.py (xref + CRC thực tế).
+        - **HÀNH ĐỘNG TIẾP THEO (theo kết luận CRC)**: (1) chạy lại launcher (LS 8688) —
+          client phải sống qua mốc 5s; (2) nếu vẫn thoát: tìm check khác trong YGOnline.exe
+          (agent RE đang tiếp tục — CLIENT_DEEP_MAP.md); (3) nếu vào được game: chốt chain,
+          build exe launcher; (4)restore font.dll.bak khi cần bản gốc.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

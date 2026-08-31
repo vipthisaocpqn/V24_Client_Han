@@ -1,0 +1,18 @@
+HTTP/1.1 200 OK
+Cache-Control: private, max-age=0
+Content-Type: text/xml; charset=utf-8
+Server: Microsoft-IIS/8.5
+X-AspNet-Version: 4.0.30319
+X-Powered-By: ASP.NET
+Date: Mon, 31 Aug 2026 06:53:16 GMT
+Content-Length: 382
+
+<?xml version="1.0" encoding="utf-8"?>
+<LoginResult xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://127.0.0.1">
+  <Success>true</Success>
+  <Message>Login successful.</Message>
+  <TokenPassword>h3wM56B60QML</TokenPassword>
+  <User>vipthisaocp</User>
+  <Name>heloword</Name>
+  <Status>0</Status>
+</LoginResult>

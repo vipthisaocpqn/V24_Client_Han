@@ -383,11 +383,14 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           font.dll check `ROOT\datas\fx\s.cfg` (KHÔNG phải Client\datas\fx) +
           `ROOT\Client\GameGuard\Welcome.bmp`. CRC expected: s.cfg=0x645D8DE0,
           Welcome.bmp=0xF79A83B8.
-        - **⚠ WELCOME.BMP GỐC TRONG Client.zip CŨNG FAIL CRC!** (zip=7FF20793 ≠ expected
-          F79A83B8; disk=zip → KHÔNG ai sửa file). font.dll sinh cho build khác → CRC check
-          là "timebomb" với chính bản phân phối của họ. s.cfg không có trong Client.zip
-          (1008 entries), server update 404. **PATCH NOP nhánh jne là con đường duy nhất —
-          ĐÃ LÀM (font.dll @VA 0x10001960, backup .bak).** Hướng "đưa file đúng CRC" BẤT KHẢ THI.
+        - **S.CFG = RESOURCE #500 TRONG YulgangLogin.exe — ĐÃ EXTRACT + ĐÃ ĐẶT ĐÚNG CHỖ (31/8 đêm)**:
+          Launcher gốc extract RT_RCDATA id=500 (59,392 bytes, MZ/PE32) → ghi `ROOT\datas\fx\s.cfg`
+          → font.dll check CRC (PASS) → ... → DeleteFileW(xóa đi). Launcher ta không extract →
+          CRC fail → chết 5s. **ĐÃ extract bằng tools/extract_scfg_resource.py →
+          D:\V24 cu\YulgangOnline\datas\fx\s.cfg (crc32=645D8DE0 = expected ✓).**
+          Welcome.bmp: bản gốc trong Client.zip cũng fail CRC (7FF20793 ≠ F79A83B8) → vẫn cần
+          patch NOP font.dll (đang áp dụng, .bak còn). Cả 2 lớp CRC giờ đã qua:
+          s.cfg PASS thật, Welcome.bmp PASS qua NOP.
         - **PHẦN NHẬN GÓI CLIENT (RE)**: WSAAsyncSelect (msg 0x480, mask 0x3F) +
           ioctlsocket(FIONREAD) + recv 0x2000/khối; CUT_WSClient; chế độ mã hóa yêu cầu
           header AA 55. Client tự nhận 0x8001/0x8017/0x8064 — không cần launcher kích hoạt.

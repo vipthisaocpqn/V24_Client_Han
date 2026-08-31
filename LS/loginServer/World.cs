@@ -67,6 +67,8 @@ namespace loginServer
 
 		public static int ver = 1;
 
+		public static int 新协议 = 1;
+
 		public static int 真实线路切换 = 0;
 
 		public static string 封地区 = "";
@@ -128,6 +130,7 @@ namespace loginServer
 			游戏登陆端口最大连接数 = ((Config.IniReadValue("LoginServer", "游戏登陆端口最大连接数") == "") ? 10 : int.Parse(Config.IniReadValue("LoginServer", "游戏登陆端口最大连接数")));
 			游戏登陆端口最大连接时间数 = ((Config.IniReadValue("LoginServer", "游戏登陆端口最大连接时间数") == "") ? 1000 : int.Parse(Config.IniReadValue("LoginServer", "游戏登陆端口最大连接时间数")));
 			ver = ((Config.IniReadValue("LoginServer", "ver") == "") ? ver : int.Parse(Config.IniReadValue("LoginServer", "ver")));
+			新协议 = ((Config.IniReadValue("LoginServer", "新协议") == "") ? 新协议 : int.Parse(Config.IniReadValue("LoginServer", "新协议")));
 			自动连接时间 = ((Config.IniReadValue("LoginServer", "自动连接时间") == "") ? 自动连接时间 : int.Parse(Config.IniReadValue("LoginServer", "自动连接时间")));
 			服务器名 = Config.IniReadValue("LoginServer", "服务器名").Trim();
 			AtPort = ((Config.IniReadValue("LoginServer", "AtPort") == "") ? 55980 : int.Parse(Config.IniReadValue("LoginServer", "AtPort")));

@@ -42,6 +42,32 @@ namespace loginServer
 				case 32790:
 					得到服务器列表(data, length);
 					return;
+				case 33105:
+					// 0x8051 — client đời mới gửi digest 32B sau login (thay cho 0x8016).
+					// LS gốc đáp lại bằng cách TỰ PUSH serverlist (mỗi server 1 packet 0x8017).
+					if (World.新协议 == 1)
+					{
+						if (loginprocess >= 1 && Client != null)
+						{
+							int serverCount2 = World.ServerCount;
+							for (int k = 0; k < serverCount2; k++)
+							{
+								byte[] arrayPush = 得到分区包(k);
+								byte[] packetPush = new byte[6 + arrayPush.Length];
+								packetPush[0] = 23;
+								packetPush[1] = 128;
+								Buffer.BlockCopy(BitConverter.GetBytes(arrayPush.Length + 2), 0, packetPush, 2, 2);
+								packetPush[4] = (byte)serverCount2;
+								packetPush[5] = 0;
+								Buffer.BlockCopy(arrayPush, 0, packetPush, 6, arrayPush.Length);
+								Client.Send(packetPush, packetPush.Length);
+							}
+							loginprocess = 2;
+							Form1.WriteLine(2, "0x8051 digest — đã push " + serverCount2 + " serverlist (phương thức mới)");
+						}
+						return;
+					}
+					break;
 				}
 				if (Client != null)
 				{

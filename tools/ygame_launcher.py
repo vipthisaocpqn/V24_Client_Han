@@ -29,8 +29,10 @@ ROOT = (
 
 LS_HOST_DEFAULT = "127.0.0.1"
 LS_PORT_DEFAULT = 8688
-CLIENT_EXE = os.path.join(ROOT, "Client", "YGOnline.exe")
-CLIENT_DIR = os.path.join(ROOT, "Client")
+# Thu muc client (mod): sua 2 dong duoi neu client o cho khac
+CLIENT_ROOT = r"D:\V24 cu\YulgangOnline"
+CLIENT_EXE = os.path.join(CLIENT_ROOT, "Client", "YGOnline.exe")
+CLIENT_DIR = os.path.join(CLIENT_ROOT, "Client")
 
 
 def hx(s):
@@ -235,10 +237,14 @@ def main():
             ep = c.parse_gs_endpoint(rep4)
             if ep:
                 log("✓ GS endpoint: %s:%d" % ep)
-                log("HOÀN TẤT luồng LS — bước kế: launch YGOnline.exe tới %s:%d" % ep)
-            else:
-                log("⚠ Không parse được IP:port GS từ reply (xem hex trên)")
-            c.close()
+                # --- Launch client (thu nghiem) ---
+                if os.path.isfile(CLIENT_EXE):
+                    log("→ Khởi động " + CLIENT_EXE)
+                    subprocess.Popen([CLIENT_EXE], cwd=CLIENT_DIR)
+                    log("Client đã chạy — quan sát: client tự vào game hay hiện login screen?")
+                else:
+                    log("⚠ Không tìm thấy Client\\YGOnline.exe — cấu hình CLIENT_EXE trong file này")
+                c.close()
         except Exception as e:
             log("LỖI: %s" % e)
 

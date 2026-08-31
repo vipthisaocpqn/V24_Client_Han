@@ -342,17 +342,15 @@ def main():
         host = host.strip()
         real_port = int(port or 1303)
         connect_port = real_port
+        proxy_port = 13040
         if var_proxy.get():
-            # Proxy nghe 13040 -> forward LS thật; mọi thứ (launcher + client) đi qua proxy
-            # (KHÔNG dùng 130x — Windows giữ dải port Hyper-V/WSL, bind sẽ bị 10013)
+            # Proxy chỉ phục vụ CLIENT (bắt flow client) — launcher login TRỰC TIẾP LS
             import threading
-            proxy_port = 13040
             threading.Thread(target=run_proxy, args=(proxy_port, host, real_port, plog), daemon=True).start()
             time.sleep(0.5)
-            connect_port = proxy_port
-            log("⚙ Debug proxy BẬT: launcher + client sẽ đi qua 127.0.0.1:%d" % proxy_port)
+            log("⚙ Proxy bật trên 127.0.0.1:%d — CLIENT sẽ đi qua đây (launcher đi trực tiếp)" % proxy_port)
         try:
-            c = LsClient(host, connect_port, log)
+            c = LsClient(host, real_port, log)
             c.connect()
             c.send_login(user, passw)
             rep = c.recv_packet()
@@ -394,7 +392,7 @@ def main():
                 log("⚠ Không parse được IP:port GS từ reply")
             # --- Launch client: launcher tự làm chain (args + env + inject font.dll/imm32.dll) ---
             try:
-                args_str = "%s %d 0 1000 %s %s" % (host, connect_port, user, passw)
+                args_str = "%s %d 0 1000 %s %s" % (host, proxy_port if var_proxy.get() else real_port, user, passw)
                 env = dict(os.environ)
                 env["LRCodePage"] = "1258"
                 env["LRLCID"] = "1066"

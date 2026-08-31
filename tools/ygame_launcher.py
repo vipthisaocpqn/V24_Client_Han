@@ -341,20 +341,28 @@ def main():
                 env["LRLCID"] = "1066"
                 log("→ Launch YGOnline.exe [%s] + env VN" % args_str)
                 proc = subprocess.Popen([CLIENT_EXE, args_str], cwd=CLIENT_DIR, env=env)
-                log("Client PID %d — chờ 4 giây rồi inject..." % proc.pid)
-                time.sleep(4)
-                if proc.poll() is not None:
-                    log("✗ Client đã thoát sớm, exit=%s" % proc.returncode)
+                log("Client PID %d — theo dõi kết nối mỗi giây x 15..." % proc.pid)
+                import subprocess as sp
+                for i in range(15):
+                    time.sleep(1)
+                    if proc.poll() is not None:
+                        log("✗ Client thoát lúc giây %d, exit=%s" % (i + 1, proc.returncode))
+                        break
+                    try:
+                        out = sp.check_output("netstat -ano | findstr %d" % proc.pid,
+                                              shell=True, text=True, errors="replace")
+                        conns = [l.strip() for l in out.splitlines() if "ESTABLISHED" in l or "SYN_SENT" in l]
+                        if conns:
+                            for cc in conns[:3]:
+                                log("  [%ds] %s" % (i + 1, cc))
+                    except Exception:
+                        pass
                 else:
-                    log("✓ Client sống (PID %d) — thử inject font.dll" % proc.pid)
+                    log("✓ Client sống qua 15 giây")
+                # inject sau khi theo doi
+                if proc.poll() is None:
                     ok_font = inject_dll(proc.pid, os.path.join(CLIENT_DIR, "font.dll"))
-                    log("Inject font.dll: %s" % ("THÀNH CÔNG" if ok_font else "THẤT BẠI"))
-                    imm = os.path.join(CLIENT_DIR, "imm32.dll")
-                    if os.path.isfile(imm):
-                        ok_imm = inject_dll(proc.pid, imm)
-                        log("Inject imm32.dll: %s" % ("THÀNH CÔNG" if ok_imm else "THẤT BẠI"))
-                    else:
-                        log("• imm32.dll không có — bỏ qua (FontMod/ddraw đã đủ cho font Việt)")
+                    log("Inject font.dll: %s" % ("OK" if ok_font else "FAIL"))
                 c.close()
                 return
             except Exception as e2:

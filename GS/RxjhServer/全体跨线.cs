@@ -101,9 +101,7 @@ public class 全体跨线 : Form
 			play.LuuDuLieuNhanVat();
 			Form1.WriteLine(1, "用户换线通知|" + play.Userid + "|" + play.判断是否用封包登陆);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[全体跨线.ChuyenKenh] " + exLog.Message); }
 	}
 
 	private void InitializeComponent()

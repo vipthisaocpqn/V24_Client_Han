@@ -31,9 +31,7 @@ public class 包类型限制
 				}
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[包类型限制.是否超过规定时间] " + exLog.Message); }
 		return true;
 	}
 }

@@ -128,8 +128,6 @@ public class 幸运玩家 : IDisposable
 			Dispose();
 			World.GuiThongBaoDacBiet(string.Concat("Chúc mừng người chơi: [", players.UserName, "] Trở thành", DateTime.Now, " Người chơi may mắn."), 6, "Thông Báo");
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[幸运玩家.幸运奖战结束] " + exLog.Message); }
 	}
 }

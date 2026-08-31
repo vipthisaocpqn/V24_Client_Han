@@ -74,9 +74,7 @@ public class 比武泡点系统 : IDisposable
 				时间结束事件2(null, null);
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[比武泡点系统.时间结束事件1] " + exLog.Message); }
 	}
 
 	public void 时间结束事件2(object sender, ElapsedEventArgs e)
@@ -129,9 +127,7 @@ public class 比武泡点系统 : IDisposable
 			}
 			Dispose();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[比武泡点系统.时间结束事件2] " + exLog.Message); }
 	}
 
 	public void Dispose()

@@ -75,9 +75,7 @@ public class 红包雨系统 : IDisposable
 			时间2.AutoReset = true;
 			时间结束事件2(null, null);
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[红包雨系统.时间结束事件1] " + exLog.Message); }
 	}
 
 	public void 时间结束事件2(object source, ElapsedEventArgs e)
@@ -111,9 +109,7 @@ public class 红包雨系统 : IDisposable
 			}
 			World.红包雨.Dispose();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[红包雨系统.时间结束事件2] " + exLog.Message); }
 	}
 
 	public void Dispose()

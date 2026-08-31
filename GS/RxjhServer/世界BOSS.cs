@@ -66,9 +66,7 @@ public class 世界BOSS : IDisposable
 				时间2.AutoReset = true;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[世界BOSS.时间结束事件1] " + exLog.Message); }
 	}
 
 	public void 时间结束事件2(object source, ElapsedEventArgs e)
@@ -92,9 +90,7 @@ public class 世界BOSS : IDisposable
 				Dispose();
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[世界BOSS.时间结束事件2] " + exLog.Message); }
 	}
 
 	public void Dispose()

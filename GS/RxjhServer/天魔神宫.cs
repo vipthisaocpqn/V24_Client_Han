@@ -689,9 +689,7 @@ public class 天魔神宫
 				人物.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[天魔神宫.天魔神宫正城门已开启] " + exLog.Message); }
 	}
 
 	public static void 天魔神宫东城门已开启(Players 人物)
@@ -704,8 +702,6 @@ public class 天魔神宫
 				人物.Client.Send(array, array.Length);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[天魔神宫.天魔神宫东城门已开启] " + exLog.Message); }
 	}
 }

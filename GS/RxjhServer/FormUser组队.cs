@@ -81,9 +81,7 @@ public class FormUser组队 : Form
 				array[2] = value.队长;
 				listView1.Items.Insert(listView1.Items.Count, new ListViewItem(array));
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { Form1.WriteLine(6, "[FormUser组队.FormUserNhom_Load] " + exLog.Message); }
 		}
 	}
 

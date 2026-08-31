@@ -1,7 +1,8 @@
 ﻿# GM TOOL LEDGER — Trạng thái dịch/rename/cải tiến công cụ GM
 Project: V24 China (RxjhServer GS + LoginServer)
-Cập nhật: 2026-08-29
-Build verify cuối: Debug + Release = Build succeeded (0 lỗi)
+Cập nhật: 2026-08-31
+Build verify cuối: Debug + Release GS + LS = 0 Error (31/8)
+Git: repo riêng V24_China (5 commit: baseline + 4 batch log) — xem CODEBASE_MAP mục 6.
 
 ---
 
@@ -217,10 +218,27 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
          (攻击增加, 防御增加, 命中率增加...), 无, 不绑, 绑定, 内/外/毒/风/火/水, 宋体/新宋体 (tên font)
 8. ~50 chuỗi debug log TQ ở các form khác (ưu tiên thấp, giữ làm trace) — CHƯA.
 
+## VIỆC TIẾP THEO (sau phiên 31/8)
+- [x] Điền log vào catch rỗng: 136/138 chỗ (GS+LS) — chi tiết CODEBASE_MAP mục 3.2;
+      còn 2 chỗ có chủ đích trong 灵兽类.cs (catch trong loop per-item).
+- [x] Khởi tạo git riêng V24_China + .gitignore + baseline commit f417324.
+- [x] Viết CODEBASE_MAP.md đầy đủ (anchors, log channels, 3 mẫu lỗi, quy trình debug, git).
+- [x] Build Release (chỉ Debug đã verify phiên này) → Release GS + LS = 0 Error.
+- [ ] Quyết định file .bak: đã có git history — xóa được (giữ lại nếu muốn so điểm trước-baseline).
+- [ ] (Tùy chọn) Chỉ số int.Parse → int.TryParse ở mã thường chạy (2.274 chỗ — làm từng cụm nhỏ,
+      mỗi cụm 1 commit; ưu tiên: parse chuỗi packet/DB trong Players.cs).
+
 ## LỖI ĐÃ GẶP / BÀI HỌC QUY TRÌNH
 - Replace hàng loạt regex lồng nhau → hỏng cú pháp (`logo.GMToolLog(' + ...`); luôn build-verify
   sau mỗi cụm, dọn sạch rồi chèn lại bằng anchor chính xác.
 - .ps1 không BOM → chuỗi Unicode so sánh sai (IndexOf trả -1); luôn thêm BOM trước khi chạy.
+- **(31/8) MỚI — escape qua lớp chat/agent: chuỗi `\"`, `\\r\\n`, `\\t` trong lệnh PowerShell inline
+  bị giữ LITERAL (4 ký tự), tạo code sai cú pháp + phá chuỗi C# `\"\\r\\n\"` gốc khi replace toàn cục.**
+  Bài học: (1) script nhiều dòng PHẢI tạo bằng tool editor (không qua run_commands heredoc);
+  (2) mọi ký tự đặc biệt dựng bằng [char]34/[char]92/[char]9; (3) NHỚ BOM cho .ps1 có tên file TQ
+  (PS 5.1 đọc không BOM theo GBK → Test-Path sai → file bỏ sót);
+  (4) TRƯỚC KHI replace toàn cục: đếm số literal == số block đã chèn (đã cứu 8 file nhờ check này,
+  hoàn nguyên bằng git checkout); (5) git baseline TRƯỚC batch = mạng an toàn thực sự.
 - Global replace tên hàm dễ đụng property class ngoài → build bắt được 2 lần (是否使用, 换线中);
   hoàn nguyên bằng anchor `.TenMoi` → `.TenCu`.
 - Exe bị khóa bởi tiến trình GameServer đang chạy → build sang OutputPath tạm để verify code,

@@ -199,3 +199,34 @@ Bài học lớn nhất của giai đoạn này (đã thành quy tắc 7 trong L
 - GHI CHÚ CHO NGƯỜI SAU:
   - Muốn Việt hoá 3 loại CDK kia thì phải làm **đồng thời 3 nơi**: cbbCdkeyName items + dữ liệu cột `说明` trong bảng `兑换记录` + các so sánh trong `Players.cs`. Rủi ro cao, chỉ nên làm khi có backup DB.
   - Hoặc giải pháp an toàn hơn: giữ dữ liệu TQ, thêm 1 hàm map `LayTenLoaiCdk(说明)` chỉ để **hiển thị** tiếng Việt, còn `.Text` gửi SQL vẫn lấy từ `Tag` của combobox item.
+
+## [2026-08-31] Batch G1 — Git baseline + điền log catch rỗng (136 chỗ, GS + LS)
+- MỤC TIÊU: khiến lỗi runtime "tự tố giác" — mọi catch rỗng (ngoài 2 ngoại lệ có chủ đích) ghi
+  1 dòng qua kênh 6 (BugLog) kèm nhãn [File.Method]; tạo lưới an toàn git trước khi sửa.
+- ĐÃ SỬA:
+  - Git: init repo RIÊNG tại V24_China (cách ly repo ngoài D:/V24 cu đang track bản copy khác);
+    .gitignore loại DB/*.BAK(138MB)/bin/obj/.vs/logs/*.bak/*.etl/*.pcapng; baseline `f417324` (431 files).
+  - Fill mẫu `catch (Exception exLog) { Form1.WriteLine(6, "[File.Method] " + exLog.Message); }`
+    (LS dùng `loginServer.Form1.WriteLine`): Players.cs 67 (phiên trước) + batch1 50
+    (讨伐战队伍类20/Wedding15/势力战6/PlayersBes9) + batch2 23 (Form1 8/RWSXB 15) +
+    batch3+4 89 (GS 21 file 41 + LS 13 file 48) + batch5 15 (9 file sự kiện) = **136 chỗ**.
+  - GIỮ NGUYÊN 2 catch rỗng `灵兽类.cs` (@1332 得到兽灵丹属性, @1422 GetFLD_KONGFUCodes):
+    catch bảo vệ từng phần tử trong vòng lặp — log sẽ spam.
+- SỰ CỐ + KHÔI PHỤC (đã ghi bài học vào LEDGER "LỖI ĐÃ GẶP"):
+  - Lần 1: tạo script qua run_commands → escape `\"`/`\\r\\n` literal → code sai cú pháp.
+  - Lần 2: replace literal bằng lệnh inline → cũng literal, verify dương tính giả (escape 2 tầng).
+  - Lần 3 (script editor): SỬA ĐÚNG 4 file đích nhưng replace toàn cục literal `\r\n`/`\t`
+    đụng thêm 8 file ngoài kế hoạch (logo.cs, GMGJ.cs, Form3, ItemInfo.Designer, 4 form điều chỉnh)
+    — phá chuỗi C# `"\r\n"` gốc thành xuống dòng thật (CS1010).
+  - Khôi phục: `git checkout --` 8 file về baseline; 4 file đích giữ nguyên (diff đúng ý đồ);
+    build lại 0 Error. Từ batch 2 chuyển sang khối **inline 1 dòng** (không sinh ký tự điều khiển).
+- RỦI RO ĐÃ KIỂM: sau từng batch — đếm empty-catch về 0 (trừ 2), đếm WriteLine(6) bằng số fill,
+  đọc mẫu bằng mắt, `git diff` so baseline, build Debug GS + LS = **0 Error** (kênh 6 cần
+  `World.AlWorldlog`; LS router kênh 6 → FileTxtLog2 đã đối chiếu).
+- BUILD: Debug GS = 0 Error; Debug LS = 0 Error (Release chưa chạy phiên này).
+- KẾT QUẢ: OK (commits: de811bf, 92da8a0, 2e40043, cb1388b)
+- GHI CHÚ CHO NGƯỜI SAU:
+  - Bật log: `World.AlWorldlog = true` (+ `jllog == 1` cho kênh 1–8) — nếu BugLog trống, kiểm 2 flag này trước.
+  - Script PS có tên file TQ PHẢI có UTF-8 BOM, nếu không PS 5.1 đọc GBK → Test-Path sai (đã dính, 9 file MISS).
+  - Mẫu inline 1 dòng ưu tiên cho lần sau; mỗi batch 1 commit để rollback nhanh.
+

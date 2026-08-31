@@ -258,9 +258,7 @@ public class UserIdList : Form
 			array[1] = b.ToString();
 			listView1.Items.Insert(listView1.Items.Count, new ListViewItem(array));
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[UserIdList.additmes] " + exLog.Message); }
 	}
 
 	private void InitializeComponent()

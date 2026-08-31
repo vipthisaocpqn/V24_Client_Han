@@ -227,9 +227,7 @@ public class LoaiVatPhamTrenMatDat : IDisposable
 			物品 = null;
 			物品优先权 = null;
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVatPhamTrenMatDat.Dispose] " + exLog.Message); }
 	}
 
 	public LoaiVatPhamTrenMatDat(byte[] 物品_byte_, float x, float y, float z, int map, Players name, int 来源)
@@ -290,9 +288,7 @@ public class LoaiVatPhamTrenMatDat : IDisposable
 			World.ItmeTeM.TryRemove(id, out value);
 			获取范围玩家发送地面消失物品数据包();
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVatPhamTrenMatDat.npcydtheout] " + exLog.Message); }
 		finally
 		{
 			World.ItmeTeM.TryRemove(id, out value);
@@ -315,9 +311,7 @@ public class LoaiVatPhamTrenMatDat : IDisposable
 			World.ItmeTeM.TryRemove(id, out value);
 			获取范围玩家发送地面消失物品数据包();
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVatPhamTrenMatDat.npcydtheout2] " + exLog.Message); }
 		finally
 		{
 			World.ItmeTeM.TryRemove(id, out value);

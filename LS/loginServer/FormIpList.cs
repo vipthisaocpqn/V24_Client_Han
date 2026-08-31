@@ -119,9 +119,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[FormIpList.Bing] " + exLog.Message); }
 		}
 
 		private void 封IPToolStripMenuItem_Click(object sender, EventArgs e)

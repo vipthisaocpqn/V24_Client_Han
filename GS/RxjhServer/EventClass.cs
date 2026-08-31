@@ -520,8 +520,6 @@ public class EventClass : IDisposable
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[EventClass.势力战踢人] " + exLog.Message); }
 	}
 }

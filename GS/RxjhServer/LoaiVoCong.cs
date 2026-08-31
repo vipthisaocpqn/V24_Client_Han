@@ -411,9 +411,7 @@ public class LoaiVoCong : IDisposable
 				return int.Parse(value.FLD_每级危害.Split(';')[Level - 1]);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVoCong.GetAt] " + exLog.Message); }
 		return 0;
 	}
 

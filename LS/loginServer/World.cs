@@ -273,9 +273,7 @@ namespace loginServer
 							num2 = IpToInt(Dns.GetHostEntry(value).AddressList[0].ToString());
 							goto end_IL_0068;
 						}
-						catch
-						{
-						}
+						catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.SetConfig4] " + exLog.Message); }
 						continue;
 						end_IL_0068:;
 					}
@@ -426,9 +424,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.ProcessSerQueue] " + exLog.Message); }
 		}
 
 		public static int 查询多开数量(string UserNip, out string smsg)
@@ -577,9 +573,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.ProcessDisposedQueue] " + exLog.Message); }
 		}
 
 		public static bool 登录玩家(string Userid)
@@ -728,9 +722,7 @@ namespace loginServer
 					Players.Remove(item2.UserId);
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.服务器断开] " + exLog.Message); }
 		}
 
 		public static SockClient 查询服务器(string serverid)
@@ -754,9 +746,7 @@ namespace loginServer
 					value.Sendd("用户踢出ID|" + uid);
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.踢出非本线ID] " + exLog.Message); }
 		}
 
 		public static void 服务器踢出ID(string serverid, string userid)
@@ -776,9 +766,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.服务器踢出ID] " + exLog.Message); }
 		}
 
 		public static void 加入限制用户(string serverid, string worldid, int type, int value)
@@ -798,9 +786,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.加入限制用户] " + exLog.Message); }
 		}
 
 		public static void 复查用户登陆(string ServerID, Dictionary<string, playerS> Players)
@@ -858,9 +844,7 @@ namespace loginServer
 					服务器踢出ID(item.ServerID, item.WorldID);
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[World.复查用户登陆] " + exLog.Message); }
 		}
 	}
 }

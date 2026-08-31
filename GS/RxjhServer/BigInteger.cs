@@ -324,9 +324,7 @@ public class BigInteger
 				bi2 = -bi2;
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[BigInteger.*] " + exLog.Message); }
 		BigInteger bigInteger = new BigInteger();
 		try
 		{
@@ -867,9 +865,7 @@ public class BigInteger
 			{
 				bigInteger = -bigInteger;
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { Form1.WriteLine(6, "[BigInteger.ToString] " + exLog.Message); }
 		}
 		BigInteger bigInteger2 = new BigInteger();
 		BigInteger bigInteger3 = new BigInteger();

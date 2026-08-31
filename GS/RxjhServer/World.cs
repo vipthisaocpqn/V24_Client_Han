@@ -2862,9 +2862,7 @@ public class World
                 }
             }
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[World.发送传音消息] " + exLog.Message); }
     }
 
     public static void 发送同盟聊天(string bpname, string username, string msg, int 服务器组)
@@ -2913,9 +2911,7 @@ public class World
                 }
             }
         }
-        catch
-        {
-        }
+        catch (Exception exLog) { Form1.WriteLine(6, "[World.发送帮派消息] " + exLog.Message); }
     }
 
     public static int Add组队(组队Class 队)

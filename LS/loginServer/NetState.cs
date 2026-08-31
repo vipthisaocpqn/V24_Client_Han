@@ -46,9 +46,7 @@ namespace loginServer
 					World.ConnectLst.Add(worldid, this);
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[NetState.addWorldIdd] " + exLog.Message); }
 		}
 
 		public void delWorldIdd()
@@ -57,9 +55,7 @@ namespace loginServer
 			{
 				World.ConnectLst.Remove(WorldId);
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[NetState.delWorldIdd] " + exLog.Message); }
 		}
 
 		private static long IpToInt(string ip)
@@ -118,9 +114,7 @@ namespace loginServer
 				byte[] bytes = Encoding.Default.GetBytes(msg);
 				Send(bytes, bytes.Length);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[NetState.发送] " + exLog.Message); }
 		}
 
 		public unsafe void Send(byte[] toSendBuff, int len)

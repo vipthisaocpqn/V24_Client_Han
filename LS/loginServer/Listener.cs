@@ -153,9 +153,7 @@ namespace loginServer
 					WorldId = WorldIdd()
 				};
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Listener.InitClientData] " + exLog.Message); }
 			return null;
 		}
 
@@ -252,9 +250,7 @@ namespace loginServer
 									((NetState)queue.Dequeue()).Dispose();
 								}
 							}
-							catch
-							{
-							}
+							catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Listener.OnAccept] " + exLog.Message); }
 						}
 					}
 					else

@@ -23,9 +23,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.物理攻击人物包] " + exLog.Message); }
 		}
 
 		public void 物理攻击怪物包(object ParObject)
@@ -36,9 +34,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.物理攻击怪物包] " + exLog.Message); }
 		}
 
 		public void 物理攻击怪物包1(object ParObject)
@@ -49,9 +45,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.物理攻击怪物包1] " + exLog.Message); }
 		}
 
 		public void 魔法攻击怪物包(object ParObject)
@@ -62,9 +56,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击怪物包] " + exLog.Message); }
 		}
 
 		public void 魔法攻击怪物包1(object ParObject)
@@ -75,9 +67,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击怪物包1] " + exLog.Message); }
 		}
 
 		public void 魔法攻击怪物包2(object ParObject)
@@ -88,9 +78,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击怪物包2] " + exLog.Message); }
 		}
 
 		public void 魔法攻击怪物包3(object ParObject)
@@ -101,9 +89,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击怪物包3] " + exLog.Message); }
 		}
 
 		public void 魔法攻击怪物包4(object ParObject)
@@ -114,9 +100,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击怪物包4] " + exLog.Message); }
 		}
 
 		public void 魔法攻击怪物包5(object ParObject)
@@ -127,9 +111,7 @@ namespace loginServer
 				Thread.Sleep(BitConverter.ToInt16(databyte, 18));
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击怪物包5] " + exLog.Message); }
 		}
 
 		public void 魔法攻击人物包(object ParObject)
@@ -150,9 +132,7 @@ namespace loginServer
 				}
 				Sendbyte(databyte, 36);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATPlayerHandler.魔法攻击人物包] " + exLog.Message); }
 		}
 
 		public override byte[] ProcessDataReceived(byte[] data, int length)

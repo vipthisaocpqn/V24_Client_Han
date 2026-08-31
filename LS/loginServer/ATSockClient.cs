@@ -30,9 +30,7 @@ namespace loginServer
 				{
 					clientSocket.Shutdown(SocketShutdown.Both);
 				}
-				catch
-				{
-				}
+				catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATSockClient.Dispose] " + exLog.Message); }
 				if (clientSocket != null)
 				{
 					clientSocket.Close();
@@ -86,9 +84,7 @@ namespace loginServer
 					clientSocket.BeginReceive((ar.AsyncState as ATSockClient).dataReceive, 0, (ar.AsyncState as ATSockClient).dataReceive.Length, SocketFlags.None, OnReceiveData, ar.AsyncState);
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATSockClient.OnSended] " + exLog.Message); }
 		}
 
 		public virtual byte[] ProcessDataReceived(byte[] data, int length)
@@ -130,9 +126,7 @@ namespace loginServer
 					clientSocket.EndSend(ar);
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[ATSockClient.OnSended2] " + exLog.Message); }
 		}
 
 		public void Start()

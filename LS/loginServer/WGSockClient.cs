@@ -97,9 +97,7 @@ namespace loginServer
 					clientSocket.BeginReceive((ar.AsyncState as WGSockClient).dataReceive, 0, (ar.AsyncState as WGSockClient).dataReceive.Length, SocketFlags.None, OnReceiveData, ar.AsyncState);
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGSockClient.OnSended] " + exLog.Message); }
 		}
 
 		public void OnSended2(IAsyncResult ar)
@@ -111,9 +109,7 @@ namespace loginServer
 					clientSocket.EndSend(ar);
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGSockClient.OnSended2] " + exLog.Message); }
 		}
 
 		public virtual byte[] ProcessDataReceived(byte[] data, int length)
@@ -164,9 +160,7 @@ namespace loginServer
 					clientSocket.BeginSend(array, 0, len, SocketFlags.None, OnSended2, this);
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGSockClient.Send] " + exLog.Message); }
 		}
 
 		public virtual void Send(char[] toSendBuff, int len)
@@ -180,9 +174,7 @@ namespace loginServer
 					clientSocket.BeginSend(array, 0, len, SocketFlags.None, OnSended2, this);
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGSockClient.Send] " + exLog.Message); }
 		}
 
 		public virtual void Send(byte[] toSendBuff, int offset, int len)
@@ -199,9 +191,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGSockClient.Send] " + exLog.Message); }
 		}
 
 		public void Start()

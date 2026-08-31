@@ -160,9 +160,7 @@ namespace loginServer
 					AddMsg(string.Format(" 服务器断开错误 [{0},OnClose] -> SetConnectionExtra({0}, null) fail", connId));
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[BbcServer.OnClose] " + exLog.Message); }
 			return HandleResult.Ok;
 		}
 
@@ -178,9 +176,7 @@ namespace loginServer
 					Server = Server
 				};
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[BbcServer.InitClientData] " + exLog.Message); }
 			return null;
 		}
 

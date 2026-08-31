@@ -656,9 +656,7 @@ public class Form2 : Form
 				}
 				listView2.Items.Insert(listView2.Items.Count, new ListViewItem(array));
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { Form1.WriteLine(6, "[Form2.Form2_Load] " + exLog.Message); }
 		}
 	}
 

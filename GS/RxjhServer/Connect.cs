@@ -61,9 +61,7 @@ public class Connect
 		{
 			listenSocket.Shutdown(SocketShutdown.Both);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[Connect.Dispose] " + exLog.Message); }
 		if (listenSocket != null)
 		{
 			listenSocket.Close();

@@ -38,9 +38,7 @@ namespace loginServer
 			{
 				listenSocket.Shutdown(SocketShutdown.Both);
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[BbdServer.Dispose] " + exLog.Message); }
 			if (listenSocket != null)
 			{
 				listenSocket.Close();
@@ -62,9 +60,7 @@ namespace loginServer
 					aTPlayerHandler.Start();
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[BbdServer.OnAccept] " + exLog.Message); }
 			try
 			{
 				listenSocket.BeginAccept(OnAccept, listenSocket);

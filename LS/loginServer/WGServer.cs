@@ -49,9 +49,7 @@ namespace loginServer
 			{
 				listenSocket.Shutdown(SocketShutdown.Both);
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGServer.Dispose] " + exLog.Message); }
 			if (listenSocket != null)
 			{
 				listenSocket.Close();
@@ -73,9 +71,7 @@ namespace loginServer
 					wGHandler.Start();
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[WGServer.OnAccept] " + exLog.Message); }
 			try
 			{
 				listenSocket.BeginAccept(OnAccept, listenSocket);

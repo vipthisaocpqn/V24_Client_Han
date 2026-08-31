@@ -784,9 +784,7 @@ public class UserList : Form
 				Form1.WriteLine(1, "名字:[" + players.UserName + "]-[" + players.Userid + "] cam noi");
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[UserList.menuItem6_Click] " + exLog.Message); }
 	}
 
 	private void menuItem7_Click(object sender, EventArgs e)

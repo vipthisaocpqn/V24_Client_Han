@@ -111,9 +111,7 @@ namespace loginServer
 					ServerInfo.Client = null;
 					ServerInfo = null;
 				}
-				catch
-				{
-				}
+				catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[SockClient.Dispose] " + exLog.Message); }
 			}
 		}
 
@@ -137,9 +135,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[SockClient.IsFromGameServer] " + exLog.Message); }
 			return false;
 		}
 
@@ -220,9 +216,7 @@ namespace loginServer
 							}
 							World.PVPList.Add(array8[0], int.Parse(array8[1]));
 						}
-						catch
-						{
-						}
+						catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[SockClient.DataReceived] " + exLog.Message); }
 					}
 					if (World.PVPList.Count <= 0)
 					{
@@ -452,9 +446,7 @@ namespace loginServer
 							}
 							dictionary.Add(array7[0], playerS7);
 						}
-						catch
-						{
-						}
+						catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[SockClient.DataReceived] " + exLog.Message); }
 					}
 					World.复查用户登陆(ServerId, dictionary);
 					Form1.WriteLine(3, "帐号验证收到：复查用户登陆");

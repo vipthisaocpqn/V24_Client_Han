@@ -300,9 +300,7 @@ public class SendItem : Form
 				comboBox3.Items.Add(item.FLD_NAME);
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[SendItem.SendItem_Load] " + exLog.Message); }
 	}
 
 	private void comboBox11_SelectedIndexChanged(object sender, EventArgs e)
@@ -1048,9 +1046,7 @@ public class SendItem : Form
 			Player.初始化装备篮包裹();
 			Player.系统提示("Don dep xong.", 50, "He thong");
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[SendItem.button12_Click] " + exLog.Message); }
 	}
 
 	private void button14_Click(object sender, EventArgs e)

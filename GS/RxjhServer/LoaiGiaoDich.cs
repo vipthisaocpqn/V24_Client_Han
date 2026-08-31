@@ -57,9 +57,7 @@ public class LoaiGiaoDich : IDisposable
 				交易人 = null;
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiGiaoDich.Dispose] " + exLog.Message); }
 	}
 
 	public LoaiGiaoDich(Players 交易人_)

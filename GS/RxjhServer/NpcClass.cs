@@ -860,9 +860,7 @@ public class NpcClass : IDisposable
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[NpcClass.Play_Add] " + exLog.Message); }
 	}
 
 	public void Play_null()
@@ -874,9 +872,7 @@ public class NpcClass : IDisposable
 				PlayGjList.Clear();
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[NpcClass.Play_null] " + exLog.Message); }
 	}
 
 	public void 获取范围玩家发送增加数据包()
@@ -2625,9 +2621,7 @@ public class NpcClass : IDisposable
 				}
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[NpcClass.怪物死亡掉落物品实现] " + exLog.Message); }
 	}
 
 	public void 发送死亡数据(int UserWorldId)

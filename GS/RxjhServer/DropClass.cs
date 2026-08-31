@@ -405,9 +405,7 @@ public class DropClass
 				}
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[DropClass.获得高手怪持有物品] " + exLog.Message); }
 		return null;
 	}
 
@@ -452,9 +450,7 @@ public class DropClass
 				}
 			}
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[DropClass.获得BOSS持有物品] " + exLog.Message); }
 		return null;
 	}
 

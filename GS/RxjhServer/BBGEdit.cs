@@ -152,9 +152,7 @@ public class BBGEdit : Form
 			label28.Text = dBToDataTable.Rows.Count.ToString();
 			dBToDataTable.Dispose();
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[BBGEdit.刷新] " + exLog.Message); }
 	}
 
 	private void button3_Click(object sender, EventArgs e)

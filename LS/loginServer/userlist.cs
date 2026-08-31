@@ -722,9 +722,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[userlist.userlist_Load] " + exLog.Message); }
 		}
 
 		private void button1_Click(object sender, EventArgs e)

@@ -121,9 +121,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.GraphPanel_Paint] " + exLog.Message); }
 		}
 
 		public static void WriteLine(int type, string txtt)
@@ -345,9 +343,7 @@ namespace loginServer
 			{
 				World.查询封号();
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.查询封号] " + exLog.Message); }
 		}
 
 		private void toolStripMenuItem1_Click(object sender, EventArgs e)
@@ -483,9 +479,7 @@ namespace loginServer
 					多开查询 = null;
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.Form1_FormClosing] " + exLog.Message); }
 		}
 
 		private void Form1_FormClosed(object sender, FormClosedEventArgs e)
@@ -532,9 +526,7 @@ namespace loginServer
 					value?.Send(array, array.Length);
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.toolStripButton1_Click] " + exLog.Message); }
 		}
 
 		private void 踢出所有用户ToolStripMenuItem_Click(object sender, EventArgs e)
@@ -555,9 +547,7 @@ namespace loginServer
 					}
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { loginServer.Form1.WriteLine(6, "[Form1.踢出所有用户ToolStripMenuItem_Click] " + exLog.Message); }
 		}
 
 		protected override void Dispose(bool disposing)

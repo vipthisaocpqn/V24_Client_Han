@@ -186,9 +186,7 @@ public class LoaiVatPham : IDisposable
 					return World.Itme[(int)Get物品ID].FLD_INTEGRATION;
 				}
 			}
-			catch
-			{
-			}
+			catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVatPham.BitConverter.ToInt32] " + exLog.Message); }
 			return 0;
 		}
 	}
@@ -3036,9 +3034,7 @@ public class LoaiVatPham : IDisposable
 				物品对人战斗力 += num7;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVatPham.计算武器属性] " + exLog.Message); }
 	}
 
 	private void 计算衣服属性(ItmeClass Itme)
@@ -3811,9 +3807,7 @@ public class LoaiVatPham : IDisposable
 				物品对人战斗力 += num3;
 			}
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[LoaiVatPham.计算衣服属性] " + exLog.Message); }
 	}
 
 	private void 得到强化(string ysqh, int 触发属性提升)

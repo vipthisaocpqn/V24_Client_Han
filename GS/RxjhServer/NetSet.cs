@@ -413,9 +413,7 @@ public class NetSet : Form
 			Server.FreeBufferObjHold = uint.Parse(textBox7.Text);
 			int num = (int)MessageBox.Show("设置成功。");
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[NetSet.button1_Click] " + exLog.Message); }
 	}
 
 	private void radioButton1_MouseClick(object sender, MouseEventArgs e)

@@ -132,9 +132,7 @@ public class Move : Form
 			numericUpDown8.Value = decimal.Parse(World.实时检测距离.ToString());
 			numericUpDown10.Value = decimal.Parse(World.实时移动时间.ToString());
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[Move.Move_Load] " + exLog.Message); }
 	}
 
 	private void button1_Click(object sender, EventArgs e)
@@ -195,9 +193,7 @@ public class Move : Form
 			Config.IniWriteValue("GameServer", "Han khinh cong 4", numericUpDown11.Value.ToString());
 			tishi.Text = "Lưu & load thành công!";
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[Move.button1_Click] " + exLog.Message); }
 	}
 
 	protected override void Dispose(bool disposing)

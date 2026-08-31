@@ -297,9 +297,7 @@ public class HcItimesClass
 		{
 			Buffer.BlockCopy(物品, 16, array, 0, 60);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[HcItimesClass.得到物品属性] " + exLog.Message); }
 		return array;
 	}
 
@@ -310,9 +308,7 @@ public class HcItimesClass
 		{
 			Buffer.BlockCopy(物品, 8, array, 0, 4);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[HcItimesClass.得到物品Id] " + exLog.Message); }
 		return array;
 	}
 
@@ -323,9 +319,7 @@ public class HcItimesClass
 		{
 			Buffer.BlockCopy(物品, 12, array, 0, 4);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[HcItimesClass.得到物品数量] " + exLog.Message); }
 		return array;
 	}
 
@@ -538,9 +532,7 @@ public class HcItimesClass
 		{
 			Buffer.BlockCopy(物品, 0, array, 0, 8);
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[HcItimesClass.得到全局ID] " + exLog.Message); }
 		return array;
 	}
 

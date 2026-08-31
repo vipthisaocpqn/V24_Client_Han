@@ -180,9 +180,7 @@ public class ItemEdit : Form
 			label28.Text = dBToDataTable.Rows.Count.ToString();
 			dBToDataTable.Dispose();
 		}
-		catch
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[ItemEdit.刷新] " + exLog.Message); }
 	}
 
 	private void listBox1_SelectedValueChanged(object sender, EventArgs e)

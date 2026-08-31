@@ -197,9 +197,7 @@ public class SELL : Form
 			listView2.Items[selectedIndices[0]].SubItems[13].Text = textBox14.Text;
 			MessageBox.Show("修改完成");
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[SELL.button1_Click] " + exLog.Message); }
 	}
 
 	private void listView2_MouseClick(object sender, MouseEventArgs e)
@@ -363,9 +361,7 @@ public class SELL : Form
 			}
 			dBToDataTable.Dispose();
 		}
-		catch (Exception)
-		{
-		}
+		catch (Exception exLog) { Form1.WriteLine(6, "[SELL.SetShop] " + exLog.Message); }
 	}
 
 	private void button2_Click(object sender, EventArgs e)
@@ -1103,10 +1099,7 @@ public class SELL : Form
             {
                 ptbItem.Image = Image.FromFile(Application.StartupPath + "\\Items\\" + textBox4.Text.Trim() + ".jpg");
             }
-            catch (Exception)
-            {
-
-            }
+            catch (Exception exLog) { Form1.WriteLine(6, "[SELL.textBox4_TextChanged] " + exLog.Message); }
 
         }
     }

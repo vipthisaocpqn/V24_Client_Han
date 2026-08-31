@@ -242,6 +242,17 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
 - [ ] int.Parse còn lại: Players.cs 790, RWSXB 103, HPHCreateItem 75, GMGJ 66, PlayersBes 46...
       (tổng ~2.087 − 483 = ~1.604) — làm theo từng mẫu/pattern, mỗi pattern 1 commit.
 - [ ] (Tuần sau) Chạy server thật để test log BugLog + ParseIniSafe với config.ini cố tình sửa sai 1 key số.
+- [ ] **Hướng đi client Hàn (QUYẾT ĐỊNH 31/8)**: user dùng client Hàn bản MOD (không chính thống —
+      không GameGuard/version check, có config IP/port sửa được). Kế hoạch:
+      1) Dùng client mod vào 1 server Hàn/private đang online để CHƠI + bắt packet (Wireshark, filter tcp,
+         chơi đủ: đăng nhập → vào game → đi/đánh/chat) — đây là "bắt từ server khác" như user đề xuất.
+      2) Phân tích bằng `tools/analyze_pcap.py <file>.pcapng --top 15 --dump streams/` (ĐÃ TEST OK —
+         framing AA55/55AA, top_lens, dump stream .bin).
+      3) Đối chiếu framing/protocol với src China (ep.dll, AA55…55AA, LS handshake) → quyết định:
+         khớp gần = map opcode; khác hoàn toàn = cân nhắc tìm server src dòng Hàn có sẵn.
+      Lưu ý: 2 pcap cũ trong workspace (packet.pcapng, pkt3.pcapng) chỉ toàn TLS/443 — KHÔNG có
+      traffic game, cần bắt lại khi chơi thật. Pcap chỉ thấy CIPHERTEXT — muốn decode nội dung
+      phải reverse client mod (tìm hàm crypt + key trong exe — bản mod thường dễ hơn bản chính thống).
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

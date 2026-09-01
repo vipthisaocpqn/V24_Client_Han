@@ -50,3 +50,22 @@ __pycache__/
 
 
 
+
+# ===== Archive nặng (zip/pcapng) — backup riêng, không track =====
+*.zip
+*.rar
+*.7z
+
+# ===== Log phân tích client/lần chạy (artifact, không theo dõi) =====
+log_phan_tich_client.txt
+logchat2.txt
+"log chat.txt"
+"loc chat.txt"
+"new 3.txt"
+phantichLs+client+chatgpt+web.txt
+
+# ===== Phụ thuộc tool cài tạm =====
+tools/.analysis-deps/
+tools/gs_ref_decompiled/
+tools/ref_gs_runtime/
+tools/launcher_state.ini

@@ -414,6 +414,13 @@ public class NetState : IDisposable
 				mBuffer.Clear();
 			}
 			int length = byteQueue.Length;
+			// RAW RX log — mọi byte client gửi lên GS (trước cả check AA55) — debug state machine
+			if (World.LogPak == 1 && byteQueue.m_Buffer != null && length > 0)
+			{
+				byte[] rawDump = new byte[Math.Min(length, 128)];
+				Buffer.BlockCopy(byteQueue.m_Buffer, 0, rawDump, 0, rawDump.Length);
+				Form1.WriteLine(7, "RAWRX|" + length + "B|" + Converter.ToString(rawDump));
+			}
 			while (length > 0 && Running)
 			{
 				if (World.jlMsg == 1)

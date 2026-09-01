@@ -43,9 +43,12 @@ namespace loginServer
 				case 32790:
 					得到服务器列表(data, length);
 					return;
+				case 0x8050:
+					// Alias từ server chính chủ (IL: 32848 → GetID) — dùng cho client build mới
+					得到ID(data, length);
+					return;
 				case 0x8051:
-					// 0x8051 — client đời mới gửi digest 32B sau login (thay cho 0x8016).
-					// LS gốc đáp lại bằng cách TỰ PUSH serverlist (mỗi server 1 packet 0x8017).
+					// Server chính chủ (IL 32849) → GetServerList — client build mới hỏi list qua 0x8051
 					if (World.新协议 == 1)
 					{
 						if (loginprocess >= 1 && Client != null)
@@ -53,17 +56,9 @@ namespace loginServer
 							int serverCount2 = World.ServerCount;
 							for (int k = 0; k < serverCount2; k++)
 							{
-								byte[] arrayPush = 得到分区包新(k);
-								byte[] packetPush = new byte[6 + arrayPush.Length];
-								packetPush[0] = 23;
-								packetPush[1] = 128;
-								// Capture gốc: mỗi packet 0x8017 chỉ chứa một phân khu.
-								// Header length là đúng kích thước arrayPush (không cộng 2),
-								// và field count của packet riêng lẻ luôn bằng 1.
-								Buffer.BlockCopy(BitConverter.GetBytes(arrayPush.Length), 0, packetPush, 2, 2);
-								packetPush[4] = 1;
-								packetPush[5] = 0;
-								Buffer.BlockCopy(arrayPush, 0, packetPush, 6, arrayPush.Length);
+								// 得到分区包新 trả về PACKET HOÀN CHỈNH (17 80 + len2 + body)
+								// — KHÔNG bọc thêm header nào nữa (double-wrap làm client không đọc được)
+								byte[] packetPush = 得到分区包新(k);
 								Client.Send(packetPush, packetPush.Length);
 							}
 							loginprocess = 2;
@@ -717,9 +712,13 @@ namespace loginServer
 			// per-chan: [idx u16][name_len u16][name CP1258][00 00] (+[03 00] trừ kênh cuối)
 			ServerClass serverClass = World.ServerList[分区id];
 			int num = serverClass.ServerCount;
-			if (num > 20)
+			// GIỚI HẠN CHẾT CỦA CLIENT (disasm 0xB45F30): mảng cố định mỗi phân khu
+			// = 0x134 bytes (0xB465D6 add edi,0x134) = 0x1c header + 14 ô kênh × 0x14
+			// → chan_cnt > 14 làm client ghi tràn mảng → 0xC0000374 heap corruption
+			// (server gốc chỉ bao giờ gửi ≤2 kênh/packet nên không chạm giới hạn này)
+			if (num > 14)
 			{
-				num = 20;
+				num = 14;
 			}
 			byte[] zname = Encoding.Default.GetBytes(serverClass.SERVER_NAME);
 			byte[] body;
@@ -740,10 +739,9 @@ namespace loginServer
 					w.Write((ushort)cname.Length);
 					w.Write(cname);
 					w.Write((ushort)0);
-					if (i < num - 1)
-					{
-						w.Write((ushort)3);
-					}
+					// Đuôi 00 00 03 00 cho MỌI kênh — capture gốc: kênh CUỐI cũng có 03 00.
+					// (Thiếu 2 byte này làm parser đọc vượt cuối packet → 0xC0000374 heap corruption)
+					w.Write((ushort)3);
 				}
 				w.Flush();
 				body = ms.ToArray();
@@ -752,6 +750,10 @@ namespace loginServer
 			pk[0] = 0x17;
 			pk[1] = 0x80;
 			Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, pk, 2, 2);
+			// count field @+4: số phân khu trong packet này = 1 (capture gốc: 01 00)
+			// — thiếu (00 00) => client hiểu 0 server => danh sách rỗng
+			pk[4] = 1;
+			pk[5] = 0;
 			Buffer.BlockCopy(body, 0, pk, 6, body.Length);
 			return pk;
 		}

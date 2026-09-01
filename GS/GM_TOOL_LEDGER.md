@@ -411,6 +411,27 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           SERVER_ID|WORLD_ID|BOUND|0|NULL" → LS xác nhận → GS 连接登陆2 → character list
           (cmd 16) / char login (cmd 5) / create (20) / delete (30) / switch channel (211/218).
           Blocker duy nhất hiện tại = LS compat với client mới; GS chưa cần sửa.
+        - **🏆 VÀO GAME THÀNH CÔNG (1/9, 10:44 — CHUỖI ĐẦY ĐỦ ĐÃ CHẠY THẬT)**:
+          Log GS: 连接登陆成功[300]-[001100] ×2 (client bấm chọn server → GS → LS xác nhận
+          → character screen). Chuỗi cuối:
+            CRC pass (s.cfg resource#500 + NOP font.dll) → 0x8000 → 0x8001 mode10
+            → 0x8051 → push 0x8017 per-zone **≤14 kênh** → LIST RENDER ✓ → 0x800C
+            → 0x8064 (127.0.0.1:1991) → GS AA55 cmd1 → 连接登陆成功.
+          6 lớp fix chốt: (1) args `IP PORT 0 1000 USER PASS`; (2) s.cfg từ resource#500
+          YulgangLogin.exe + NOP jne font.dll VA 0x10001960 (Welcome.bmp sai CRC bẩm sinh
+          cả trong zip gốc); (3) case 0x8051 literal + alias 0x8050→GetID — đối chiếu IL
+          LoginServer chính chủ `D:\V24 cu\Truyen_ky\LoginServer\LoginServer` (decompile:
+          tools/ls_ref_decompiled/loginServer.il — dispatch 32848→GetID, 32849→GetServerList,
+          reply login template `01800C0000000000E803`, session GenerateRandomString(20));
+          (4) 0x8017 per-zone layout u16 + count@+4=01 00; (5) đuôi `00 00 03 00` mọi kênh;
+          (6) **chan_cnt ≤ 14** — mảng client 0x134 = 0x1c + 14×0x14 (disasm 0xB465D6/
+          0xB4644E/0xB465A7); vượt → 0xC0000374 heap corruption (exit 3221226356, chết ~15s).
+          BÀI HỌC: parser client đọc theo count trong packet nhưng GHI vào mảng cố định —
+          số phần tử từ packet PHẢI ≤ sức chứa mảng; luôn disasm handler client trước khi
+          dựng packet; IL server chính chủ là nguồn sự thật protocol (so từng opcode).
+          Việc phụ (không chặn): đổi tên server/kênh sang tiếng Việt trong config LS
+          (GB18030 [server0]); sửa format lỗi 公告 GS (Input string was not in correct format).
+
 - [x] **CLIENT DEEP MAP + SỬA LUỒNG NATIVE (1/9/2026 — trạng thái có thẩm quyền, thay các giả thuyết cũ)**:
       - Tài liệu chính: `tools/CLIENT_DEEP_MAP.md` (510 dòng) + `tools/CLIENT_OFFSETS.csv`
         (157 điểm, VA/RVA/RAW/hex, tự sinh và khóa SHA-256 bằng `build_client_offsets.py`).

@@ -28,6 +28,7 @@ import zlib
 from tkinter import ttk
 
 APP_TITLE = "V24 — Launcher đăng nhập"
+STATE_INI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "launcher_state.ini")
 ROOT = (
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if not getattr(sys, "frozen", False)
@@ -709,11 +710,21 @@ def main():
         variable=var_protocol,
         value="legacy").grid(
             row=4, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    var_remember = tk.BooleanVar(value=True)
+    cb_remember = ttk.Checkbutton(
+        frm,
+        text="Ghi nhớ mật khẩu",
+        variable=var_remember)
+    cb_remember.grid(row=5, column=0, columnspan=2, sticky="w", padx=4, pady=2)
     cb_proxy = ttk.Checkbutton(
         frm,
         text="Ghi hex chi tiết (credential luôn được che)",
         variable=var_verbose)
-    cb_proxy.grid(row=5, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    cb_proxy.grid(row=6, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    # Nút Đăng nhập LÊN TRÊN — tạo sớm (lambda resolve do_login lúc click),
+    # pack ngay dưới form nhập nên luôn thấy không phải kéo giãn khung.
+    login_button = ttk.Button(root, text="Đăng nhập", command=lambda: do_login())
+    login_button.pack(pady=6)
     proxy_log_box = tk.Text(root, height=13, state="disabled", fg="#0659b7")
     proxy_log_box.pack(fill="x", padx=8, pady=2)
     log_box = tk.Text(root, height=10, state="disabled")
@@ -736,6 +747,38 @@ def main():
             except tk.TclError:
                 pass
 
+    def load_saved_state():
+        """Đọc user/pass/LS đã lưu từ lần trước — tự điền ô input."""
+        try:
+            if not os.path.isfile(STATE_INI):
+                return
+            saved = {}
+            with open(STATE_INI, encoding="utf-8") as f:
+                for line in f:
+                    if "=" in line:
+                        k, v = line.split("=", 1)
+                        saved[k.strip()] = v.strip()
+            if saved.get("user"):
+                e_user.insert(0, saved["user"])
+            if saved.get("pass") and saved.get("remember") == "1":
+                e_pass.insert(0, saved["pass"])
+            if saved.get("ls"):
+                e_ls.delete(0, "end")
+                e_ls.insert(0, saved["ls"])
+        except Exception:
+            pass
+
+    def save_saved_state(user, passw, ls_hostport, remember):
+        """Ghi lại thông tin đăng nhập (mật khẩu chỉ lưu khi remember bật)."""
+        try:
+            with open(STATE_INI, "w", encoding="utf-8") as f:
+                f.write("user=%s\n" % user)
+                f.write("pass=%s\n" % (passw if remember else ""))
+                f.write("ls=%s\n" % ls_hostport)
+                f.write("remember=%d\n" % (1 if remember else 0))
+        except Exception:
+            pass
+
     def plog(msg):
         log_file = os.environ.get("V24_LOG_FILE")
         if log_file:
@@ -749,8 +792,6 @@ def main():
             with open(log_file, "a", encoding="utf-8") as f:
                 f.write(msg + "\n")
         append_box(log_box, msg)
-
-    login_button = None
 
     def set_button_enabled(enabled):
         try:
@@ -851,6 +892,7 @@ def main():
         if not user or not passw or not host or not (1 <= real_port <= 65535):
             log("LỖI: cần đủ tài khoản, mật khẩu và host:port hợp lệ")
             return
+        save_saved_state(user, passw, "%s:%s" % (host, real_port), var_remember.get())
         set_button_enabled(False)
         threading.Thread(
             target=login_worker,
@@ -859,11 +901,10 @@ def main():
                 var_protocol.get(), var_verbose.get()),
             daemon=True).start()
 
-    login_button = ttk.Button(root, text="Đăng nhập", command=do_login)
-    login_button.pack(pady=6)
     # Chế độ tự động cho smoke-test/runtime: không lưu credential trong source.
     # Ví dụ PowerShell: $env:V24_AUTO_LOGIN='1'; $env:V24_USER='001100';
     # $env:V24_PASS='963963'; python tools\ygame_launcher.py
+    load_saved_state()
     if os.environ.get("V24_AUTO_LOGIN") == "1":
         e_user.insert(0, os.environ.get("V24_USER", ""))
         e_pass.insert(0, os.environ.get("V24_PASS", ""))

@@ -33359,19 +33359,17 @@ catch (Exception exLog)
 			string text5 = "8变量值" + 银币端口;
 			num = 3;
 			StringBuilder stringBuilder = new StringBuilder();
-			// Wire packet login ACK chuẩn CLIENT MỚI (58B — GPT map từ YGOnline parser cmd 2
-			// @VA 0x964BE0: đọc id@+4, cmd=2@+8, res@+12, mode@+24; client log [로그인2 res:0 id:..]):
-			//   AA55 | 3400 (outer len 52) | 2C010000 (id) | 0200 (cmd=2) | 2C00 (inner len 44)
-			//   | 00000000 (res=0) | 8×00 | 33000000 (mode=51) | ... | 55AA
+			// Wire packet login ACK chuẩn CLIENT MỚI (58B — parser cmd 2 @VA 0x964BE0):
+			//   AA55 | 3400 | id u16@4 | 0000@6 | cmd=2@8 | 2C00@10 | res u32@12 | mode u32@24 | ... | 55AA
+			// ⚠ res@12 đọc u32 → bytes 12..15 PHẢI toàn 0 (lần trước sex=1 @14 làm res=0x10000
+			//   → client log [肺弊牢2 res:65536] → "hủy đăng nhập")
 			stringBuilder.Append("AA5534000000000002002C00000000000000000000000000330000000000000000000000000000000000000000000000000000002020202055AA");
 			byte[] array = Converter.hexStringToByte(stringBuilder.ToString());
 			// id (WorldID) @+4
 			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
-			// res = 0 @+12 (giữ 0 — thành công)
-			// mode = 51 @+24 (0x18): theo parser client; 51 = giữ nguyên behavior cũ (client sẽ hỏi 0x1638+0x1606)
+			// res = 0 @+12 (bytes 12..15 toàn 0 — tuyệt đối không ghi field nào vào 12..15)
+			// mode = 51 @+24
 			Buffer.BlockCopy(BitConverter.GetBytes(51), 0, array, 24, 4);
-			// sex @+14 (giữ nguyên vị trí cũ — client cũ đọc đây; client mới đọc res@12/mode@24)
-			Buffer.BlockCopy(BitConverter.GetBytes(int.Parse(dBToDataTable.Rows[0]["FLD_SEX"].ToString())), 0, array, 14, 2);
 			num = 5;
 			if (base.Client != null)
 			{

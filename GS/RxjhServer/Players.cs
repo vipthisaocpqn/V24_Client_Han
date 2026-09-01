@@ -33370,6 +33370,15 @@ catch (Exception exLog)
 			{
 				// ACK wire-format gửi NGUYÊN (Send() sẽ đóng khung lại sai — xem 版本验证)
 				base.Client.SendFullPacket_V22(array);
+				// Client build mới KHÔNG gửi 5638/5696 để xin key — nó CHỜ server push key
+				// (lần trước: ACK cũ đóng khung sai → client chủ động hỏi; ACK đúng → client chờ).
+				// Push key NGAY sau ACK + đánh dấu đã verify để timer 10s (自动断开事件)
+				// không giết kết nối trong lúc client xử lý.
+				byte[] keyPak = Converter.hexStringToByte("AA551A00100515200400700700000000000000000000000000000000000055AA");
+				Buffer.BlockCopy(base.Client.g_cur_key, 0, keyPak, 14, 8);
+				Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, keyPak, 4, 2);
+				base.Client.SendFullPacket_V22(keyPak);
+				base.Client.版本验证 = true;
 			}
 			Form1.WriteLine(3, "连接登陆成功[" + base.ID_ToanServerCuaNhanVat + "]-[" + id.ToString() + "]");
 			num = 6;

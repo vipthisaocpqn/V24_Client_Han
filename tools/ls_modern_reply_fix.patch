@@ -1,0 +1,27 @@
+*** Begin Patch
+*** Update File: ../LS/loginServer/Player.cs
+@@
+-					// Phương ngữ mới (client đời mới): reply 0x8001 36B khớp capture gốc:
+-					// [01 80][20 00][00 00 00 00][e8 03][ulen2][user][plen2][pass][14 00][session 14 ký tự]
++					// Phương ngữ mới (client đời mới): reply 0x8001 khớp capture gốc.
++					// Session = "KRN60B" + yyyyMMddHHmmss (20 byte), sau session BẮT BUỘC
++					// có u16 mode=10. Handler YGOnline.exe @RVA 0x744A90 dùng mode này để
++					// chuyển state và dựng packet 0x8051; thiếu 0A 00 thì login dừng im lặng.
+ 					try
+ 					{
+-						string session = "KRN60B" + DateTime.Now.ToString("yyMMddHHmmss");
++						string session = "KRN60B" + DateTime.Now.ToString("yyyyMMddHHmmss");
+ 						byte[] uB = Encoding.Default.GetBytes(text2);
+ 						byte[] pB = Encoding.Default.GetBytes(text3);
+ 						byte[] sB = Encoding.Default.GetBytes(session);
+-						byte[] pk = new byte[4 + 4 + 2 + 2 + uB.Length + 2 + pB.Length + 2 + sB.Length];
++						byte[] pk = new byte[4 + 4 + 2 + 2 + uB.Length + 2 + pB.Length + 2 + sB.Length + 2];
+ 						pk[0] = 1;
+ 						pk[1] = 128;
+ 						Buffer.BlockCopy(BitConverter.GetBytes(32), 0, pk, 2, 2);
+@@
+ 						Buffer.BlockCopy(BitConverter.GetBytes((ushort)sB.Length), 0, pk, 14 + uB.Length + pB.Length, 2);
+ 						Buffer.BlockCopy(sB, 0, pk, 16 + uB.Length + pB.Length, sB.Length);
++						Buffer.BlockCopy(BitConverter.GetBytes((ushort)10), 0, pk, 16 + uB.Length + pB.Length + sB.Length, 2);
+ 						Client.Send(pk, pk.Length);
+*** End Patch

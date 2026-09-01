@@ -298,6 +298,19 @@ public class Listener
 	private HandleResult OnSend(IServer sender, IntPtr connId, byte[] bytes)
 	{
 		World.发送速度 += bytes.Length;
+		// Wire trace — packet THỰC đi xuống socket (sau mọi serializer) — debug vào game
+		if (World.LogPak == 1 && bytes != null && bytes.Length >= 10 && bytes[0] == 0xAA && bytes[1] == 0x55)
+		{
+			try
+			{
+				ushort cmd = BitConverter.ToUInt16(bytes, 8);
+				Form1.WriteLine(7, "GS2C|CONN=" + connId.ToInt32() + "|CMD=0x" + cmd.ToString("X4") + "|LEN=" + bytes.Length + "|" + RxjhServer.HelperTools.Converter.ToString(bytes));
+			}
+			catch (Exception ex2)
+			{
+				Form1.WriteLine(1, "[GS2C TRACE ERROR] " + ex2.Message);
+			}
+		}
 		return HandleResult.Ok;
 	}
 

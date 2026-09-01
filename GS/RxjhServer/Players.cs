@@ -1523,6 +1523,14 @@ catch (Exception exLog)
 				case 8212:
 					版本验证(data, length);
 					break;
+				case 5696:
+					// Client mới (YGOnline build này) gửi 5696 ngay sau cmd1 (log LogPak):
+					// AA55 0800 0000 0000 3816 0000 55AA — payload rỗng, KHÔNG có reply →
+					// client chờ mãi, không bao giờ gửi cmd 16 (char list) → kẹt "xin chờ".
+					// GS gốc xử lý gói này (native shell — không decompile được), trả cùng
+					// format key như 版本验证 để client có key mã hóa phiên và đi tiếp.
+					版本验证(data, length);
+					break;
 				case 836:
 					验证ID登陆(data, length);
 					break;
@@ -33360,7 +33368,8 @@ catch (Exception exLog)
 			num = 5;
 			if (base.Client != null)
 			{
-				base.Client.Send(array, array.Length);
+				// ACK wire-format gửi NGUYÊN (Send() sẽ đóng khung lại sai — xem 版本验证)
+				base.Client.SendFullPacket_V22(array);
 			}
 			Form1.WriteLine(3, "连接登陆成功[" + base.ID_ToanServerCuaNhanVat + "]-[" + id.ToString() + "]");
 			num = 6;
@@ -34174,7 +34183,10 @@ catch (Exception exLog)
 			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
 			if (base.Client != null)
 			{
-				base.Client.Send(array, array.Length);
+				// Gửi NGUYÊN wire packet (AA55...55AA) — qua Send() sẽ bị đóng khung lại
+				// sai (Send() kỳ vọng body-format @8=cmd) → client nhận gói cắt rụng 10B
+				// thiếu key → không mở phiên → kẹt "xin chờ" (log TX 10B cmd=4 chứng minh)
+				base.Client.SendFullPacket_V22(array);
 			}
 			base.Client.版本验证 = true;
 		}

@@ -367,6 +367,15 @@ public class NetState : IDisposable
 	{
 		try
 		{
+			// TX wire log (LogPak): định dạng wire GS→Client, hex đầy đủ — debug chuỗi vào game
+			if (World.LogPak == 1 && fullPacket != null && fullPacket.Length >= 10)
+			{
+				int txCmd = BitConverter.ToUInt16(fullPacket, 8);
+				if (txCmd <= 20 || txCmd == 5638 || txCmd == 5639 || txCmd == 5696 || txCmd == 5697 || txCmd == 8212)
+				{
+					Form1.WriteLine(7, "TX|" + txCmd + "|" + Converter.ToString(fullPacket));
+				}
+			}
 			byte[] array = new byte[fullPacket.Length + 2];
 			Buffer.BlockCopy(fullPacket, 0, array, 0, 6);
 			Buffer.BlockCopy(fullPacket, 6, array, 8, fullPacket.Length - 6);

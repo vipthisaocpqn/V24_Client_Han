@@ -314,6 +314,11 @@ public class NetState : IDisposable
 
 	public void SendFullPacket_V22(byte[] fullPacket)
 	{
+		// TX wire log — MỌI packet ra (LogPak): hex đầy đủ để đối chiếu client
+		if (World.LogPak == 1 && fullPacket != null && fullPacket.Length >= 8)
+		{
+			Form1.WriteLine(7, "TXFULL|" + fullPacket.Length + "B|" + Converter.ToString(fullPacket));
+		}
 		CInfo.Server.Send(CInfo.ConnId, fullPacket, fullPacket.Length);
 	}
 

@@ -376,7 +376,7 @@ public class NetState : IDisposable
 			if (World.LogPak == 1 && fullPacket != null && fullPacket.Length >= 10)
 			{
 				int txCmd = BitConverter.ToUInt16(fullPacket, 8);
-				if (txCmd <= 20 || txCmd == 5638 || txCmd == 5639 || txCmd == 5696 || txCmd == 5697 || txCmd == 8212)
+				if (txCmd <= 20 || txCmd == 5638 || txCmd == 5639 || txCmd == 5688 || txCmd == 5689 || txCmd == 5696 || txCmd == 5697 || txCmd == 8212)
 				{
 					Form1.WriteLine(7, "TX|" + txCmd + "|" + Converter.ToString(fullPacket));
 				}

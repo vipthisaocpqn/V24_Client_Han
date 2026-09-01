@@ -1789,9 +1789,11 @@ public class World
     // phục vụ debug chuỗi vào game (cmd1 ACK → cmd16 char list). Tắt bằng cách xóa dòng này.
     public static int LogPak = 1;
 
-    public static int 验证服务器log;
+    // Pak-log (Form1.WriteLine type 7 → logs\封包_*.txt) phải chạy ngay từ khi GS start,
+    // không phụ thuộc menu chuột phải (jllog mặc định 0 làm mọi trace RAWRX/TXFULL tắt).
+    public static int jllog = 1;
 
-    public static int jllog;
+    public static int 验证服务器log;
 
     public static ScriptClass 脚本;
 
@@ -4967,6 +4969,10 @@ public class World
             IDNhomMayChu = ((Config.IniReadValue("GameServer", "ID Nhóm Máy Chủ").Trim().Length == 0) ? IDNhomMayChu : ParseIniSafe(Config.IniReadValue("GameServer", "ID Nhóm Máy Chủ"), "ID Nhóm Máy Chủ", IDNhomMayChu));
             IDMayChu = ((Config.IniReadValue("GameServer", "ID Máy Chủ").Trim().Length == 0) ? IDMayChu : ParseIniSafe(Config.IniReadValue("GameServer", "ID Máy Chủ"), "ID Máy Chủ", IDMayChu));
             CongMayChuTroChoi = ((Config.IniReadValue("GameServer", "Cổng Máy Chủ Trò Chơi").Trim().Length == 0) ? CongMayChuTroChoi : ParseIniSafe(Config.IniReadValue("GameServer", "Cổng Máy Chủ Trò Chơi"), "Cổng Máy Chủ Trò Chơi", CongMayChuTroChoi));
+            // Đồng bộ port quảng cáo lên LS (游戏服务器端口2) với port nghe thật ngay khi đọc ini:
+            // Connect.ConnectCallback đăng ký "更新服务器端口" trước khi Listener.Start() gán port,
+            // nên nếu giữ mặc định 13001 thì LS quảng cáo 13001 trong 0x8064 → client nối hư không.
+            游戏服务器端口2 = CongMayChuTroChoi;
             PortMayChuXacThucTaiKhoan = ((Config.IniReadValue("GameServer", "Port Máy Chủ Xác Thực Tài Khoản").Trim().Length == 0) ? PortMayChuXacThucTaiKhoan : ParseIniSafe(Config.IniReadValue("GameServer", "Port Máy Chủ Xác Thực Tài Khoản"), "Port Máy Chủ Xác Thực Tài Khoản", PortMayChuXacThucTaiKhoan));
             IPMayChuXacThucTaiKhoan = Config.IniReadValue("GameServer", "IP Máy Chủ Xác Thực Tài Khoản").Trim();
             TenMayChu = Config.IniReadValue("GameServer", "Tên Máy Chủ").Trim();

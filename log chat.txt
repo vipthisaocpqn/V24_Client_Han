@@ -1,0 +1,401 @@
+codex://threads/01a057c4-3917-78a3-8552-a1bb44345d4f
+# Hoàn thiện launcher đăng nhập game
+
+> mục tiêu dung launcher đơn giản để đăng nhập được game.&#x20;
+>
+> vẫn chưa hoàn thành.&#x20;
+>
+> # ✅ Đã cập nhật đầy đủ tài liệu (commit `516437a`)
+>
+> ## 1. `GM_TOOL_LEDGER.md` — Trạng thái chi tiết phiên
+>
+> - Toàn bộ decode mới: reply 0x8064, `.Launcher.dat` IL (injector chain), HTTP LoginService API format (request/response XML + TokenPassword), chuỗi server lậu 4 tầng
+> - Các lỗi đã sửa trong launcher (opcode 0x800A, frame layout, idle-based recv, hx 2 chế độ, proxy port 13040)
+> - **TRẠNG THÁI CUỐI**: client tự login LS thật **THÀNH CÔNG** rồi thoát exit=0 — nghi vấn thiếu `imm32.dll` / Kaspersky chặn inject
+> - **VIỆC TIẾP THEO** 5 bước cụ thể khi quay lại
+>
+> ## 2. `CODEBASE_MAP.md` — Mục 5B mới "CLIENT MOD + LAUNCHER"
+>
+> - **Cấu trúc thư mục** client (`D:\V24 cu\YulgangOnline`): từng file → vai trò
+> - **Chuỗi khởi động** đã decode 100% (sơ đồ ASCII)
+> - **Bảng protocol LS** đầy đủ 4 opcode + frame format + reply (để làm server/launcher bất kỳ)
+> - Cảnh báo kỹ thuật: length field không nhất quán → đọc idle-based; opcode sai → Disconnect im lặng
+> - **Danh sách công cụ** đã xây + file reference
+> - Việc đang dở
+>
+> ## Tổng kết tài sản của dự án đến thời điểm này:
+>
+> | Hạng mục               | Trạng thái                                         |
+> | ---------------------- | -------------------------------------------------- |
+> | Server src (LS+GS)     | Build 0 error, chạy thật, catch-log toàn diện      |
+> | SQL                    | 6 DB đầy đủ, account test sẵn                      |
+> | Launcher server (exe)  | ServerLauncher.exe                                 |
+> | Launcher game (Python) | Flow LS 4/4 + launch client + debug proxy tích hợp |
+> | Hiểu protocol          | 100% login flow + game framing AA55                |
+> | Tài liệu               | CODEBASE\_MAP + LEDGER + REPORT đầy đủ             |
+> | Git                    | 30+ commit, sạch                                   |
+>
+> **Mạch tiếp theo** (khi bạn quay lại)
+Planning detailed binary analysis
+
+
+Tôi sẽ làm lại theo hướng reverse-engineering có bằng chứng: lập bản đồ PE/section/import/export, trích chuỗi và tham chiếu chéo, disassemble vùng startup/command-line/network, đối chiếu các DLL hook và launcher gốc, rồi viết một tài liệu bàn giao có địa chỉ RVA/file offset/hex bytes và mức độ chắc chắn. Tôi chỉ tập trung vào chuỗi khởi động và giao thức kết nối bình thường, không can thiệp cơ chế chống gian lận.
+
+
+Planning workspace dependency installation
+
+
+Máy hiện không có disassembler CLI và môi trường Python đang thiếu pefile/capstone. Tôi sẽ cài hai thư viện phân tích tĩnh vào thư mục riêng trong workspace (không đụng Python hệ thống), rồi dùng chúng để tạo bản đồ offset/xref có thể tái lập.
+
+
+Planning DLL analysis and disassembly scripts
+
+
+PE không bị pack hoàn toàn: .text khoảng 10 MB, image base 0x400000, entry point VA 0xD26FFB, và IAT có đầy đủ GetCommandLineA/W, connect/socket/send/recv, LoadLibrary, ExitProcess. Đây là nền đủ tốt để truy ngược các call-site thật thay vì đoán. Tôi đang xây xref tự động từ IAT vào mã máy.
+
+
+Tôi sẽ đi theo hướng phân tích tĩnh có bằng chứng: dựng bản đồ PE/DLL, lần chuỗi startup–tham số–socket, rồi đối chiếu từng opcode LS/GS. Mục tiêu của lượt này là tạo tài liệu có VA/RVA/file offset, hex bytes, disassembly và mức độ chắc chắn để người khác có thể tiếp tục trong x32dbg/Ghidra; tôi không coi các giả thuyết injection trước đây là kết luận. Phạm vi chỉ là khởi động và giao thức mạng của client, không đụng tới vô hiệu hóa anti-cheat/bảo vệ.
+
+
+Planning script for JSON and Markdown generation
+
+
+Dữ liệu ban đầu đã bác bỏ một giả thuyết quan trọng: font.dll là import trực tiếp của YGOnline.exe, còn ddraw.dll là DLL proxy được Windows tự nạp. Vì vậy “inject font.dll bị lỗi” chưa thể giải thích việc client thoát; tôi đang tách rõ DLL tự nạp, DLL launcher nạp thêm và code mạng thật của game.
+
+
+Planning script execution and output handling
+
+
+Planning JSON and DLL summary queries
+
+
+Inspecting ddraw proxy and font imports
+
+
+Analyzing dummy font.
+Planning detailed binary analysis
+
+
+Tôi sẽ làm lại theo hướng reverse-engineering có bằng chứng: lập bản đồ PE/section/import/export, trích chuỗi và tham chiếu chéo, disassemble vùng startup/command-line/network, đối chiếu các DLL hook và launcher gốc, rồi viết một tài liệu bàn giao có địa chỉ RVA/file offset/hex bytes và mức độ chắc chắn. Tôi chỉ tập trung vào chuỗi khởi động và giao thức kết nối bình thường, không can thiệp cơ chế chống gian lận.
+
+
+Planning workspace dependency installation
+
+
+Máy hiện không có disassembler CLI và môi trường Python đang thiếu pefile/capstone. Tôi sẽ cài hai thư viện phân tích tĩnh vào thư mục riêng trong workspace (không đụng Python hệ thống), rồi dùng chúng để tạo bản đồ offset/xref có thể tái lập.
+
+
+Planning DLL analysis and disassembly scripts
+
+
+PE không bị pack hoàn toàn: .text khoảng 10 MB, image base 0x400000, entry point VA 0xD26FFB, và IAT có đầy đủ GetCommandLineA/W, connect/socket/send/recv, LoadLibrary, ExitProcess. Đây là nền đủ tốt để truy ngược các call-site thật thay vì đoán. Tôi đang xây xref tự động từ IAT vào mã máy.
+
+
+Tôi sẽ đi theo hướng phân tích tĩnh có bằng chứng: dựng bản đồ PE/DLL, lần chuỗi startup–tham số–socket, rồi đối chiếu từng opcode LS/GS. Mục tiêu của lượt này là tạo tài liệu có VA/RVA/file offset, hex bytes, disassembly và mức độ chắc chắn để người khác có thể tiếp tục trong x32dbg/Ghidra; tôi không coi các giả thuyết injection trước đây là kết luận. Phạm vi chỉ là khởi động và giao thức mạng của client, không đụng tới vô hiệu hóa anti-cheat/bảo vệ.
+
+
+Planning script for JSON and Markdown generation
+
+
+Dữ liệu ban đầu đã bác bỏ một giả thuyết quan trọng: font.dll là import trực tiếp của YGOnline.exe, còn ddraw.dll là DLL proxy được Windows tự nạp. Vì vậy “inject font.dll bị lỗi” chưa thể giải thích việc client thoát; tôi đang tách rõ DLL tự nạp, DLL launcher nạp thêm và code mạng thật của game.
+
+
+Planning script execution and output handling
+
+
+Planning JSON and DLL summary queries
+
+
+Inspecting ddraw proxy and font imports
+
+
+Analyzing dummy font.dll import and hooks
+
+
+Mapping imports and extracting strings
+
+
+Verifying client command-line parsing order
+Planning custom Python debugger for tracing
+
+
+Verifying client command-line parsing order
+Planning custom Python debugger for tracing
+
+
+Có một manh mối lớn trong chính log: bốn packet LS hiển thị trước dòng “Launch” là do launcher gửi trực tiếp, không phải client. Sau khi client chạy không có dòng proxy nhận kết nối mới. Vì vậy kết luận cũ “client tự login LS thành công rồi mới thoát” chưa được chứng minh; nhiều khả năng client chưa đi tới socket/connect nào. Tôi đang lần chính xác nhánh WinMain trả 0 trước khi mạng bắt đầu.
+
+
+Identifying baseline discrepancies and verification needs
+Analyzing Windows argument quoting and launch parameters
+
+
+Identifying baseline discrepancies and verification needs
+Analyzing Windows argument quoting and launch parameters
+
+
+Tracing LoadCursorA call parameters
+
+
+Tracing LoadCursorA call parameters
+Clarifying WinMain argument usage
+
+
+Tracing duplicate process detection
+
+
+Mapping sscanf arguments to semantic fields
+
+
+Mapping sscanf arguments to semantic fields
+
+
+Đã tìm được parser thật trong binary, không còn dựa vào tài liệu launcher:
+- WinMain: VA 0x006E6160 / RVA 0x002E6160 / RAW 0x002E5560.
+- sscanf tại VA 0x006E68B1, format ở 0x00ED467C: chín %s.
+- Token thứ 5 được kiểm tra độ dài tối đa 19 ký tự và log bằng chuỗi loginID:%s, nên token 5 chắc chắn là username.
+- Do đó hợp đồng đúng là IP PORT 0 1000 USER PASS; bản sửa chưa commit hiện tại trong ygame_launcher.py đã đổi nhầm thành IP PORT USER PASS 0 1000.
+Tôi sẽ tiếp tục gắn token 1/2/6 vào biến mạng và đường connect/send/recv, rồi ghi cả lỗi launcher này vào bản đồ.
+
+
+Analyzing token validation and order
+
+
+Tracing login packet construction and token usage
+
+
+Mapping CMD_LOGIN_REQ packet structure
+
+
+Tracing opcode assignment for login requests
+
+
+Tôi đã có manh mối quyết định: client tự phân tích đúng tham số theo thứ tự IP PORT 0 1000 USER TOKEN; bản launcher Python hiện tại trên đĩa đã bị đảo thứ tự. Tôi đang đào tiếp chuỗi .Launcher.dat → DLL load/inject → Winsock và đối chiếu log runtime để tách nguyên nhân thật khỏi các phỏng đoán cũ.
+
+
+Log client hiện có một dấu mốc rất quan trọng: lần chạy thành công cũ ghi loginID:vipthisaocp và [ACCOUNTID]: vipthisaocp. Điều này khớp chính xác với token số 5 mà tôi vừa lần theo trong mã máy; vì vậy bảng tham số không còn là suy đoán.
+
+
+Identifying critical injection flaws and timing issues
+
+
+Planning 64-bit client patch
+
+
+Tôi vừa xác nhận trực tiếp IL của .Launcher.dat: nó chỉ ghép chuỗi tham số, đặt working directory/env, chạy client rồi sau 3 giây mới inject. Vì client đã khởi động và bắt đầu network trước thời điểm đó, DLL inject không thể là “công tắc bắt buộc” để kích hoạt đăng nhập. Tôi cũng phát hiện bộ inject báo thành công giả vì chỉ kiểm tra tạo được remote thread, không kiểm tra LoadLibraryA trả về module hay 0.
+
+
+Mapping launcher control flow
+
+
+Planning dynamic DLL loading approach
+
+
+Tracing DllMain initialization flow
+
+
+Identifying CRC mismatch as root cause
+
+
+Đã tìm thấy đúng “dấu vân tay” của lỗi 5 giây: font.dll có nhánh kiểm tra CRC; nếu sai, nó tạo luồng báo CRC Error, chờ đúng 0x1388 = 5000 ms, rồi gọi ExitProcess(0). Đây khớp tuyệt đối với “thoát ở giây 5, exit=0” — mạnh hơn hẳn giả thuyết antivirus/imm32.dll. Tôi đang tính CRC thực tế của hai file mà DLL kiểm tra để chốt file nào làm client tự tắt.
+
+
+Analyzing CRC check patching
+
+
+Analyzing missing config file impact
+
+
+Investigating PE import directory discrepancies
+
+
+Analyzing font.dll import patching
+Planning dynamic probe with elevated launch
+
+
+Analyzing font.dll import patching
+Planning dynamic probe with elevated launch
+
+
+Investigating missing s.cfg origin
+
+
+Inspecting import directory RVA and descriptors
+
+
+Tracing DLL load order and initialization
+
+
+Analyzing and planning ygame_launcher.py patch
+
+
+Identifying working directory bug
+Analyzing font injection redundancy and exit cause
+
+
+Identifying working directory bug
+Analyzing font injection redundancy and exit cause
+
+
+Evaluating alternatives for pdb parsing
+
+
+Verifying DLL network inactivity and analyzing font.dll role
+
+
+Planning detailed client network mapping
+
+
+Tôi đã xác định được một nguyên nhân có bằng chứng nhị phân rất mạnh: font.dll tự kiểm tra CRC datas\fx\s.cfg; khi thiếu/sai file, nó chạy đúng nhánh Sleep(5000) → ExitProcess(0). Tôi sẽ tiếp tục bóc phần nhận gói, dựng login packet thật của client, rồi viết bản đồ VA/RVA/RAW + hex + breakpoint và sửa launcher theo đúng hợp đồng tham số—không dừng ở suy đoán.
+
+
+Analyzing TCP receive stream parsing
+
+
+Phần nhận gói đã rõ thêm: client dùng WSAAsyncSelect (message 0x480, mask 0x3F), ioctlsocket(FIONREAD), rồi recv() từng khối 0x2000; dữ liệu đi qua CUT_WSClient và chế độ mã hóa yêu cầu header AA 55. Tôi đang lần tiếp từ callback này đến opcode login thật để tách chính xác protocol của client khỏi protocol mà launcher Python đang tự giả lập.
+
+
+Analyzing startup network sequence
+
+
+Planning byte pattern scanning with Python
+
+
+Analyzing encoded flag setting mechanism
+
+
+Analyzing protocol version mismatch
+
+
+Tracing packet dispatch mechanism
+
+
+Clarifying handshake function behavior
+Mapping detailed packet construction
+
+
+Clarifying handshake function behavior
+Mapping detailed packet construction
+
+
+Parsing client packet structure
+
+
+Parsing client packet structure
+Comparing client and launcher packet differences
+
+
+Parsing client packet structure
+Comparing client and launcher packet differences
+
+
+Đã có đối chiếu quyết định từ capture gốc: packet client thật không giống hoàn toàn packet launcher Python đang dựng. Client gửi 0x8000 với u16(4) + DWORD machine-id + u16(1) + "0" + 12 byte 0; sau phản hồi gốc nó còn gửi 0x8051 (digest 32 byte). LS hiện tại chỉ đọc user/password nên launcher giả lập vẫn “thành công”, nhưng điều đó chưa chứng minh LS trả đúng chuỗi trạng thái mà client thật đòi hỏi. Tôi đang lập bảng hai giao thức này riêng để tránh tiếp tục nhầm lẫn.
+
+
+Tôi đã xác định được hai lớp lỗi độc lập, không còn là phỏng đoán: font.dll tự kết thúc tiến trình sau đúng 5 giây khi thiếu/sai CRC datas\fx\s.cfg; sau khi vượt qua lớp này, client đời mới còn gửi 0x8051, trong khi LoginServer hiện tại không xử lý opcode đó. Tôi tiếp tục hoàn thiện bản đồ offset/hex và sửa launcher theo đúng hợp đồng tham số thật của client.
+
+
+Analyzing login reply parser logic
+
+
+Bản đồ dispatch đã xác nhận thêm một điểm quan trọng: client tự nhận trực tiếp 0x8001, 0x8017 và 0x8064; nó không phụ thuộc launcher để “kích hoạt network”. Launcher gốc chủ yếu chuẩn bị file/câu lệnh rồi chạy client, còn Winsock, đóng gói frame và state machine login đều nằm trong YGOnline.exe.
+Đã đọc kỹ `tools.zip` và đối chiếu trực tiếp với binary trong `Client.zip`. Lần này có mấy điểm **rất quyết định**:
+
+### 1. Bộ tool đang phân tích đúng chính binary bạn gửi
+
+SHA-256 trong `client_static_map.json` khớp 100% với:
+
+* `YGOnline.exe`: `45fccb817281e...`
+* `font.dll`: `1a94bacee0f642...`
+* `ddraw.dll`: `273b34c267e823...`
+
+Nên không có chuyện tool đang reverse nhầm build client.
+
+### 2. Tôi phát hiện đường dẫn `s.cfg` trong script phân tích đang SAI
+
+`fontdll_crc_refs.py` hiện kiểm tra:
+
+```text
+D:\V24 cu\YulgangOnline\Client\datas\fx\s.cfg
+```
+
+Nhưng binary `font.dll` không dựng đường dẫn như vậy.
+
+Tôi trace trực tiếp `font.dll`:
+
+```asm
+GetModuleFileNameA(hModule, ...)
+```
+
+nó lấy đường dẫn của:
+
+```text
+...\YulgangOnline\Client\font.dll
+```
+
+sau đó gọi routine tương đương `find_last_of("\\/")` **hai lần**, tức:
+
+```text
+...\YulgangOnline\Client\font.dll
+             ↓
+			 ...\YulgangOnline\Client
+			              ↓
+						  ...\YulgangOnline
+						  ```
+						  
+						  rồi mới append:
+						  
+						  ```text
+						  \datas\fx\s.cfg
+						  ```
+						  
+						  Do đó file thật được kiểm tra là:
+						  
+						  ```text
+						  D:\V24 cu\YulgangOnline\datas\fx\s.cfg
+						  ```
+						  
+						  **không phải**
+						  
+						  ```text
+						  D:\V24 cu\YulgangOnline\Client\datas\fx\s.cfg
+						  ```
+						  
+						  Đây là phát hiện rất quan trọng. Script của agent có thể đã báo “thiếu `s.cfg`” ở **sai thư mục**.
+						  
+						  CRC check `0x645D8DE0 → Sleep(5000) → ExitProcess(0)` vẫn là thật, nhưng phải kiểm tra file ở **game root `datas\fx\s.cfg`**.
+						  
+						  Tôi không khuyên dùng `patch_fontdll_crc.py`; hướng đúng là đưa đúng file/config về đúng vị trí.
+						  
+						  ---
+						  
+						  ### 3. Tôi đã bóc được `0x8000` startup thật — `ygame_launcher.py` hiện dựng SAI
+						  
+						  Đây mới là lỗi protocol lớn nhất.
+						  
+						  Startup thật gọi:
+						  
+						  ```text
+						  0x9650E1 → 0x00B46810
+						  ```
+						  
+						  Và `0x00B46810` dựng `0x8000`.
+						  
+						  Nó lấy trực tiếp:
+						  
+						  ```text
+						  0x0312CC98 = token #5 = username
+						  0x0312CE08 = token #6 = password/token
+						  0x0312CF08 = token #3 = "0"
+						  ```
+						  
+						  Sau đó serialize theo dạng:
+						  
+						  ```text
+						  u16 opcode = 0x8000
+						  u16 payload_length
+						  
+						  u16 username_length
+						  username
+						  
+						  u16 passwor

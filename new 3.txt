@@ -1,0 +1,20 @@
+Bắt đầu từ **Batch 1: Background + Branding**, nhưng trước khi chạy hàng loạt chúng ta cần khóa style bằng 2–3 master đầu tiên. Nếu style sai mà làm tiếp 100 asset thì phải bỏ cả bộ.
+
+Quy trình từ giờ sẽ là:
+
+1. **Batch 1 – Background & Branding:** tạo `launcher_bg_1920x1080`, background phụ, logo `YulGang`, logo mark/seal. Background tuyệt đối không bake logo/UI.
+2. **Batch 2 – Controls:** master button không chữ, window controls; Python tạo `normal/hover/pressed/disabled`.
+3. **Batch 3 – Icons:** menu, status, social; từng icon master đủ lớn, sau đó Python chuẩn hóa canvas/kích thước.
+4. **Batch 4 – Content:** 4 banner HD, artwork riêng; text thay đổi thường xuyên sẽ để code C#/C++ render.
+5. **Batch 5 – Panels & ornaments:** panel 9-slice, divider, corner, lantern, sword, cloud... Python mirror/cắt 9-slice khi thích hợp.
+6. **Batch 6 – Patch UI:** progress, loading, update/error/success; Python tạo spinner frames và variants. Sau cùng tôi kiểm tra alpha/kích thước/tên file, tạo `assets_manifest.json`, tài liệu integration C#/C++ và đóng thành `YulGang_Launcher_Production_Assets.zip`.
+
+**Style đã khóa:** kiếm hiệp cao cấp, xanh navy/đen + vàng cổ, ánh sáng điện ảnh; chữ/logo chính xác là **YulGang – Hiệp Khách Giang Hồ**; ưu tiên Windows launcher 16:9; PNG RGBA cho UI; không dùng atlas làm source.
+
+Chúng ta **không cần bạn gửi từng mã nữa**. Bạn chỉ cần nói **“Bắt đầu Batch 1”**, tôi sẽ bắt đầu tạo nhóm Background + Branding theo pipeline này.
+// args[0] = IP (default "116.118.44.168" — IP gốc của server của HỌ trước khi đổi sang 42.96.13.210!)
+// args[1] = Port (default "8688")
+// args[2] = Username (default "testgame1")
+// args[3] = Password (default "123456")
+// Build chuỗi args cho YGOnline.exe:
+//   "<IP> <PORT> 0 1000 <USERNAME> <PASSWORD>"

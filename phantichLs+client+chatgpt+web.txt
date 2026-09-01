@@ -1,0 +1,542 @@
+Đúng, với trace mới này thì có thể phân tích **không cần đoán nữa**. Tôi đối chiếu lại `GS.zip`, `YGOnline.exe` và hai lần runtime 11:13 / 12:06. Điểm dừng hiện tại đã thu hẹp rất rõ.
+
+### 1. LS hiện tại coi như đã qua
+
+Run mới chứng minh client thật làm được:
+
+```text
+0x8000 → 0x8001
+0x8051 → 0x8017
+0x800C → 0x8064
+             ↓
+        127.0.0.1:1991
+             ↓
+          connect GS
+```
+
+Đặc biệt, dù LS không trả `0x8052` mà đẩy `0x8017` trực tiếp sau `0x8051`, **client vẫn gửi `0x800C` và kết nối GS**. Vậy với build hiện tại, không nên sửa tiếp LS theo giả thuyết cũ.
+
+### 2. GS nhận command `1` hoàn toàn đúng
+
+Frame:
+
+```text
+AA 55 80 00
+00 00
+00 00
+01 00
+78 00
+30 30 31 31 30 30 ...
+...
+55 AA
+```
+
+GS đọc command tại raw offset `+8`:
+
+```text
+01 00 = command 1
+```
+
+`Players.ManagePacket()`:
+
+```csharp
+case 1:
+    连接登陆(data, length);
+    break;
+```
+
+`连接登陆()` đọc account, gửi xác thực sang account server. Sau khi account server trả thành công, `连接登陆2()` load DB và gọi:
+
+```csharp
+base.Client.Send(array, array.Length);
+```
+
+**sau đó mới** ghi:
+
+```text
+连接登陆成功[300]-[001100]
+```
+
+Vì vậy log hiện tại chứng minh GS đã gọi hàm gửi login ACK, nhưng **chưa chứng minh packet đó thực sự tới client**.
+
+---
+
+## 3. Tôi đã map chính xác login ACK mà GS định gửi
+
+Template trong `连接登陆2()` cuối cùng qua `NetState.Send()` + `SendFullPakct()`.
+
+Với WorldID `300`, phần đầu packet wire phải là:
+
+```text
+AA 55
+34 00             outer length = 52
+
+2C 01 00 00       id = 300
+
+02 00             command = 0x0002
+
+2C 00             inner length = 44
+
+00 00 00 00       res = 0
+
+00 00 00 00
+00 00 00 00
+
+33 00 00 00       value = 51
+
+...
+55 AA
+```
+
+Tổng packet:
+
+```text
+58 bytes
+```
+
+Điều quan trọng là `YGOnline.exe` có handler riêng cho command:
+
+```text
+0x0002
+```
+
+ở khoảng:
+
+```text
+VA 0x00964BE0
+→ 0x00964CE0
+```
+
+Client đọc chính packet này như sau:
+
+```text
+raw + 4   → id
+raw + 8   → command = 2
+raw + 12  → res
+raw + 24  → mode/value
+```
+
+Với packet GS hiện tại:
+
+```text
+id    = 300
+res   = 0
+mode  = 51
+```
+
+---
+
+# 4. Và đây là bằng chứng quyết định
+
+Trong client, sau command `2`:
+
+```text
+res = DWORD(raw + 12)
+```
+
+Nếu:
+
+```text
+res != 0
+```
+
+→ error path.
+
+Nhưng nếu:
+
+```text
+res == 0
+```
+
+thì client đi tiếp.
+
+Nó còn log bằng string thật trong binary:
+
+```text
+[로그인2 res:%d id:%d]
+```
+
+Trong lần client chạy thành công cũ `Client/log2.txt`, tôi đã thấy:
+
+```text
+[로그인2 res:0 id:309]
+interselect create
+...
+Select Interface
+Char_Count = 1, Name = cdvsd, weaponClass = 13
+Start game
+```
+
+Đây là baseline rất giá trị.
+
+Với server hiện tại, nếu packet command `2` tới và được client parse, log tương ứng phải gần như:
+
+```text
+[로그인2 res:0 id:300]
+```
+
+---
+
+# 5. Sau `res=0`, client code bắt buộc phát tiếp packet
+
+Đây là điểm mạnh nhất.
+
+Sau login ACK success, client gọi:
+
+```text
+VA 0x00964EB0
+```
+
+Ở đó binary kiểm field `mode`.
+
+GS hiện gửi:
+
+```text
+mode = 51 = 0x33
+```
+
+Client chỉ bỏ qua `0x1638` nếu mode thuộc:
+
+```text
+1..10
+hoặc
+99
+```
+
+`51` không thuộc nhóm đó.
+
+Nên với `mode=51`, code chạy:
+
+```asm
+mov ..., 0x1638
+call send
+
+...
+
+mov ..., 0x1606
+call send
+```
+
+Tức nếu login ACK được client xử lý thành công:
+
+```text
+GS → C  0x0002 res=0 mode=51
+           ↓
+C → GS  0x1638
+           ↓
+C → GS  0x1606
+```
+
+**đây là control flow bắt buộc trong binary.**
+
+---
+
+# 6. So sánh hai run của chính bạn
+
+### Run 11:13
+
+Sau:
+
+```text
+连接登陆成功[300]-[001100]
+```
+
+GS nhận:
+
+```text
+AA550800000000003816000055AA
+                    ^^^^
+                    0x1638
+
+AA550800000000000616000055AA
+                    ^^^^
+                    0x1606
+```
+
+Hoàn toàn khớp binary.
+
+Tức ở run đó:
+
+```text
+GS login ACK
+    ↓
+client nhận/parse được
+    ↓
+0x1638
+0x1606
+```
+
+### Run 12:06
+
+Bạn hiện có:
+
+```text
+12:06:30 command 1
+
+12:06:30 连接登陆成功[300]-[001100]
+```
+
+rồi **không có gì tiếp**.
+
+Không thấy:
+
+```text
+0x1638
+```
+
+và cũng không thấy:
+
+```text
+0x1606
+```
+
+Vì binary chỉ phát chúng sau khi xử lý login ACK, nên điểm gãy hiện tại nằm ở đây:
+
+```text
+GS gọi Send(login ACK)
+        ↓
+       ???
+        ↓
+client handler command 2
+        ↓
+0x1638 + 0x1606
+```
+
+Không phải character list.
+
+Không phải command 16.
+
+Không phải packet `0x11`.
+
+Chưa tới những bước đó.
+
+---
+
+# 7. Chúng ta đang thiếu đúng một loại log: **GS → Client**
+
+Hiện GS chỉ log RX:
+
+```text
+Client → GS
+```
+
+nhưng chưa log TX thật.
+
+Tin tốt là source có sẵn callback chính xác:
+
+`RxjhServer.Network/Listener.cs`
+
+```csharp
+private HandleResult OnSend(
+    IServer sender,
+    IntPtr connId,
+    byte[] bytes)
+{
+    World.发送速度 += bytes.Length;
+    return HandleResult.Ok;
+}
+```
+
+`bytes` ở đây là **packet thực tế đã đi xuống socket layer**, sau tất cả `NetState.Send()` / `SendFullPakct()`.
+
+Đây là nơi tốt nhất để trace. Không log packet template trước serializer.
+
+Sửa thành kiểu:
+
+```csharp
+private HandleResult OnSend(
+    IServer sender,
+    IntPtr connId,
+    byte[] bytes)
+{
+    World.发送速度 += bytes.Length;
+
+    try
+    {
+        ushort cmd = 0;
+
+        if (bytes != null &&
+            bytes.Length >= 10 &&
+            bytes[0] == 0xAA &&
+            bytes[1] == 0x55)
+        {
+            cmd = BitConverter.ToUInt16(bytes, 8);
+        }
+
+        Form1.WriteLine(
+            7,
+            $"[GS→C RAW] CONN={connId} " +
+            $"CMD=0x{cmd:X4} " +
+            $"LEN={bytes?.Length ?? 0} " +
+            $"HEX={Converter.ToString(bytes)}"
+        );
+    }
+    catch (Exception ex)
+    {
+        Form1.WriteLine(1, "[GS→C TRACE ERROR] " + ex.Message);
+    }
+
+    return HandleResult.Ok;
+}
+```
+
+Sau đó chỉ cần chạy lại.
+
+## Kết quả cần thấy ngay sau command `1`
+
+Tối thiểu:
+
+```text
+[C→GS RAW] CMD=0x0001 ...
+
+连接登陆成功[300]-[001100]
+
+[GS→C RAW] CMD=0x0002 LEN=58
+AA5534002C01000002002C0000000000...
+```
+
+### Nếu **không có** `[GS→C RAW] CMD=0x0002`
+
+thì lỗi nằm trong:
+
+```text
+连接登陆2()
+→ NetState.Send()
+→ HPSocket Send
+```
+
+không cần phân tích client thêm.
+
+### Nếu có `0x0002` đúng 58 byte
+
+thì nhìn client log.
+
+Nếu client log xuất hiện:
+
+```text
+[로그인2 res:0 id:300]
+```
+
+thì client đã parse ACK.
+
+Sau đó về lý thuyết phải có:
+
+```text
+C→GS 0x1638
+C→GS 0x1606
+```
+
+Nếu không xuất hiện thì lúc đó mới trace client outbound socket.
+
+### Nếu GS gửi `0x0002` nhưng client **không có**
+
+```text
+[로그인2 res:0 id:300]
+```
+
+thì ta sẽ so packet `0x0002` byte-for-byte với parser client; lúc đó lỗi nằm chính xác ở receive/framing của ACK.
+
+---
+
+# 8. Sau khi vượt được command `2`, blocker tiếp theo đã biết trước
+
+Đây là bước **sau**, chưa sửa vội.
+
+Client:
+
+```text
+C → GS 0x1638
+```
+
+Binary có handler incoming:
+
+```text
+GS → C 0x1639
+```
+
+Tôi xác nhận trực tiếp ở `0x00964BE0`:
+
+```asm
+command == 0x1639
+```
+
+và handler đó thay đổi state rồi gọi tiếp state transition routine.
+
+Nhưng `GS.zip` hiện tại **không có `case 5688` (`0x1638`)**.
+
+Do đó:
+
+```text
+0x1638 → 0x1639
+```
+
+là incompatibility tiếp theo đã được chứng minh.
+
+Nhưng tôi chưa tự chế packet `0x1639`, vì như bạn yêu cầu, cần map payload thật trước.
+
+Client handler đọc tối thiểu các field tới:
+
+```text
+raw +14
+raw +16
+```
+
+và một trong số chúng làm client chuyển state `7` hoặc `2`.
+
+Chưa đủ dữ liệu để gán giá trị đúng, nên chưa nên viết handler bừa.
+
+---
+
+# 9. `0x1606` cũng cần kiểm riêng
+
+Client gửi:
+
+```text
+0x1606
+```
+
+GS có handler:
+
+```csharp
+case 5638: // 0x1606
+case 8212:
+    版本验证(...)
+```
+
+Nhưng `版本验证()` hiện phát packet mà serializer biến thành:
+
+```text
+GS → C 0x2015
+```
+
+chứ không phải packet nhìn thấy trực tiếp trong template.
+
+Tôi chưa gọi `0x2015` là đúng hay sai cho client này vì **chưa có runtime GS→C trace và chưa hoàn tất mapping receive handler tương ứng**.
+
+Do đó nó nằm sau `0x1638/39` trong danh sách cần xác minh.
+
+---
+
+## Trạng thái chính xác hiện tại
+
+| Bước                                 | Dữ liệu                       |
+| ------------------------------------ | ----------------------------- |
+| Client → LS                          | ✓                             |
+| Login LS                             | ✓                             |
+| Server list                          | ✓                             |
+| Chọn line                            | ✓                             |
+| `0x8064`                             | ✓                             |
+| Client → GS                          | ✓                             |
+| GS nhận command `1`                  | ✓                             |
+| Account server xác nhận              | ✓                             |
+| GS gọi `Send(login ACK)`             | ✓                             |
+| **GS thực sự phát `0x0002` ra wire** | **chưa có log**               |
+| Client parse `0x0002`                | **chưa chứng minh run 12:06** |
+| Client gửi `0x1638`                  | ✗ run 12:06                   |
+| Client gửi `0x1606`                  | ✗ run 12:06                   |
+| Client gửi command `16`              | chưa tới                      |
+| Character list                       | chưa tới                      |
+
+Vì vậy **đừng sửa packet nhân vật lúc này**. Việc đúng nhất bây giờ là thêm `OnSend` raw trace ở GS. Chỉ một lần chạy nữa sẽ xác định ngay nó đang mắc ở **GS TX login ACK**, **client parse login ACK**, hay đã sang `0x1638/0x1606`.
+
+Và từ giờ tôi sẽ giữ nguyên nguyên tắc này: **không có byte/log/source/binary chứng minh thì tôi sẽ ghi “chưa xác định”, không điền bằng suy đoán.**

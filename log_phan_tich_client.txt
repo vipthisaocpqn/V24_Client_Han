@@ -1,0 +1,2186 @@
+ôi tiếp tục từ điểm đã chốt: hoàn thiện bản đồ offset/protocol, sửa launcher theo đúng luồng client gốc 8000 → 8001 → 8051 → 8017 → 800C → 8064, rồi chạy kiểm thử thực tế. Trọng tâm là bằng chứng trong mã máy, không tiếp tục dựa vào giả thuyết imm32.dll.
+
+
+
+
+Đã chạy các lệnhĐã chạy git status --short; rg -n -F "CLIENT_DEEP_MAP" .; rg -n -F "0x8051" ygame_launcher.py auto_e2e.py test_launcher_compat.py build_client_offsets.py; Get-ChildItem -LiteralPath . -File | Select-Object Name,Length,LastWriteTime
+
+
+
+
+Đã chạy $files = @('ygame_launcher.py','auto_e2e.py','test_launcher_compat.py','build_client_offsets.py'); foreach ($f in $files) { "===== $f ====="; Get-Content -LiteralPath $f -TotalCount 240 }; "===== parent docs ====="; Get-ChildItem -LiteralPath .. -File -Filter '*.md' | Select-Object FullName,Length; Get-ChildItem -LiteralPath ../.. -File -Filter '*.md' | Select-Object FullName,Length
+
+
+
+
+Đã chạy rg --files "D:\V24 cu" -g "GM_TOOL_LEDGER.md" -g "CODEBASE_MAP.md" -g "*HANDOFF*.md" -g "*CLIENT*.md"
+
+
+
+
+Đã chạy "===== GM ledger tail ====="; Get-Content -LiteralPath ../GS/GM_TOOL_LEDGER.md -Tail 240; "===== CODEBASE client section ====="; rg -n -C 8 -F "CLIENT MOD" ../GS/CODEBASE_MAP.md; rg -n -C 5 -F "launcher" ../GS/CODEBASE_MAP.md; "===== LS patch area ====="; Get-Content -LiteralPath ../LS/loginServer/Player.cs | Select-Object -Skip 370 -First 90; "===== launcher proxy ====="; Get-Content -LiteralPath ygame_launcher.py | Select-Object -Skip 390 -First 400
+
+
+
+
+Đã chạy rg -n -C 16 "32849|0x8051|新协议|case 32849|case 32844|case 32768" ../LS/loginServer/Player.cs ../LS/loginServer/*.cs ../LS/loginServer/*.config; rg -n -F "新协议" ../LS -g "*.config" -g "*.cs"; rg -n -F "World.新协议" ../LS/loginServer/Player.cs
+
+
+
+
+
+
+
+
+
+Phần quan trọng đã rõ hơn: client không cần 0x800A/0x8016 trong luồng gốc; đó chỉ là nhánh tương thích với LS cũ. Tôi đang tách launcher thành hai chế độ: “native protocol” cho LS đã sửa và “legacy bridge” chỉ để cứu server cũ, tránh làm luồng thử nghiệm lệch khỏi server gốc. Đồng thời tôi bổ sung map cho ddraw.dll, .Launcher.dat, s.cfg và các điểm thoát.
+
+
+
+
+Đã chạy các lệnhĐã chạy $root='D:\V24 cu\YulgangOnline'; Get-ChildItem -LiteralPath $root -Force -File | Select-Object Name,Length,LastWriteTime,FullName; Get-ChildItem -LiteralPath "$root\Client" -Force -File | Where-Object { $_.Name -match '^(ddraw|font|imm32|YGOnline)' } | Select-Object Name,Length,LastWriteTime,FullName; rg -n -F "Launcher.dat" launcher_binary_map.json client_static_map.json; Get-ChildItem -LiteralPath .analysis-deps -Directory | Select-Object Name
+
+
+
+
+Đã chạy $json = Get-Content -LiteralPath launcher_binary_map.json -Raw | ConvertFrom-Json; $json.modules | ForEach-Object { [pscustomobject]@{path=$_.path;sha256=$_.sha256;image_base=$_.image_base;entry_rva=$_.entry_rva;imports=($_.imports.dll | Select-Object -Unique) -join ',';strings=$_.strings.Count} } | Format-List; Get-Command dotnet-ildasm,ilspycmd,ildasm,dotnet -ErrorAction SilentlyContinue | Select-Object Name,Source; rg -n -i -F "YGOnline.exe" "D:\V24 cu\YulgangOnline" -g "*.cs" -g "*.il" -g "*.txt"
+
+
+
+
+Đã chạy Get-Content -LiteralPath launcher_binary_map.json -TotalCount 100; & 'C:\Users\PC\.dotnet\tools\ilspycmd.exe' -il -t YGOnline.Program 'D:\V24 cu\YulgangOnline\.Launcher.dat'
+
+
+
+
+Đã chạy rg -n -F "CreateRemoteThread" "D:\V24 cu" -g "*.txt" -g "*.md" -g "*.cs" -g "*.il"; rg -n -F "EncryptBase62" "D:\V24 cu" -g "*.txt" -g "*.md" -g "*.cs" -g "*.il"; & 'C:\Users\PC\.dotnet\tools\dotnet-ildasm.exe' 'D:\V24 cu\YulgangOnline\.Launcher.dat' --output /dev/null
+
+
+
+
+Đã chạy Get-Content -LiteralPath 'D:\V24 cu\YulgangOnline\Launcher SRC\YulgangAdminLauncher\YulgangAdminLauncher\Form1.cs'; Get-Content -LiteralPath 'D:\V24 cu\YulgangOnline\Launcher SRC\YulgangAdminLauncher\YulgangAdminLauncher\Program.cs'; Get-ChildItem -LiteralPath 'D:\V24 cu\YulgangOnline\Launcher SRC\YulgangAdminLauncher' -Recurse -File | Select-Object FullName,Length
+
+
+
+
+Đã chạy rg -n -F "namespace YGOnline" "D:\V24 cu\YulgangOnline" -g "*.cs" -g "*.txt" -g "*.il"; rg -n -F "SetParent" "D:\V24 cu\YulgangOnline" -g "*.cs" -g "*.txt" -g "*.il"
+
+
+
+
+Đã chạy Get-Item -LiteralPath ../logchat2.txt | Select-Object FullName,Length,LastWriteTime; Get-Content -LiteralPath ../logchat2.txt -TotalCount 260; "===== tail ====="; Get-Content -LiteralPath ../logchat2.txt -Tail 260
+
+
+
+
+Đã chạy rg -n -C 8 -F "得到分区包" ../LS/loginServer/Player.cs; Get-Content -LiteralPath ../LS/loginServer/Player.cs | Select-Object -Skip 545 -First 180; rg -n -F "class NetState" ../LS/loginServer -g "*.cs"; rg -n -F "HandleReceive" ../LS/loginServer -g "*.cs"
+
+
+
+
+Đã chạy Get-Content -LiteralPath ../LS/loginServer/NetState.cs -TotalCount 360
+
+
+
+
+Đã chạy rg -n -C 12 -F "ProcessDataReceived" ../LS/loginServer -g "*.cs"; rg -n -C 12 -F "OnReceive" ../LS/loginServer -g "*.cs"
+
+
+
+
+Đã chạy Get-Content -LiteralPath pe_slice.py -TotalCount 260; python pe_slice.py --help
+
+
+
+
+Đã chạy & 'C:\Users\PC\.dotnet\tools\dotnet-ildasm.exe' --help; & 'C:\Users\PC\.dotnet\tools\dotnet-ildasm.exe' 'D:\V24 cu\YulgangOnline\.Launcher.dat'
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile,hashlib; paths=[r'D:\V24 cu\YulgangOnline\Client\ddraw.dll',r'D:\V24 cu\YulgangOnline\.Launcher.dat',r'D:\V24 cu\YulgangOnline\Launcher.exe'];
+for p in paths:
+ d=open(p,'rb').read(); pe=pefile.PE(data=d); print('\n',p,hashlib.sha256(d).hexdigest(),hex(pe.OPTIONAL_HEADER.ImageBase),hex(pe.OPTIONAL_HEADER.AddressOfEntryPoint),hex(pe.get_offset_from_rva(pe.OPTIONAL_HEADER.AddressOfEntryPoint))); print('sections',[(s.Name.rstrip(b'\\0').decode(errors='replace'),hex(s.VirtualAddress),hex(s.PointerToRawData),hex(s.SizeOfRawData)) for s in pe.sections]); print('exports',[(e.ordinal,e.name.decode(errors='replace') if e.name else None,hex(e.address),hex(pe.OPTIONAL_HEADER.ImageBase+e.address),hex(pe.get_offset_from_rva(e.address))) for e in (pe.DIRECTORY_ENTRY_EXPORT.symbols if hasattr(pe,'DIRECTORY_ENTRY_EXPORT') else [])][:30]); print('imports',[(x.dll.decode(errors='replace'),len(x.imports)) for x in (pe.DIRECTORY_ENTRY_IMPORT if hasattr(pe,'DIRECTORY_ENTRY_IMPORT') else [])])"
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; p=r'D:\V24 cu\YulgangOnline\Client\ddraw.dll'; pe=pefile.PE(p); base=pe.OPTIONAL_HEADER.ImageBase;
+for e in pe.DIRECTORY_ENTRY_EXPORT.symbols:
+ n=(e.name or b'').decode(errors='replace');
+ if 'DirectDraw' in n or n in ('DllMain','CreateFontW','CreateFontIndirectW'): print(e.ordinal,n,hex(base+e.address),hex(e.address),hex(pe.get_offset_from_rva(e.address)))"; rg -n -i "FontMod.yaml|CreateFontW|CreateFontIndirectW|SimSun|Microsoft YaHei" launcher_binary_map.json client_static_map.json
+
+
+
+
+Đã chạy $j=Get-Content -LiteralPath client_static_map.json -Raw | ConvertFrom-Json; $j.files | ForEach-Object { $_.path }; $j.files | Where-Object { $_.path -like '*ddraw.dll' } | Select-Object -ExpandProperty imports | Where-Object { $_.name -match 'Font|DirectDraw' } | Format-Table -AutoSize
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; p=r'D:\V24 cu\YulgangOnline\Client\ddraw.dll'; d=open(p,'rb').read(); pe=pefile.PE(data=d); base=pe.OPTIONAL_HEADER.ImageBase;
+for s in [b'FontMod.yaml','FontInfo.txt','SimSun','Microsoft YaHei','CreateFontIndirectW']:
+ for enc,label in [(s,'ascii'),(s.decode().encode('utf-16le'),'utf16')]:
+  off=d.find(enc)
+  if off>=0:
+   rva=pe.get_rva_from_offset(off); print(label,s.decode(),hex(off),hex(rva),hex(base+rva))"; $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\ddraw.dll' --xref-va 0x1005000C
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; p=r'D:\V24 cu\YulgangOnline\Client\ddraw.dll'; d=open(p,'rb').read(); pe=pefile.PE(data=d); base=pe.OPTIONAL_HEADER.ImageBase; names=['FontMod.yaml','FontInfo.txt','SimSun','Microsoft YaHei','CreateFontIndirectW']; [(print(label,name,hex(off),hex(pe.get_rva_from_offset(off)),hex(base+pe.get_rva_from_offset(off)))) for name in names for label,enc in [('ascii',name.encode()),('utf16',name.encode('utf-16le'))] for off in [d.find(enc)] if off>=0]"; $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\ddraw.dll' --va 0x10006160 --size 0xD0
+
+
+
+
+Đã chạy $j=Get-Content -LiteralPath client_static_map.json -Raw | ConvertFrom-Json; $f=$j.files | Where-Object { $_.path -like '*YGOnline.exe' }; $f.imports | Where-Object { $_.name -in @('ExitProcess','TerminateProcess','CreateProcessA','CreateProcessW','LoadLibraryA','LoadLibraryW','GetCommandLineA','GetCommandLineW') } | Format-Table -AutoSize; $fd=$j.files | Where-Object { $_.path -like '*font.dll' -and $_.path -notlike '*.bak' }; $fd.imports | Where-Object { $_.name -in @('ExitProcess','CreateThread','Sleep','VirtualProtect') } | Format-Table -AutoSize
+
+
+
+
+Đã chạy $j=Get-Content -LiteralPath client_static_map.json -Raw | ConvertFrom-Json; $f=$j.files | Where-Object { $_.path -like '*YGOnline.exe' }; $i=$f.imports | Where-Object { $_.name -eq 'ExitProcess' }; 'IAT=0x{0:X8} RVA=0x{1:X8}' -f [int64]$i.iat_va,[int64]$i.iat_rva; $i.references | Format-List *; $i2=$f.imports | Where-Object { $_.name -eq 'TerminateProcess' }; 'Terminate IAT=0x{0:X8}' -f [int64]$i2.iat_va; $i2.references | Format-List *
+
+
+
+
+Đã chạy Get-Content -LiteralPath ygame_launcher.py | Select-Object -Skip 215 -First 210
+
+
+
+
+
+
+
+
+
+Tôi đã kiểm chứng thêm bằng IL thật của .Launcher.dat: Main ở RVA 0x2050, InjectDll ở RVA 0x2300; injector chạy sau Sleep(3000), không kiểm kết quả LoadLibrary, và còn thiếu byte NUL cho đường dẫn DLL. Đây là lỗi của injector nhưng không phải điều kiện kích hoạt network—client đã tự nối LS trước thời điểm đó. Bây giờ tôi sửa launcher để mặc định chuyển tiếp nguyên byte, không dựng 0x8052 giả.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnh
+
+
+Tôi đã theo tiếp 0x8064: handler không chỉ đọc IP/port. Nó lưu IP vào CUT_WSClient+0x450, port vào +0x4A0, rồi đưa event 0x439 vào hàng đợi UI. Vì vậy phần nối GameServer xảy ra ở consumer của event này, không nằm ngay trong parser 0x8064; tôi đang lần theo event để map đúng điểm chuyển LS → GS.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; from capstone import *; from capstone.x86_const import X86_OP_IMM; p=r'D:\V24 cu\YulgangOnline\Client\YGOnline.exe'; d=open(p,'rb').read(); pe=pefile.PE(data=d); base=pe.OPTIONAL_HEADER.ImageBase; cs=Cs(CS_ARCH_X86,CS_MODE_32); cs.detail=True;
+for s in pe.sections:
+ if not s.Characteristics & 0x20000000: continue
+ code=d[s.PointerToRawData:s.PointerToRawData+s.SizeOfRawData]; va=base+s.VirtualAddress
+ for i in cs.disasm(code,va):
+  if any(o.type==X86_OP_IMM and (o.imm & 0xffffffff)==0x439 for o in i.operands): print(hex(i.address),i.bytes.hex(' '),i.mnemonic,i.op_str)"
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; p=r'D:\V24 cu\YulgangOnline\Client\YGOnline.exe'; d=open(p,'rb').read(); pe=pefile.PE(data=d); base=pe.OPTIONAL_HEADER.ImageBase; pat=bytes.fromhex('39 04 00 00'); pos=0; hits=[]
+while 1:
+ o=d.find(pat,pos)
+ if o<0:break
+ try:
+  r=pe.get_rva_from_offset(o); s=pe.get_section_by_rva(r)
+  if s and s.Characteristics & 0x20000000:hits.append((o,base+r))
+ except:pass
+ pos=o+1
+print('hits',len(hits)); print('\n'.join(hex(o)+' '+hex(v) for o,v in hits[:200]))"
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\YGOnline.exe' --xref-va 0x03893964; $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\YGOnline.exe' --xref-va 0x0315B7C0; $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\YGOnline.exe' --xref-va 0x0315B7C4
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\YGOnline.exe' --va 0x0079FE30 --size 0x100; $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python pe_slice.py 'D:\V24 cu\YulgangOnline\Client\YGOnline.exe' --va 0x00B8A480 --size 0xE0
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; paths=[r'D:\V24 cu\YulgangOnline\Client\YGOnline.exe',r'D:\V24 cu\YulgangOnline\Client\font.dll',r'D:\V24 cu\YulgangOnline\Client\ddraw.dll'];
+for p in paths:
+ pe=pefile.PE(p); print(p,hex(pe.OPTIONAL_HEADER.DllCharacteristics),hex(pe.FILE_HEADER.Characteristics),hex(pe.OPTIONAL_HEADER.SizeOfImage),hex(pe.OPTIONAL_HEADER.AddressOfEntryPoint))"
+
+
+
+
+Đã chỉnh sửa build_client_offsets.py+6-0
+
+
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python build_client_offsets.py; $want=@('PE entry point','WinMain','sscanf command line','required argument gate','CUT_WSClient constructor','base socket connect','call connect','LS frame sender','CUT_WSClient receive callback','LS opcode dispatcher','handle login reply 0x8001','read login mode','build login request 0x8000','send 0x8000','build 0x8051','send 0x8051','handle 0x8017','handle 0x8064','store GS port','enqueue endpoint-ready event','main event queue consumer','dispatch queued client event','CRC32 routine','active second CRC branch','CRC failure path','CRC failure Sleep','CRC failure ExitProcess','inline detour installer 1','comma formatter','managed Main method','post-launch delay','managed InjectDll method','DirectDrawCreateEx export','CreateFontIndirectW call A','resource extraction function','RT_RCDATA 500 payload','application body','call MessageBoxW'); Import-Csv -LiteralPath CLIENT_OFFSETS.csv | Where-Object {$_.symbol -in $want} | Select-Object module,symbol,va,rva,raw,hex | ConvertTo-Csv -NoTypeInformation
+
+
+
+
+Đã tạo CLIENT_DEEP_MAP.md+510-0
+
+
+
+
+
+
+Đã chạy Get-Item -LiteralPath CLIENT_DEEP_MAP.md | Select-Object FullName,Length,LastWriteTime; (Get-Content -LiteralPath CLIENT_DEEP_MAP.md).Count; rg -n "CHƯA XÁC NHẬN|0x8052|mode=10|0x439|imm32" CLIENT_DEEP_MAP.md | Select-Object -First 80
+
+
+
+
+Đã chạy $p='../GS/CODEBASE_MAP.md'; $lines=Get-Content -LiteralPath $p; for($i=125;$i -lt [Math]::Min(215,$lines.Count);$i++){ '{0,4}: {1}' -f ($i+1),$lines[$i] }; "===== ledger target end before lessons ====="; rg -n -F "VIỆC CÒN LẠI của LS" ../GS/GM_TOOL_LEDGER.md; rg -n -F "ARCHITECTURE CHỐT" ../GS/GM_TOOL_LEDGER.md; rg -n -F "Tool khởi động server" ../GS/GM_TOOL_LEDGER.md
+
+
+
+
+Đã chỉnh sửa CODEBASE_MAP.md+37-32
+
+
+
+
+
+
+Đã chỉnh sửa GM_TOOL_LEDGER.md+30-6
+
+
+
+
+
+
+
+
+
+
+
+Bản đồ chuyên sâu và tài liệu bàn giao đã được tạo; phần tài liệu cũ cũng đã sửa để không còn dẫn người sau về imm32.dll/0x8052. Tiếp theo tôi dùng kỹ năng điều khiển Windows vì kiểm thử cuối cần tự khởi động LS/GS, mở client và bấm chọn server/kênh; bạn chỉ cần bấm UAC nếu Windows hiện hộp xác nhận.
+
+
+
+
+Đã tải các công cụ, đã chạy các lệnhĐã đọc kỹ năng Computer Use
+
+
+
+Đã chạy $base='C:\Users\PC\.codex\plugins\cache\openai-bundled\computer-use\26.825.51511\docs'; '===== guidance ====='; Get-Content -LiteralPath "$base\guidance.md"; '===== confirmations ====='; Get-Content -LiteralPath "$base\confirmations.md"; '===== api ====='; Get-Content -LiteralPath "$base\api.md"
+
+
+
+
+Đã chạy $ports=1303,1445,1991,38864,38865; Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object {$_.LocalPort -in $ports} | Select-Object LocalAddress,LocalPort,OwningProcess; Get-Process -Name loginServer,GameServer,YGOnline,ServerLauncher -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path,MainWindowTitle; Get-Service -Name 'MSSQL*','SQLBrowser' -ErrorAction SilentlyContinue | Select-Object Name,Status,StartType; Get-Item -LiteralPath '../LS/loginServer/bin/Debug/loginServer.exe','../GS/bin/Debug/RxjhServer.exe' -ErrorAction SilentlyContinue | Select-Object FullName,Length,LastWriteTime
+
+
+
+
+Đã chạy rg --files ../LS ../GS -g "loginServer.exe" -g "RxjhServer.exe" -g "*.exe.config" | Sort-Object; Get-ChildItem -LiteralPath ../LS/loginServer/bin -Recurse -File -Filter '*.exe' -ErrorAction SilentlyContinue | Select-Object FullName,Length,LastWriteTime; Get-ChildItem -LiteralPath ../GS/bin -Recurse -File -Filter '*.exe' -ErrorAction SilentlyContinue | Select-Object FullName,Length,LastWriteTime
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath ../LS/loginServer/bin -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName,Length,LastWriteTime | Select-Object -First 200; Get-Content -LiteralPath ../LS/loginServer/loginServer.csproj -TotalCount 160; Get-Content -LiteralPath ../GS/RxjhServer.csproj -TotalCount 120
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath ../LS -Force | Select-Object Name,Mode,Length; Get-ChildItem -LiteralPath ../LS/loginServer -Force | Select-Object Name,Mode,Length; rg --files ../LS -g "*.csproj" -g "*.sln" -g "*.config" | Sort-Object
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath ../LS/bin -Recurse -File -Filter '*.exe' | Select-Object FullName,Length,LastWriteTime; Get-Content -LiteralPath ../LS/loginServer.csproj; rg --files ../LS ../GS -g "*.exe.config" | Sort-Object
+
+
+
+
+Đã chạy rg -n "LS_EXE|GS_EXE|LS_DIR|GS_DIR|config|Config" server_launcher.py | Select-Object -First 160; Get-ChildItem -LiteralPath ../LS -File | Select-Object Name,Length,LastWriteTime; Get-ChildItem -LiteralPath ../GS -File | Where-Object {$_.Name -match 'config|ini|exe|dll'} | Select-Object Name,Length,LastWriteTime
+
+
+
+
+Đã chạy Get-Content -LiteralPath server_launcher.py | Select-Object -First 95; Get-ChildItem -LiteralPath ../LS/bin/Debug/net461 -Force | Select-Object Name,Mode,Length,LastWriteTime; Get-ChildItem -LiteralPath ../GS/bin/Debug/net461 -Force | Select-Object Name,Mode,Length,LastWriteTime | Select-Object -First 120
+
+
+
+
+
+
+
+
+
+Ngữ cảnh được tự động thu gọn
+
+
+
+Tôi tiếp tục từ điểm đã chốt: kiểm tra cấu hình LS/GS, build lại đúng bản vừa sửa, rồi chạy thử toàn bộ luồng native. Nếu Windows hiện UAC, anh chỉ cần bấm Yes; các thao tác còn lại tôi sẽ tự xử lý.
+
+
+
+
+Đã chạy các lệnhĐã chạy $cfg='..\LS\bin\Debug\net461\config.ini'; if (!(Test-Path -LiteralPath $cfg)) { throw "Missing $cfg" }; Get-Content -LiteralPath $cfg | Where-Object { $_ -match '^(服务器端口|端口|新协议|ServerPort|Port|IP|服务器IP|游戏服务器端口|游戏服务器IP|帐号服务器端口)' -and $_ -notmatch '(密码|Password|Pwd)' }
+
+
+
+
+Đã chạy $cfg='..\GS\bin\Debug\net461\config\config.ini'; if (!(Test-Path -LiteralPath $cfg)) { Get-ChildItem -LiteralPath '..\GS\bin\Debug\net461' -Recurse -Filter '*.ini' | Select-Object -ExpandProperty FullName; exit 0 }; Get-Content -LiteralPath $cfg | Where-Object { $_ -match '(端口|Port|IP|新协议)' -and $_ -notmatch '(密码|Password|Pwd)' }
+
+
+
+
+Đã chạy rg -n -F "Form1_Load" ..\LS ..\GS; rg -n "StartServer|启动|开始监听|Listen\(|Socket\.Bind|Application\.Run" ..\LS\loginServer ..\GS -g "*.cs"
+
+
+
+
+Đã chạy git status --short; git diff --check
+
+
+
+
+
+
+
+
+
+Đã xác nhận một điểm quan trọng trước khi chạy: GS trỏ về LS ở 127.0.0.1:1445; còn cổng client đăng nhập sẽ lấy trực tiếp từ cấu hình LS. Tôi đang đối chiếu chính xác sự kiện tự khởi động của hai server và dọn lỗi định dạng trong bản đồ máy trước khi build, để log chạy thử không bị nhiễu.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnh
+
+
+Hai server đều tự mở listener ngay khi cửa sổ nạp xong, nên không cần bấm nút “Start”. LS được xác nhận ở 1303, GS ở 1991, giao thức mới mặc định 1. Tôi vừa cố định đầu ra bản đồ về LF để bản map có thể kiểm tra sạch bằng Git, rồi chạy lại toàn bộ bộ sinh offset và test launcher.
+
+
+
+
+Đã chạy các lệnhĐã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python .\client_static_map.py 'D:\V24 cu\YulgangOnline\.Launcher.dat' 'D:\V24 cu\YulgangOnline\Launcher.exe' 'D:\V24 cu\YulgangOnline\YGLauncher.dll' 'D:\V24 cu\YulgangOnline\YulgangLogin.exe' --output .\launcher_binary_map.json
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python .\build_client_offsets.py
+
+
+
+
+Đã chạy python -m py_compile .\ygame_launcher.py .\auto_e2e.py .\test_launcher_compat.py; python -m unittest -v .\test_launcher_compat.py
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Release /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\GS\RxjhServer.csproj' /t:Build /p:Configuration=Debug /m /nologo
+exit $LASTEXITCODE
+
+
+
+
+
+
+
+
+
+LS Debug và Release đã build thành công, 0 error. GS không lỗi mã nguồn; lần build đầu dùng RID mặc định win7-x86 nhưng cache restore hiện chỉ có win-x86, nên MSBuild dừng ở NETSDK1047. Tôi đang chạy lại GS với đúng RID đã dùng cho bộ dự án này, không thay đổi source.
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\GS\RxjhServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo
+Shell
+$& 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\GS\RxjhServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo
+
+
+Build started 1/9/2026 7:43:16 AM.
+
+     1>Project "D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj" on node 1 (Build target(s)).
+     1>C:\Users\PC\.nuget\packages\system.resources.extensions\8.0.0\buildTransitive\net461\System.Resources.Extensions.targets(4,5): warning : System.Resources.Extensions 8.0.0 doesn't support net461 and has not been tested with it. Consider upgrading your TargetFramework to net462 or later. You may also set <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings> in the project file to ignore this warning and attempt to run in this unsupported configuration at your own risk. [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>_WriteAppConfigWithSupportedRuntime:
+       Skipping target "_WriteAppConfigWithSupportedRuntime" because all output files are up-to-date with respect to the input files.
+       CoreResGen:
+         No resources are out of date with respect to their source files. Skipping resource generation.
+       GenerateTargetFrameworkMonikerAttribute:
+       Skipping target "GenerateTargetFrameworkMonikerAttribute" because all output files are up-to-date with respect to the input files.
+       _GenerateSourceLinkFile:
+         Source Link is empty, file 'obj\Debug\net461\RxjhServer.sourcelink.json' does not exist.
+       CoreCompile:
+         C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\Roslyn\csc.exe /noconfig /unsafe+ /checked- /nowarn:1701,1702,1701,1702 /fullpaths /nostdlib+ /platform:x86 /errorreport:prompt /warn:4 /define:TRACE;DEBUG;NETFRAMEWORK;NET461;NET30_OR_GREATER;NET35_OR_GREATER;NET40_OR_GREATER;NET45_OR_GREATER;NET451_OR_GREATER;NET452_OR_GREATER;NET46_OR_GREATER;NET461_OR_GREATER /highentropyva+ /reference:"D:\V24 cu\Truyen_ky\V24_China\GS\HPSocket.Net.dll" /reference:C:\Users\PC\.nuget\packages\keralua\1.4.6\lib\net46\KeraLua.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\Microsoft.Win32.Primitives.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\mscorlib.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\netfx.force.conflicts.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\netstandard.dll" /reference:"D:\V24 cu\Truyen_ky\V24_China\GS\Newtonsoft.Json.dll" /reference:"D:\V24 cu\Truyen_ky\V24_China\GS\NLua.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.AppContext.dll" /reference:C:\Users\PC\.nuget\packages\system.buffers\4.5.1\ref\net45\System.Buffers.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.Concurrent.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.NonGeneric.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.Specialized.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.EventBasedAsync.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.Primitives.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.TypeConverter.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Console.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Core.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Data.Common.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Data.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Contracts.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Debug.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.FileVersionInfo.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Process.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.StackTrace.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.TextWriterTraceListener.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Tools.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.TraceSource.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Tracing.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Drawing.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Drawing.Primitives.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Dynamic.Runtime.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Globalization.Calendars.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Globalization.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Globalization.Extensions.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.Compression.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.IO.Compression.FileSystem.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.Compression.ZipFile.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.DriveInfo.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.Primitives.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.Watcher.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.IsolatedStorage.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.MemoryMappedFiles.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.Pipes.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.UnmanagedMemoryStream.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.Expressions.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.Parallel.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.Queryable.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Management.dll /reference:C:\Users\PC\.nuget\packages\system.memory\4.5.5\lib\net461\System.Memory.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Http.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.NameResolution.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.NetworkInformation.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Ping.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Primitives.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Requests.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Security.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Sockets.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.WebHeaderCollection.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.WebSockets.Client.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.WebSockets.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Numerics.dll /reference:C:\Users\PC\.nuget\packages\system.numerics.vectors\4.5.0\ref\net46\System.Numerics.Vectors.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ObjectModel.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Reflection.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Reflection.Extensions.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Reflection.Primitives.dll" /reference:C:\Users\PC\.nuget\packages\system.resources.extensions\8.0.0\lib\netstandard2.0\System.Resources.Extensions.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Resources.Reader.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Resources.ResourceManager.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Resources.Writer.dll" /reference:C:\Users\PC\.nuget\packages\system.runtime.compilerservices.unsafe\4.5.3\ref\net461\System.Runtime.CompilerServices.Unsafe.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.CompilerServices.VisualC.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Extensions.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Handles.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.InteropServices.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.InteropServices.RuntimeInformation.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Numerics.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Runtime.Serialization.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Formatters.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Json.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Primitives.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Xml.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Claims.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Algorithms.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Csp.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Encoding.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Primitives.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.X509Certificates.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Principal.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.SecureString.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Text.Encoding.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Text.Encoding.Extensions.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Text.RegularExpressions.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Overlapped.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Tasks.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Tasks.Parallel.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Thread.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.ThreadPool.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Timer.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ValueTuple.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Windows.Forms.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Xml.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\System.Xml.Linq.dll /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.ReaderWriter.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XDocument.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XmlDocument.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XmlSerializer.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XPath.dll" /reference:"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XPath.XDocument.dll" /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.ComponentModel.Annotations.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.Reflection.Emit.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.Reflection.Emit.ILGeneration.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.Reflection.Emit.Lightweight.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.Runtime.InteropServices.WindowsRuntime.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.ServiceModel.Duplex.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.ServiceModel.Http.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.ServiceModel.NetTcp.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.ServiceModel.Primitives.dll /reference:C:\Users\PC\.nuget\packages\microsoft.netframework.referenceassemblies.net461\1.0.3\build\.NETFramework\v4.6.1\Facades\System.ServiceModel.Security.dll /debug+ /debug:portable /filealign:512 /optimize- /out:obj\Debug\net461\RxjhServer.exe /subsystemversion:6.00 /resource:obj\Debug\net461\Properties.Resources.resources /resource:obj\Debug\net461\RxjhServer.BBGEdit.resources /resource:obj\Debug\net461\RxjhServer.BinIP.resources /resource:obj\Debug\net461\RxjhServer.Form1.resources /resource:obj\Debug\net461\RxjhServer.Form2.resources /resource:obj\Debug\net461\RxjhServer.Form3.resources /resource:obj\Debug\net461\RxjhServer.Form4.resources /resource:obj\Debug\net461\RxjhServer.Form5.resources /resource:obj\Debug\net461\RxjhServer.FormCdkeyShow.resources /resource:obj\Debug\net461\RxjhServer.FormCreateCdk.resources /resource:"obj\Debug\net461\RxjhServer.FormUser组队.resources" /resource:obj\Debug\net461\RxjhServer.frmRobot.resources /resource:obj\Debug\net461\RxjhServer.GMGJ.resources /resource:obj\Debug\net461\RxjhServer.ItemEdit.resources /resource:obj\Debug\net461\RxjhServer.ItemInfo.resources /resource:obj\Debug\net461\RxjhServer.ItemSel.resources /resource:obj\Debug\net461\RxjhServer.Move.resources /resource:obj\Debug\net461\RxjhServer.NetSet.resources /resource:obj\Debug\net461\RxjhServer.NPCADD.resources /resource:obj\Debug\net461\RxjhServer.NpcList.resources /resource:obj\Debug\net461\RxjhServer.OpenEdit.resources /resource:obj\Debug\net461\RxjhServer.RegisterForm.resources /resource:obj\Debug\net461\RxjhServer.RWSXB.resources /resource:obj\Debug\net461\RxjhServer.SELL.resources /resource:obj\Debug\net461\RxjhServer.SendItem.resources /resource:obj\Debug\net461\RxjhServer.SkillContrl.resources /resource:obj\Debug\net461\RxjhServer.TMTool.HPHCreateItem.resources /resource:obj\Debug\net461\RxjhServer.TMTool.HPHShowKC.resources /resource:obj\Debug\net461\RxjhServer.UserIdList.resources /resource:obj\Debug\net461\RxjhServer.UserList.resources /resource:"obj\Debug\net461\RxjhServer.全体跨线.resources" /resource:"obj\Debug\net461\RxjhServer.全服叠加数.resources" /resource:"obj\Debug\net461\RxjhServer.强化参数调整.resources" /resource:"obj\Debug\net461\RxjhServer.游戏公告.resources" /resource:"obj\Debug\net461\RxjhServer.石头属性调整.resources" /resource:"obj\Debug\net461\RxjhServer.等级封印.resources" /resource:"obj\Debug\net461\RxjhServer.职业参数调整.resources" /target:winexe /warnaserror- /utf8output /win32icon:app.ico /deterministic+ /langversion:Preview /embed:"obj\Debug\net461\.NETFramework,Version=v4.6.1.AssemblyAttributes.cs" /analyzerconfig:obj\Debug\net461\RxjhServer.GeneratedMSBuildEditorConfig.editorconfig ClassLibrary\Connsend.cs ItemDef.cs "IThreadSafeDictionary`2.cs" Properties\AssemblyInfo.cs Properties\Resources.Designer.cs Properties\Settings.Designer.cs ReadLock.cs Resources.Designer.cs RxjhServer.bbg\AuthServer.cs RxjhServer.bbg\ClientConnection.cs RxjhServer.bbg\SockClienT.cs RxjhServer.DbClss\Config.cs RxjhServer.DbClss\DBA.cs RxjhServer.DbClss\DbClass.cs RxjhServer.DbClss\DbPoolClass.cs RxjhServer.DbClss\IPScaner.cs RxjhServer.DbClss\ItmesIDClass.cs RxjhServer.DbClss\RxjhClass.cs RxjhServer.DbClss\SqlDBA.cs "RxjhServer.DbClss\假人出售物品.cs" RxjhServer.HelperTools\Converter.cs RxjhServer.Network\AppState.cs RxjhServer.Network\ByteQueue.cs RxjhServer.Network\ClientInfo.cs RxjhServer.Network\ConnInfo.cs RxjhServer.Network\Listener.cs RxjhServer.Network\NetState.cs RxjhServer.Network\PacketEncrypt.cs RxjhServer.Network\PacketReader.cs "RxjhServer.Network\发包类.cs" RxjhServer.Properties\Resources.cs RxjhServer.Properties\Settings.cs RxjhServer\Aes.cs RxjhServer\AlchemyItemRecipe.cs RxjhServer\AlchemyRequiredItem.cs RxjhServer\ArenaPointRewardTier.cs RxjhServer\BaseLock.cs RxjhServer\BattleRoyaleRewardTier.cs RxjhServer\BBGEdit.cs RxjhServer\BigInteger.cs RxjhServer\BinIP.cs RxjhServer\BossClass.cs "RxjhServer\boss攻城.cs" RxjhServer\BotLevelRewardTier.cs RxjhServer\Buffer.cs RxjhServer\ChouJiangClass.cs RxjhServer\ConfigClass.cs RxjhServer\Connect.cs RxjhServer\CraftingItemRecipe.cs RxjhServer\CraftingRequiredItem.cs RxjhServer\CRC32.cs RxjhServer\CreateIdService.cs RxjhServer\CumulativeRechargeRewardTier.cs RxjhServer\DropClass.cs RxjhServer\EquipmentAttributeRerollRule.cs RxjhServer\EventClass.cs RxjhServer\EventTopClass.cs RxjhServer\EvePVPClass.cs RxjhServer\FirstDropRewardRecord.cs RxjhServer\FlickerFreePanel.cs RxjhServer\Form1.cs RxjhServer\Form2.cs RxjhServer\Form3.cs RxjhServer\Form4.cs RxjhServer\Form5.cs RxjhServer\FormCdkeyShow.cs RxjhServer\FormCreateCdk.cs "RxjhServer\FormUser组队.cs" RxjhServer\frmRobot.cs RxjhServer\GMGJ.cs RxjhServer\HcItimesClass.cs RxjhServer\HeroClassWeaponRule.cs RxjhServer\Ini.cs RxjhServer\ItemCombinationRule.cs RxjhServer\ItemEdit.cs RxjhServer\ItemInfo.cs RxjhServer\ItemInfo.Designer.cs RxjhServer\ItemSel.cs RxjhServer\ItemSellClass.cs RxjhServer\Itimesx.cs RxjhServer\ItmeClass.cs RxjhServer\KillClass.cs RxjhServer\LevelRewardTier.cs RxjhServer\ListViewColumnSorter.cs RxjhServer\ListViewHelper.cs RxjhServer\LoaiGiaoDich.cs RxjhServer\LoaiKhiCong.cs RxjhServer\LoaiKhiCongPhanChe.cs RxjhServer\LoaiNangCapKhiCongThangThien.cs RxjhServer\LoaiSuPhu.cs RxjhServer\LoaiTanCong.cs RxjhServer\LoaiThuCaNhan.cs RxjhServer\LoaiThuocCongCong.cs RxjhServer\LoaiThuocDanhHieu.cs RxjhServer\LoaiThuocTheoThoiGian.cs RxjhServer\LoaiTrangThaiBatThuong.cs RxjhServer\LoaiTrangThaiBatThuongCuaThanNu.cs RxjhServer\LoaiTrangThaiThem.cs RxjhServer\LoaiTrangThaiThemMoi.cs RxjhServer\LoaiVatPham.cs RxjhServer\LoaiVatPhamNhiemVu.cs RxjhServer\LoaiVatPhamTrenMatDat.cs RxjhServer\LoaiVoCong.cs RxjhServer\LoaiXacNhanTanCong.cs RxjhServer\Lock.cs RxjhServer\Locks.cs RxjhServer\logo.cs RxjhServer\MapClass.cs RxjhServer\Messagee.cs RxjhServer\MessageeDelegatee.cs RxjhServer\MessageeDelegaterE.cs "RxjhServer\Messagee多包.cs" RxjhServer\MissionClass.cs RxjhServer\MonSterClss.cs RxjhServer\Move.cs RxjhServer\MoveClass.cs RxjhServer\NetSet.cs RxjhServer\NetStateGuangbo.cs RxjhServer\NPCADD.cs RxjhServer\NpcClass.cs RxjhServer\NpcList.cs RxjhServer\OpenClass.cs RxjhServer\OpenEdit.cs RxjhServer\Players.cs RxjhServer\PlayersBes.cs RxjhServer\PlayGjClass.cs RxjhServer\Pointx.cs "RxjhServer\PVP类.cs" RxjhServer\QuestDefinition.cs RxjhServer\QuestRequiredItem.cs RxjhServer\QuestRewardItem.cs RxjhServer\QuestStage.cs RxjhServer\ReadOnlyLock.cs RxjhServer\RegisterForm.cs RxjhServer\RemoveClientDelegateE.cs RxjhServer\Reverser.cs RxjhServer\ReverserInfo.cs RxjhServer\RNG.cs RxjhServer\RWSXB.cs RxjhServer\ScriptClass.cs RxjhServer\SELL.cs RxjhServer\SendItem.cs RxjhServer\ServerList.cs RxjhServer\ShopClass.cs RxjhServer\SkillContrl.cs RxjhServer\StageRequiredItem.cs RxjhServer\StageRewardItem.cs "RxjhServer\ThreadSafeDictionary`2.cs" RxjhServer\ThreadWithState.cs RxjhServer\Timer.cs RxjhServer\TimerCallback.cs RxjhServer\TimerPriority.cs RxjhServer\TimerProfile.cs RxjhServer\TimerStateCallback.cs RxjhServer\TMTool\DAO\BoiCanhDAO.cs RxjhServer\TMTool\HPHCreateItem.cs RxjhServer\TMTool\HPHCreateItem.Designer.cs RxjhServer\TMTool\HPHShowKC.cs RxjhServer\TMTool\HPHShowKC.Designer.cs RxjhServer\TMTool\ItemOp.cs RxjhServer\TMTool\Model\QiGongModel.cs RxjhServer\TMTool\Model\RxjhBBG\DbConnBBG.cs RxjhServer\TMTool\Model\RxjhBBG\ITEMSELL.cs RxjhServer\TMTool\Model\RxjhBBG\ITEMSELL_ALphatest.cs RxjhServer\TMTool\Model\RxjhBBG\QUAYSO.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_BoiCanh.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_EventGift.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_EvGiftDetail.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_EvGiftPoint.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_EvLogPoint.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_EvRankPoint.cs RxjhServer\TMTool\Model\RxjhBBG\YZ_EvUserPoint.cs RxjhServer\TxtClass.cs RxjhServer\UserIdList.cs RxjhServer\UserList.cs RxjhServer\UserNameGene.cs RxjhServer\Wedding.cs RxjhServer\World.cs RxjhServer\WriteLock.cs RxjhServer\X_Thuoc_Tinh.cs "RxjhServer\世界BOSS.cs" "RxjhServer\个人商店物品类.cs" "RxjhServer\个人商店类.cs" "RxjhServer\云挂机系统.cs" "RxjhServer\交易物品类.cs" "RxjhServer\人物模板类.cs" "RxjhServer\仙魔大战Class.cs" "RxjhServer\仙魔大战top.cs" "RxjhServer\任务数据.cs" "RxjhServer\伏魔洞副本.cs" "RxjhServer\伏魔洞怪物.cs" "RxjhServer\兑换码Class.cs" "RxjhServer\全体跨线.cs" "RxjhServer\全服叠加数.cs" "RxjhServer\全服经验.cs" "RxjhServer\公告类.cs" "RxjhServer\冰宫内城副本.cs" "RxjhServer\冰宫内城怪物.cs" "RxjhServer\冲关地图类.cs" "RxjhServer\势力战场次.cs" "RxjhServer\势力战系统.cs" "RxjhServer\势力排名.cs" "RxjhServer\包类型限制.cs" "RxjhServer\升天气功总类.cs" "RxjhServer\双倍扣武勋.cs" "RxjhServer\反制气功总类.cs" "RxjhServer\发红包.cs" "RxjhServer\坐标Class.cs" "RxjhServer\坐标类.cs" "RxjhServer\大乱斗TopClass.cs" "RxjhServer\大乱斗系统.cs" "RxjhServer\天魔神宫.cs" "RxjhServer\安全区Class.cs" "RxjhServer\寄存物品类.cs" "RxjhServer\属性.cs" "RxjhServer\帮战Class.cs" "RxjhServer\帮派战_血战.cs" "RxjhServer\帮派战_门战.cs" "RxjhServer\幸运玩家.cs" "RxjhServer\异口同声.cs" "RxjhServer\强化参数调整.cs" "RxjhServer\攻城怪物.cs" "RxjhServer\检查物品类.cs" "RxjhServer\武勋加成类.cs" "RxjhServer\武林排名.cs" "RxjhServer\武林血战.cs" "RxjhServer\比武泡点TopClass.cs" "RxjhServer\比武泡点系统.cs" "RxjhServer\气功加成属性.cs" "RxjhServer\气功属性.cs" "RxjhServer\江湖小助手系统.cs" "RxjhServer\活动副本怪物.cs" "RxjhServer\游戏公告.cs" "RxjhServer\灵兽类.cs" "RxjhServer\热血石加成.cs" "RxjhServer\物品兑换类.cs" "RxjhServer\物品回收类.cs" "RxjhServer\狮子吼Class.cs" "RxjhServer\猜拳系统.cs" "RxjhServer\百宝阁类.cs" "RxjhServer\石头属性调整.cs" "RxjhServer\石头属性调整类.cs" "RxjhServer\神器兑换类.cs" "RxjhServer\离线打架系统.cs" "RxjhServer\离线挂机系统.cs" "RxjhServer\离线队员.cs" "RxjhServer\等级封印.cs" "RxjhServer\累充系统.cs" "RxjhServer\红包雨系统.cs" "RxjhServer\组队Class.cs" "RxjhServer\群攻击类.cs" "RxjhServer\职业参数调整.cs" "RxjhServer\职业系数类.cs" "RxjhServer\荣誉Class.cs" "RxjhServer\装备检测类.cs" "RxjhServer\讨伐战系统.cs" "RxjhServer\讨伐战队伍类.cs" "RxjhServer\讨伐排名.cs" "RxjhServer\野外BOSS.cs" "RxjhServer\门战数据.cs" "RxjhServer\门派成员.cs" "RxjhServer\门派战绩.cs" "RxjhServer\门派排名.cs" "RxjhServer\门派联盟申请状态.cs" RxjhTool\YbiClass.cs RxjhTool\YbiForm.cs RxjhVer24\CompetitionServeice.cs RxjhVer24\ExtremeArena.cs RxjhVer24\ExtremeArenaPacketFactory.cs RxjhVer24\ExtremeArenaParticipant.cs RxjhVer24\ExtremeArenaRanking.cs RxjhVer24\ICompetitionPlayer.cs RxjhVer24\ICompetitionServeice.cs RxjhVer24\ICompetitionWorld.cs RxjhVer24\ICustomMenu.cs RxjhVer24\IExtremeArenaRanking.cs RxjhVer24\INewWebShopAccount.cs RxjhVer24\INewWebShopSaleItem.cs RxjhVer24\INewWebShopService.cs RxjhVer24\INewWebShopUser.cs RxjhVer24\LocalTextProcessing.cs RxjhVer24\NewWebShop.cs RxjhVer24\NewWebShopAccount.cs RxjhVer24\NewWebShopSaleItem.cs RxjhVer24\NewWebShopService.cs RxjhVer24\PacketDataWriteStream.cs RxjhVer24\PurchaseFailureReasonEnum.cs RxjhVer24\PurchaseSettlementTypeEnum.cs RxjhVer24\RxjhWebShopItem.cs RxjhVer24\RxjhWebShopMenu.cs RxjhVer24\SqlConnectInfo.cs "攻城战.cs" "obj\Debug\net461\.NETFramework,Version=v4.6.1.AssemblyAttributes.cs" /warnaserror+:NU1605
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\势力战系统.cs(86,7): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\势力战系统.cs(142,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\势力战系统.cs(289,5): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14582,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14692,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14703,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14760,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14771,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14782,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14793,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14804,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15073,7): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15117,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15128,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15139,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15150,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15161,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15172,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15183,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15453,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15724,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15760,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15771,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15782,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15793,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15804,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15815,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15826,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15837,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16146,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16440,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16472,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16575,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16807,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16832,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16843,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16854,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16865,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16876,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16887,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16902,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16913,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16924,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16935,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16946,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16957,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17016,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17027,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17115,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17126,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17193,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17333,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18039,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18511,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18566,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18711,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18764,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18822,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18837,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18925,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18977,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19101,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19407,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19439,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19481,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19625,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19772,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19934,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20297,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20511,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20725,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20916,13): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21345,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21418,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21500,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21855,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22005,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22141,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22217,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22235,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22286,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22362,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22383,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22418,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22868,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22907,12): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23090,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23153,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23273,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23946,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24035,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24200,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24225,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24258,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24403,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24466,12): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24548,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24664,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24687,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24814,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25200,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25455,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25480,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25798,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25939,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25984,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26068,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26207,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26305,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26399,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26613,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26657,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15998,13): warning CS0219: The variable 'flag7' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16076,13): warning CS0219: The variable 'flag12' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19682,14): warning CS0219: The variable 'flag8' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21947,13): warning CS0219: The variable 'flag14' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21985,14): warning CS0219: The variable 'flag13' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(60757,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(62815,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(62843,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(62945,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63268,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63414,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63442,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63469,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63491,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63514,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63569,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63693,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(76875,8): warning CS0219: The variable 'num6' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Form4.cs(13,21): warning CS0649: Field 'Form4.components' is never assigned to, and will always have its default value null [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+     1>D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(45,14): warning CS0414: The field 'Players.idd' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         CompilerServer: server - server processed compilation - 15beb7d5-152c-49eb-bafe-e9738079b324
+       _CopyFilesMarkedCopyLocal:
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.AppContext.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.AppContext.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.Concurrent.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Collections.Concurrent.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\Microsoft.Win32.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\Microsoft.Win32.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Collections.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\netstandard.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\netstandard.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.NonGeneric.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Collections.NonGeneric.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.EventBasedAsync.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.ComponentModel.EventBasedAsync.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.ComponentModel.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Collections.Specialized.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Collections.Specialized.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.ComponentModel.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ComponentModel.TypeConverter.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.ComponentModel.TypeConverter.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Console.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Console.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Data.Common.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Data.Common.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Debug.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.Debug.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Contracts.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.Contracts.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.FileVersionInfo.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.FileVersionInfo.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Process.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.Process.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.StackTrace.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.StackTrace.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.TraceSource.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.TraceSource.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.TextWriterTraceListener.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.TextWriterTraceListener.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Tools.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.Tools.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Diagnostics.Tracing.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Diagnostics.Tracing.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Drawing.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Drawing.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Dynamic.Runtime.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Dynamic.Runtime.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Globalization.Calendars.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Globalization.Calendars.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Globalization.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Globalization.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Globalization.Extensions.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Globalization.Extensions.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.Compression.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.Compression.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.Compression.ZipFile.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.Compression.ZipFile.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.FileSystem.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.DriveInfo.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.FileSystem.DriveInfo.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.FileSystem.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.FileSystem.Watcher.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.FileSystem.Watcher.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.MemoryMappedFiles.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.MemoryMappedFiles.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.IsolatedStorage.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.IsolatedStorage.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.Pipes.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.Pipes.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.IO.UnmanagedMemoryStream.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.IO.UnmanagedMemoryStream.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Linq.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.Expressions.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Linq.Expressions.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.Parallel.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Linq.Parallel.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Linq.Queryable.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Linq.Queryable.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Http.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.Http.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.NameResolution.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.NameResolution.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.NetworkInformation.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.NetworkInformation.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Ping.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.Ping.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Requests.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.Requests.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Sockets.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.Sockets.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.Security.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.Security.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.WebHeaderCollection.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.WebHeaderCollection.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.WebSockets.Client.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.WebSockets.Client.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Net.WebSockets.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Net.WebSockets.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ObjectModel.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.ObjectModel.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Reflection.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Reflection.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Reflection.Extensions.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Reflection.Extensions.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Reflection.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Reflection.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Resources.Reader.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Resources.Reader.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Resources.ResourceManager.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Resources.ResourceManager.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Resources.Writer.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Resources.Writer.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.CompilerServices.VisualC.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.CompilerServices.VisualC.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Extensions.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Extensions.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.InteropServices.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.InteropServices.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Handles.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Handles.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.InteropServices.RuntimeInformation.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.InteropServices.RuntimeInformation.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Numerics.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Numerics.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Formatters.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Serialization.Formatters.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Json.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Serialization.Json.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Serialization.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Runtime.Serialization.Xml.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Runtime.Serialization.Xml.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Claims.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Claims.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Algorithms.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Cryptography.Algorithms.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Csp.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Cryptography.Csp.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Encoding.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Cryptography.Encoding.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.Primitives.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Cryptography.Primitives.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Cryptography.X509Certificates.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Cryptography.X509Certificates.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.Principal.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.Principal.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Security.SecureString.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Security.SecureString.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Text.Encoding.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Text.Encoding.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Text.Encoding.Extensions.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Text.Encoding.Extensions.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Text.RegularExpressions.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Text.RegularExpressions.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Overlapped.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.Overlapped.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Tasks.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.Tasks.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Tasks.Parallel.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.Tasks.Parallel.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Thread.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.Thread.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.ThreadPool.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.ThreadPool.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Threading.Timer.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Threading.Timer.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.ValueTuple.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.ValueTuple.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.ReaderWriter.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Xml.ReaderWriter.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XDocument.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Xml.XDocument.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XmlDocument.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Xml.XmlDocument.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XmlSerializer.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Xml.XmlSerializer.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XPath.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Xml.XPath.dll".
+         Copying file from "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Microsoft\Microsoft.NET.Build.Extensions\net461\lib\System.Xml.XPath.XDocument.dll" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\System.Xml.XPath.XDocument.dll".
+         Touching "D:\V24 cu\Truyen_ky\V24_China\GS\obj\Debug\net461\RxjhServer.csproj.Up2Date".
+       _CopyOutOfDateSourceItemsToOutputDirectory:
+       Skipping target "_CopyOutOfDateSourceItemsToOutputDirectory" because all output files are up-to-date with respect to the input files.
+       _CopyAppConfigFile:
+       Skipping target "_CopyAppConfigFile" because all output files are up-to-date with respect to the input files.
+       CopyFilesToOutputDirectory:
+         Copying file from "D:\V24 cu\Truyen_ky\V24_China\GS\obj\Debug\net461\RxjhServer.exe" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\RxjhServer.exe".
+         RxjhServer -> D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\RxjhServer.exe
+         Copying file from "D:\V24 cu\Truyen_ky\V24_China\GS\obj\Debug\net461\RxjhServer.pdb" to "D:\V24 cu\Truyen_ky\V24_China\GS\bin\Debug\net461\RxjhServer.pdb".
+     1>Done Building Project "D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj" (Build target(s)).
+
+Build succeeded.
+
+       "D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj" (Build target) (1) ->
+       (NETStandardCompatError_System_Resources_Extensions_net462 target) -> 
+         C:\Users\PC\.nuget\packages\system.resources.extensions\8.0.0\buildTransitive\net461\System.Resources.Extensions.targets(4,5): warning : System.Resources.Extensions 8.0.0 doesn't support net461 and has not been tested with it. Consider upgrading your TargetFramework to net462 or later. You may also set <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings> in the project file to ignore this warning and attempt to run in this unsupported configuration at your own risk. [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+
+
+       "D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj" (Build target) (1) ->
+       (CoreCompile target) -> 
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\势力战系统.cs(86,7): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\势力战系统.cs(142,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\势力战系统.cs(289,5): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14582,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14692,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14703,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14760,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14771,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14782,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14793,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(14804,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15073,7): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15117,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15128,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15139,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15150,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15161,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15172,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\PlayersBes.cs(15183,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15453,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15724,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15760,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15771,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15782,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15793,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15804,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15815,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15826,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15837,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16146,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16440,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16472,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16575,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16807,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16832,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16843,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16854,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16865,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16876,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16887,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16902,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16913,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16924,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16935,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16946,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16957,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17016,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17027,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17115,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17126,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17193,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(17333,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18039,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18511,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18566,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18711,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18764,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18822,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18837,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18925,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(18977,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19101,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19407,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19439,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19481,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19625,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19772,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19934,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20297,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20511,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20725,11): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(20916,13): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21345,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21418,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21500,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21855,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22005,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22141,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22217,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22235,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22286,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22362,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22383,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22418,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22868,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(22907,12): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23090,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23153,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23273,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(23946,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24035,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24200,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24225,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24258,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24403,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24466,12): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24548,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24664,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24687,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(24814,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25200,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25455,10): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25480,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25798,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25939,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(25984,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26068,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26207,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26305,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26399,9): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26613,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(26657,8): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(15998,13): warning CS0219: The variable 'flag7' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(16076,13): warning CS0219: The variable 'flag12' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(19682,14): warning CS0219: The variable 'flag8' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21947,13): warning CS0219: The variable 'flag14' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(21985,14): warning CS0219: The variable 'flag13' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(60757,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(62815,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(62843,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(62945,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63268,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63414,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63442,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63469,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63491,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63514,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63569,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(63693,6): warning CS0162: Unreachable code detected [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(76875,8): warning CS0219: The variable 'num6' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Form4.cs(13,21): warning CS0649: Field 'Form4.components' is never assigned to, and will always have its default value null [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+         D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer\Players.cs(45,14): warning CS0414: The field 'Players.idd' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\GS\RxjhServer.csproj]
+
+    133 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.78
+
+
+
+
+
+
+Thành công
+
+
+
+
+
+
+Build hiện đã xác nhận: LS Debug/Release 0 error, GS Debug 0 error (133 cảnh báo cũ, không phải lỗi). Bây giờ tôi sẽ mở LS ẩn, đợi đủ hai listener 1303/1445, sau đó mới mở GS và đợi 1991; cách này tránh GS chạy trước khi dịch vụ xác thực sẵn sàng.
+
+
+
+
+Đã chạy $exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$wd=Split-Path -LiteralPath $exe -Parent
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $p.Refresh()
+  $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique)
+} while (!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+"pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"
+if ($p.HasExited -or $ports.Count -lt 2) { exit 1 }
+Shell
+$$exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$wd=Split-Path -LiteralPath $exe -Parent
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $p.Refresh()
+  $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique)
+} while (!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+"pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"
+if ($p.HasExited -or $ports.Count -lt 2) { exit 1 }
+
+
+Split-Path: 
+Line |
+   3 |  $wd=Split-Path -LiteralPath $exe -Parent
+     |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.
+Start-Process: 
+Line |
+   4 |  $p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hi …
+     |                                                    ~~~
+     | Cannot validate argument on parameter 'WorkingDirectory'. The argument is null or empty. Provide an argument that is not null or empty, and then try the command again.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+   8 |    $p.Refresh()
+     |    ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: 
+Line |
+  11 |  $p.Refresh()
+     |  ~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+pid= exited= ports=
+
+
+
+
+
+
+Thoát mã 1
+
+
+
+
+
+
+Lệnh mở LS chưa chạy vì PowerShell trên máy không chấp nhận tổ hợp Split-Path -LiteralPath -Parent; chưa có tiến trình nào được tạo. Tôi sửa trực tiếp cách lấy thư mục bằng API .NET và chạy lại ngay.
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$wd=[System.IO.Path]::GetDirectoryName($exe)
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $p.Refresh()
+  $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique)
+} while (!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+"pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"
+if ($p.HasExited -or $ports.Count -lt 2) { exit 1 }
+Shell
+$$ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$wd=[System.IO.Path]::GetDirectoryName($exe)
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $p.Refresh()
+  $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique)
+} while (!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+"pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"
+if ($p.HasExited -or $ports.Count -lt 2) { exit 1 }
+
+
+pid=9752 exited=True ports=
+
+
+
+
+
+
+Thoát mã 1
+
+
+
+
+
+
+LS đã khởi tạo PID nhưng tự thoát trước khi mở listener. Đây là lỗi runtime riêng của server (không liên quan client); tôi đang đọc log mới nhất và Windows Application Event để lấy exception thật, thay vì đoán.
+
+
+
+
+Đã chạy các lệnhĐã chạy Get-ChildItem -LiteralPath '..\LS\bin\Debug\net461' -Recurse -File | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-10) -or $_.Extension -in '.log','.txt' } | Sort-Object LastWriteTime -Descending | Select-Object -First 40 FullName,Length,LastWriteTime
+
+
+
+
+Đã chạy Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'loginServer|\.NET Runtime|Application Error' } | Select-Object -First 10 TimeCreated,ProviderName,Id,LevelDisplayName,Message | Format-List
+
+
+
+
+Đã chạy Get-Process -Name loginServer,RxjhServer,YGOnline,python,pythonw -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,StartTime,Path; Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445,1991,13040 } | Select-Object LocalAddress,LocalPort,OwningProcess
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath '..\LS\bin\Debug\net461' -File | Where-Object { $_.Name -match 'Resources|Memory|Unsafe|Buffers|loginServer.*config' } | Select-Object Name,Length,LastWriteTime; Get-Content -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe.config'
+
+
+
+
+Đã chạy rg -n "System\.Resources\.Extensions|PackageReference|TargetFramework|RuntimeIdentifier|AutoGenerateBindingRedirects" '..\LS\loginServer.csproj' '..\LS\app.config' '..\LS\loginServer\*.resx'
+
+
+
+
+Đã chạy $files='..\LS\bin\Debug\net461\System.Resources.Extensions.dll','..\LS\bin\Debug\net461\System.Memory.dll','..\LS\bin\Debug\net461\System.Runtime.CompilerServices.Unsafe.dll','..\LS\bin\Debug\net461\System.Buffers.dll'; foreach($f in $files){ if(Test-Path -LiteralPath $f){ $a=[Reflection.AssemblyName]::GetAssemblyName((Resolve-Path -LiteralPath $f)); "$(Split-Path $f -Leaf) assembly=$($a.Version)"; Get-Item -LiteralPath $f -Stream Zone.Identifier -ErrorAction SilentlyContinue | Select-Object FileName,Stream,Length } else { "MISSING $f" } }
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath '..\LS\bin\Release\net461' -File | Where-Object { $_.Name -match 'Resources|Memory|Unsafe|Buffers|loginServer.*config' } | Select-Object Name,Length,LastWriteTime
+
+
+
+
+
+
+
+
+
+Đã lấy được nguyên nhân cấp 1: LS chết trong Form1.InitializeComponent() khi CLR nạp resource WinForms, loại System.IO.FileLoadException; chưa hề tới SQL hay listener. Tôi sẽ bổ sung crash log ở entry point để lấy đầy đủ Message/FusionLog/InnerException, chạy lại một lần, rồi sửa đúng dependency gây lỗi. Đây là log chẩn đoán lâu dài, không đụng protocol.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chạy Get-Content -LiteralPath '..\LS\loginServer\Program.cs'; git log --oneline --all -- '..\LS\loginServer.csproj'; git log -p -S 'System.Resources.Extensions' -- '..\LS\loginServer.csproj' | Select-Object -First 160
+
+
+
+
+Đã chỉnh sửa Program.cs+50-10
+
+
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$wd=[System.IO.Path]::GetDirectoryName($exe)
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(15)
+do {
+  Start-Sleep -Milliseconds 500
+  $p.Refresh()
+  $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique)
+} while (!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+"pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"
+if ($p.HasExited -or $ports.Count -lt 2) { exit 1 }
+
+
+
+
+Đã chạy $log='..\LS\bin\Debug\net461\startup_crash.log'; if(Test-Path -LiteralPath $log){ Get-Content -LiteralPath $log -Raw } else { 'NO_STARTUP_CRASH_LOG' }
+
+
+
+
+Đã chạy Get-Process -Id 29784 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,MainWindowHandle,MainWindowTitle,StartTime,CPU,Path | Format-List; Get-NetTCPConnection -OwningProcess 29784 -ErrorAction SilentlyContinue | Select-Object State,LocalAddress,LocalPort,RemoteAddress,RemotePort
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath '..\LS\bin\Debug\net461' -Recurse -File | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-5) } | Sort-Object LastWriteTime -Descending | Select-Object FullName,Length,LastWriteTime
+
+
+
+
+
+
+
+
+
+Đã lấy được lỗi chính xác: resource được biên dịch tham chiếu System.Resources.Extensions, Version=4.0.0.0, còn thư mục chạy chứa Version=8.0.0.0; CLR từ chối vì thiếu binding redirect (0x80131040). Tôi sẽ thêm redirect rõ ràng 0.0.0.0–8.0.0.0 → 8.0.0.0, build và thử lại listener.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã tạo App.config+22-0
+
+
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+
+Đã chạy rg -n -C 3 "System.Resources.Extensions|8.0.0.0" '..\LS\bin\Debug\net461\loginServer.exe.config'
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$wd=[System.IO.Path]::GetDirectoryName($exe)
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $p.Refresh()
+  $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique)
+} while (!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+"pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"
+if ($p.HasExited -or $ports.Count -lt 2) { exit 1 }
+
+
+
+
+
+
+
+
+
+Binding redirect đã sửa đúng: LS hiện đang chạy PID 42116 và nghe đủ 1303 + 1445. Tôi tiếp tục mở GS; nó phải nạp dữ liệu game nên có thể mất vài chục giây, tiêu chí đạt là listener 1991 và kết nối xác thực tới LS 1445.
+
+
+
+
+Đã chạy các lệnhĐã chạy $ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\GS\bin\Debug\net461\RxjhServer.exe').Path
+$wd=[System.IO.Path]::GetDirectoryName($exe)
+$p=Start-Process -FilePath $exe -WorkingDirectory $wd -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(50)
+do {
+  Start-Sleep -Milliseconds 750
+  $p.Refresh()
+  $game=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 1991 })
+} while (!$p.HasExited -and $game.Count -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh()
+$auth=@(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { ($_.LocalPort -eq 1445 -or $_.RemotePort -eq 1445) -and $_.State -eq 'Established' })
+"pid=$($p.Id) exited=$($p.HasExited) port1991=$($game.Count) auth1445=$($auth.Count)"
+if ($p.HasExited -or $game.Count -eq 0) { exit 1 }
+
+
+
+
+Đã chạy rg -n -C 3 "V24_AUTO_LOGIN|V24_PROTOCOL_MODE|V24_USER|V24_PASS|run_transparent_proxy|subprocess\.Popen|ShellExecute|runas|IsUserAnAdmin|auto" .\ygame_launcher.py .\auto_e2e.py
+
+
+
+
+Đã chạy $p=(Get-Command python).Source; "python=$p"; $pw=Join-Path ([IO.Path]::GetDirectoryName($p)) 'pythonw.exe'; "pythonw=$pw exists=$(Test-Path -LiteralPath $pw)"
+
+
+
+
+Đã chạy Get-Process -Id 42116,18128 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,StartTime,Path; Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445,1991,13040 } | Sort-Object LocalPort | Select-Object LocalAddress,LocalPort,OwningProcess
+
+
+
+
+Đã chạy $lines=Get-Content -LiteralPath '..\LS\loginServer\Form1.cs'; for($n=270;$n -le 304;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }; rg -n -C 2 "toolStripMenuItem1\.(Checked|CheckState)|自动连接" '..\LS\loginServer\Form1.cs'
+
+
+
+
+Đã chạy Get-Process -Id 42116,18128 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,CPU,Handles,Threads,MainWindowHandle,MainWindowTitle
+
+
+
+
+Đã chạy Get-NetTCPConnection -ErrorAction Continue | Where-Object { $_.OwningProcess -in 42116,18128 -or $_.LocalPort -in 1303,1445,1991,13040 -or $_.RemotePort -in 1303,1445,1991,13040 } | Sort-Object OwningProcess,LocalPort | Select-Object State,LocalAddress,LocalPort,RemoteAddress,RemotePort,OwningProcess | Format-Table -AutoSize
+
+
+
+
+Đã chạy Get-NetTCPConnection -ErrorAction Stop | Where-Object { $_.OwningProcess -in 42116,18128 -or $_.LocalPort -in 1303,1445,1991,13040 -or $_.RemotePort -in 1303,1445,1991,13040 } | Sort-Object OwningProcess,LocalPort | Select-Object State,LocalAddress,LocalPort,RemoteAddress,RemotePort,OwningProcess | Format-Table -AutoSize
+
+
+
+
+Đã chạy $lines=Get-Content -LiteralPath '.\auto_e2e.py'; for($n=28;$n -le 110;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }
+
+
+
+
+Đã chạy $lines=Get-Content -LiteralPath '.\ygame_launcher.py'; for($n=760;$n -le 861;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }
+
+
+
+
+
+
+
+
+
+LS/GS hiện ổn định và đúng cổng. Tôi mở launcher ở chế độ native, tự điền tài khoản và tự bấm đăng nhập bằng chế độ auto của chính launcher. Nếu UAC xuất hiện lúc này, anh bấm Yes; sau đó tôi sẽ tự quan sát cửa sổ game và chọn server/kênh.
+
+
+
+
+Đã chạy các lệnhĐã chạy $ErrorActionPreference='Stop'
+$env:V24_AUTO_LOGIN='1'
+$env:V24_USER='001100'
+$env:V24_PASS='963963'
+$env:V24_PROTOCOL_MODE='native'
+$env:V24_LOG_FILE=(Join-Path (Resolve-Path '.').Path 'native_runtime.log')
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$p=Start-Process -FilePath $pythonw -ArgumentList @($script) -WorkingDirectory (Resolve-Path '.').Path -PassThru
+"bootstrap_pid=$($p.Id)"
+
+
+
+
+Đã chạy $deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 750
+  $client=Get-Process -Name YGOnline -ErrorAction SilentlyContinue
+  $logExists=Test-Path -LiteralPath '.\native_runtime.log'
+} while (!$client -and !$logExists -and [DateTime]::UtcNow -lt $deadline)
+$client=Get-Process -Name YGOnline -ErrorAction SilentlyContinue
+$py=Get-Process -Name pythonw -ErrorAction SilentlyContinue
+"client_pids=$($client.Id -join ',') pythonw_pids=$($py.Id -join ',') log=$logExists"
+if($logExists){ $raw=Get-Content -LiteralPath '.\native_runtime.log' -Raw; $raw=$raw.Replace('963963','<redacted>'); $lines=$raw -split "`r?`n"; $lines | Select-Object -Last 35 }
+
+
+
+
+
+
+
+
+
+Lần mở vừa rồi không tới được launcher: pythonw nhận sai đường dẫn script có khoảng trắng và thoát trước UAC, nên chưa có client hay log nào. Tôi đã xác định đúng lỗi quoting và mở lại với đường dẫn được bọc chuẩn; nếu UAC hiện, anh bấm Yes.
+
+
+
+
+Đã chạy các lệnhĐã chạy $ErrorActionPreference='Stop'
+$env:V24_AUTO_LOGIN='1'
+$env:V24_USER='001100'
+$env:V24_PASS='963963'
+$env:V24_PROTOCOL_MODE='native'
+$env:V24_LOG_FILE=(Join-Path (Resolve-Path '.').Path 'native_runtime.log')
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$quoted='"'+$script+'"'
+$p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDirectory (Resolve-Path '.').Path -PassThru
+"bootstrap_pid=$($p.Id) script=$script"
+
+
+
+
+Đã chạy $deadline=[DateTime]::UtcNow.AddSeconds(20)
+do {
+  Start-Sleep -Milliseconds 500
+  $client=Get-Process -Name YGOnline -ErrorAction SilentlyContinue
+  $launcher=Get-Process -Name pythonw -ErrorAction SilentlyContinue
+  $logExists=Test-Path -LiteralPath '.\native_runtime.log'
+} while (!$client -and !$logExists -and $launcher -and [DateTime]::UtcNow -lt $deadline)
+"client_pids=$($client.Id -join ',') pythonw_pids=$($launcher.Id -join ',') log=$logExists"
+if($logExists){ $raw=Get-Content -LiteralPath '.\native_runtime.log' -Raw; $raw=$raw.Replace('963963','<redacted>'); ($raw -split "`r?`n") | Select-Object -Last 40 }
+
+
+
+
+
+
+
+
+
+Hiện pythonw vẫn đứng chờ và chưa tạo log/client — đây đúng là trạng thái chờ UAC. Anh hãy bấm Yes trên hộp thoại UAC đang hiện; tôi không được phép tự bấm hộp thoại bảo mật này. Ngay sau khi anh bấm, phần còn lại tôi tiếp tục tự động.
+
+
+
+
+Đã chạy $deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $client=Get-Process -Name YGOnline -ErrorAction SilentlyContinue
+  $launchers=@(Get-Process -Name pythonw -ErrorAction SilentlyContinue)
+  $logExists=Test-Path -LiteralPath '.\native_runtime.log'
+} while (!$client -and !$logExists -and $launchers.Count -gt 0 -and [DateTime]::UtcNow -lt $deadline)
+"client_pids=$($client.Id -join ',') pythonw_pids=$($launchers.Id -join ',') log=$logExists"
+if($logExists){ $raw=Get-Content -LiteralPath '.\native_runtime.log' -Raw; $raw=$raw.Replace('963963','<redacted>'); ($raw -split "`r?`n") | Select-Object -Last 45 }
+Shell
+$$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $client=Get-Process -Name YGOnline -ErrorAction SilentlyContinue
+  $launchers=@(Get-Process -Name pythonw -ErrorAction SilentlyContinue)
+  $logExists=Test-Path -LiteralPath '.\native_runtime.log'
+} while (!$client -and !$logExists -and $launchers.Count -gt 0 -and [DateTime]::UtcNow -lt $deadline)
+"client_pids=$($client.Id -join ',') pythonw_pids=$($launchers.Id -join ',') log=$logExists"
+if($logExists){ $raw=Get-Content -LiteralPath '.\native_runtime.log' -Raw; $raw=$raw.Replace('963963','<redacted>'); ($raw -split "`r?`n") | Select-Object -Last 45 }
+
+
+client_pids= pythonw_pids=36136 log=False
+client_pids= pythonw_pids=36136 log=False
+
+
+
+
+
+
+Thành công
+
+
+
+
+
+
+UAC đang bị giữ trên secure desktop nên tiến trình bootstrap chưa đi tiếp. Vì launcher hiện không còn inject DLL, tôi kiểm tra luôn xem quyền Administrator còn cần thiết hay chỉ là di sản của bản cũ. Nếu client mang manifest asInvoker, tôi sẽ bỏ yêu cầu UAC mặc định và tiếp tục hoàn toàn tự động.
+
+
+
+
+Đã chạy các lệnhĐã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python -c "import pefile; p=pefile.PE(r'D:\V24 cu\YulgangOnline\Client\YGOnline.exe'); out=[]; root=getattr(p,'DIRECTORY_ENTRY_RESOURCE',None); [(out.append(e2.data.struct.OffsetToData) if e1.id==24 else None) for e1 in (root.entries if root else []) for e2x in e1.directory.entries for e2 in e2x.directory.entries]; data=open(r'D:\V24 cu\YulgangOnline\Client\YGOnline.exe','rb').read(); print('\n'.join(data[p.get_offset_from_rva(r):p.get_offset_from_rva(r)+4096].split(b'\0',1)[0].decode('utf-8','ignore') for r in out))"
+
+
+
+
+Đã chạy $lines=Get-Content -LiteralPath '.\ygame_launcher.py'; for($n=630;$n -le 685;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }
+
+
+
+
+Đã chạy Get-Acl -LiteralPath 'D:\V24 cu\YulgangOnline' | Select-Object Owner,AccessToString | Format-List; Get-Acl -LiteralPath 'D:\V24 cu\YulgangOnline\Client' | Select-Object Owner,AccessToString | Format-List
+
+
+
+
+Kiểm tra các cửa sổ Windows đang mở
+
+
+
+
+
+Đã chạy Get-CimInstance Win32_Process -Filter 'ProcessId=36136' | Select-Object ProcessId,ParentProcessId,ExecutablePath,CommandLine | Format-List; Get-Process -Name consent,CredentialUIBroker -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,StartTime,MainWindowHandle,MainWindowTitle
+
+
+
+
+Đã chạy $deadline=[DateTime]::UtcNow.AddSeconds(30)
+do {
+  Start-Sleep -Milliseconds 500
+  $consent=Get-Process -Name consent -ErrorAction SilentlyContinue
+  $client=Get-Process -Name YGOnline -ErrorAction SilentlyContinue
+  $logExists=Test-Path -LiteralPath '.\native_runtime.log'
+} while ($consent -and !$client -and !$logExists -and [DateTime]::UtcNow -lt $deadline)
+"consent=$([bool]$consent) client_pids=$($client.Id -join ',') log=$logExists"
+if($logExists){ $raw=Get-Content -LiteralPath '.\native_runtime.log' -Raw; $raw=$raw.Replace('963963','<redacted>'); ($raw -split "`r?`n") | Select-Object -Last 45 }
+
+
+
+
+Đã chạy Get-Process -Name pythonw,YGOnline -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,StartTime,Path; if(Test-Path '.\native_runtime.log'){ $raw=Get-Content '.\native_runtime.log' -Raw; $raw.Replace('963963','<redacted>') } else { 'NO_LOG' }; Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'pythonw|ygame_launcher|YGOnline' } | Select-Object -First 8 TimeCreated,ProviderName,Id,Message | Format-List
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; $env:PYTHONIOENCODING='utf-8'; python -c "import pefile; path=r'D:\V24 cu\YulgangOnline\Client\YGOnline.exe'; p=pefile.PE(path); data=open(path,'rb').read(); root=p.DIRECTORY_ENTRY_RESOURCE; entries=[]; [(entries.append(e2.data.struct) if e1.id==24 else None) for e1 in root.entries for e2x in e1.directory.entries for e2 in e2x.directory.entries]; print('\n'.join(data[p.get_offset_from_rva(e.OffsetToData):p.get_offset_from_rva(e.OffsetToData)+e.Size].decode('utf-8','replace') for e in entries))"
+
+
+
+
+Đã chạy rg -n -C 8 "def log\(|def plog\(|Text\(|ScrolledText|native_runtime" .\ygame_launcher.py
+
+
+
+
+
+
+
+
+
+Manifest của YGOnline.exe đã xác nhận trực tiếp là requireAdministrator, nên UAC không thể bỏ hợp lệ. Lần trước hộp consent đã đóng nhưng tiến trình elevated không được tạo. Tôi chuyển sang gọi RunAs trực tiếp để nếu bị hủy sẽ có lỗi rõ ràng; hãy bấm Yes ở lần UAC kế tiếp. Sau đó tôi sẽ tự nhập tài khoản trong launcher bằng điều khiển GUI.
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$quoted='"'+$script+'"'
+$p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDirectory (Resolve-Path '.').Path -Verb RunAs -PassThru
+"elevated_launcher_pid=$($p.Id)"
+Shell
+$$ErrorActionPreference='Stop'
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$quoted='"'+$script+'"'
+$p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDirectory (Resolve-Path '.').Path -Verb RunAs -PassThru
+"elevated_launcher_pid=$($p.Id)"
+
+
+Start-Process: 
+Line |
+   6 |  $p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDir …
+     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | This command cannot be run due to the error: An error occurred trying to start process 'C:\ProgramData\miniconda3\pythonw.exe' with working directory 'D:\V24 cu\Truyen_ky\V24_China\tools'. The operation was canceled by the user.
+Start-Process: 
+Line |
+   6 |  $p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDir …
+     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | This command cannot be run due to the error: An error occurred trying to start process 'C:\ProgramData\miniconda3\pythonw.exe' with working directory 'D:\V24 cu\Truyen_ky\V24_China\tools'. The operation was canceled by the user.
+
+
+
+
+
+
+Thoát mã 1
+
+
+
+
+
+
+Lệnh RunAs vẫn đang chờ UAC (chưa bị hủy, cũng chưa được chấp nhận). Hộp thoại nằm trên secure desktop nên tôi không thể thấy/bấm thay anh. Anh bấm Yes, rồi tôi sẽ nhận ngay PID launcher và tiếp tục.
+
+
+
+
+Trong lúc chờ anh xác nhận UAC, tôi vẫn tiếp tục phần không cần GUI: kiểm tra sạch toàn bộ diff/bản đồ sinh tự động và bổ sung nguyên nhân runtime LS vừa tìm được vào hồ sơ kỹ thuật. Không có bước nào can thiệp hộp thoại bảo mật.
+
+
+
+
+Đã chạy các lệnhĐã chạy git diff --check; git diff --stat; git status --short
+
+
+
+
+Đã chạy Get-Content -LiteralPath '..\GS\GM_TOOL_LEDGER.md' -Tail 140
+
+
+
+
+Đã chạy Get-Content -LiteralPath '.\CLIENT_DEEP_MAP.md' -Tail 120
+
+
+
+
+
+
+
+
+
+Windows trả về rõ ràng: “The operation was canceled by the user” — lần UAC vừa rồi đã bị bấm No/Cancel. Client bắt buộc requireAdministrator, nên không có cách hợp lệ để tôi vượt qua bước này. Tôi sẽ gọi lại đúng một lần; anh bấm Yes, không đóng hộp thoại.
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$quoted='"'+$script+'"'
+$p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDirectory (Resolve-Path '.').Path -Verb RunAs -PassThru
+"elevated_launcher_pid=$($p.Id)"
+Shell
+$$ErrorActionPreference='Stop'
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$quoted='"'+$script+'"'
+$p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDirectory (Resolve-Path '.').Path -Verb RunAs -PassThru
+"elevated_launcher_pid=$($p.Id)"
+
+
+Start-Process: 
+Line |
+   6 |  $p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDir …
+     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | This command cannot be run due to the error: An error occurred trying to start process 'C:\ProgramData\miniconda3\pythonw.exe' with working directory 'D:\V24 cu\Truyen_ky\V24_China\tools'. The operation was canceled by the user.
+Start-Process: 
+Line |
+   6 |  $p=Start-Process -FilePath $pythonw -ArgumentList $quoted -WorkingDir …
+     |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | This command cannot be run due to the error: An error occurred trying to start process 'C:\ProgramData\miniconda3\pythonw.exe' with working directory 'D:\V24 cu\Truyen_ky\V24_China\tools'. The operation was canceled by the user.
+
+
+
+
+
+
+Thoát mã 1
+
+
+
+
+
+
+UAC lần hai vẫn đang chờ quyết định; tiến trình chưa chạy và cũng chưa bị hủy. Tôi giữ nguyên trạng thái này. Anh chỉ cần bấm Yes trên màn hình UAC — không cần thao tác gì khác.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chạy rg -n -C 5 "CLIENT MOD \+ LAUNCHER|Flow native|CÒN LẠI|Debug/Release|client local" '..\GS\CODEBASE_MAP.md' '..\GS\GM_TOOL_LEDGER.md' '.\CLIENT_DEEP_MAP.md'
+
+
+
+
+Đã chỉnh sửa CODEBASE_MAP.md+6-1
+
+
+
+
+Đã chỉnh sửa GM_TOOL_LEDGER.md+6-0
+
+
+
+
+Đã chỉnh sửa CLIENT_DEEP_MAP.md+1-0
+
+
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Release /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+
+
+
+
+
+
+Hai lần RunAs đều bị Windows ghi nhận là người dùng hủy, nên E2E có giao diện chưa thể đi qua UAC. Tôi vẫn có thể kiểm chứng phần network local ngay lúc này: dùng socket thật gửi đúng 8000 → 8051 → 800C vào LS đang chạy và xác nhận byte 8001/8017/8064, không giả lập server.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chạy rg -n "^def " .\ygame_launcher.py .\test_launcher_compat.py | Select-Object -First 120
+
+
+
+
+Đã chạy rg -n -i "8051|8e d9 e4 b1|digest" . ..\GS\CODEBASE_MAP.md ..\GS\GM_TOOL_LEDGER.md -g "*.py" -g "*.md" -g "*.txt" | Select-Object -First 160
+
+
+
+
+Đã chạy $lines=Get-Content -LiteralPath '.\ygame_launcher.py'; for($n=150;$n -le 275;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }
+
+
+
+
+Đã tạo live_ls_probe.py+98-0
+
+
+
+
+
+
+Đã chạy $env:V24_USER='001100'
+$env:V24_PASS='963963'
+$env:V24_LS_HOST='127.0.0.1'
+$env:V24_LS_PORT='1303'
+$env:V24_EXPECT_GS_HOST='127.0.0.1'
+$env:V24_EXPECT_GS_PORT='1991'
+python .\live_ls_probe.py
+
+
+
+
+
+
+
+
+
+Probe thật đã bóc ra blocker tiếp theo: 0x8001 modern trả đúng mode=10, nhưng LS đóng socket ngay khi nhận 0x8051. Như vậy build/unit pass chưa đủ; handler 8051 hoặc packet push 8017 đang ném lỗi runtime. Tôi đang đọc đúng case và log LS để sửa tận nguồn.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chạy rg -n -C 45 "case 33105|0x8051|33105" '..\LS\loginServer\Player.cs'
+
+
+
+
+Đã chạy Get-ChildItem -LiteralPath '..\LS\bin\Debug\net461\logs' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 10 FullName,Length,LastWriteTime; Get-ChildItem -LiteralPath '..\LS\bin\Debug\net461\logs' -File | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-10) } | ForEach-Object { "---$($_.FullName)---"; Get-Content -LiteralPath $_.FullName -Tail 120 }
+
+
+
+
+Đã chạy rg -n -C 25 "void DataReceived|OnReceive|ProcessData|switch \(|Dispose\(\)" '..\LS\loginServer\Player.cs' '..\LS\loginServer\Listener.cs'
+
+
+
+
+Đã chạy rg -n -C 70 "byte\[\] 得到分区包|得到分区包\(|void 得到服务器列表|得到服务器列表\(" '..\LS\loginServer\Player.cs'
+
+
+
+
+Đã chạy $env:PYTHONIOENCODING='utf-8'; python -c "from pathlib import Path; t=Path(r'..\LS\bin\Debug\net461\config.ini').read_text(encoding='gb18030'); print('\n'.join(f'{i+1}:{x}' for i,x in enumerate(t.splitlines()) if any(k in x for k in ('ServerCount','新协议','游戏登陆服务器端口','服务器数量'))))"
+
+
+
+
+Đã chạy rg -n -C 55 "ServerCount|ServerList\.Add|分区线路状态|server0" '..\LS\loginServer\World.cs'
+
+
+
+
+Đã chạy $env:PYTHONIOENCODING='utf-8'; python -c "import configparser; c=configparser.ConfigParser(strict=False); c.optionxform=str; c.read(r'..\LS\bin\Debug\net461\config.ini',encoding='gb18030'); print('LoginServer.serverCount=',c['LoginServer'].get('serverCount')); [(print(s,'servername=',c[s].get('servername'),'serverCount=',c[s].get('serverCount'),'server0=',c[s].get('server0'))) for s in list(c.sections()) if s.lower().startswith('server')][:5]"
+
+
+
+
+Đã chạy rg -n -C 70 "ProcessDataReceived" '..\LS\loginServer\NetState.cs' '..\LS\loginServer' -g '*.cs'
+
+
+
+
+Đã chỉnh sửa Player.cs+31-11
+
+
+
+
+
+
+
+
+
+
+
+Tôi đã thêm log ngoại lệ đầy đủ cho Player.ManagePacket (opcode, length, state, stack trace). Để nạp bản Debug mới, tôi sẽ dừng đúng hai PID LS/GS do tôi vừa mở, build LS, rồi khởi động lại theo thứ tự LS → GS; không đụng tiến trình nào khác.
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$targets=@(42116,18128)
+foreach($id in $targets){
+  $p=Get-Process -Id $id -ErrorAction Stop
+  if($p.Path -notlike 'D:\V24 cu\Truyen_ky\V24_China\*'){ throw "Unexpected process path for PID $id: $($p.Path)" }
+  "stopping pid=$id name=$($p.ProcessName) path=$($p.Path)"
+  Stop-Process -Id $id -Force -ErrorAction Stop
+}
+Shell
+$$ErrorActionPreference='Stop'
+$targets=@(42116,18128)
+foreach($id in $targets){
+  $p=Get-Process -Id $id -ErrorAction Stop
+  if($p.Path -notlike 'D:\V24 cu\Truyen_ky\V24_China\*'){ throw "Unexpected process path for PID $id: $($p.Path)" }
+  "stopping pid=$id name=$($p.ProcessName) path=$($p.Path)"
+  Stop-Process -Id $id -Force -ErrorAction Stop
+}
+
+
+ParserError: 
+Line |
+   6 |  … ky\V24_China\*'){ throw "Unexpected process path for PID $id: $($p.Pa …
+     |                                                             ~~~~
+     | Variable reference is not valid. ':' was not followed by a valid variable name character. Consider using ${} to
+     | delimit the name.
+ParserError: 
+Line |
+   6 |  … ky\V24_China\*'){ throw "Unexpected process path for PID $id: $($p.Pa …
+     |                                                             ~~~~
+     | Variable reference is not valid. ':' was not followed by a valid variable name character. Consider using ${} to
+     | delimit the name.
+
+
+
+
+
+
+Thoát mã 1
+
+
+
+
+
+
+Lệnh dừng chưa chạy vì PowerShell parse nhầm $id: trong chuỗi lỗi; cả hai server vẫn nguyên trạng. Tôi sửa cú pháp ${id} và chạy lại.
+
+
+
+
+Đã chạy các lệnhĐã chạy $ErrorActionPreference='Stop'
+$targets=@(42116,18128)
+foreach($id in $targets){
+  $p=Get-Process -Id $id -ErrorAction Stop
+  if($p.Path -notlike 'D:\V24 cu\Truyen_ky\V24_China\*'){ throw "Unexpected process path for PID ${id}: $($p.Path)" }
+  "stopping pid=$id name=$($p.ProcessName) path=$($p.Path)"
+  Stop-Process -Id $id -Force -ErrorAction Stop
+}
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$p=Start-Process -FilePath $exe -WorkingDirectory ([IO.Path]::GetDirectoryName($exe)) -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do { Start-Sleep -Milliseconds 500; $p.Refresh(); $ports=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique) } while(!$p.HasExited -and $ports.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh(); "ls_pid=$($p.Id) exited=$($p.HasExited) ports=$($ports -join ',')"; if($p.HasExited -or $ports.Count -lt 2){exit 1}
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$exe=(Resolve-Path -LiteralPath '..\GS\bin\Debug\net461\RxjhServer.exe').Path
+$p=Start-Process -FilePath $exe -WorkingDirectory ([IO.Path]::GetDirectoryName($exe)) -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(50)
+do { Start-Sleep -Milliseconds 750; $p.Refresh(); $game=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 1991 }) } while(!$p.HasExited -and $game.Count -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+$p.Refresh(); $auth=@(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { ($_.LocalPort -eq 1445 -or $_.RemotePort -eq 1445) -and $_.State -eq 'Established' }); "gs_pid=$($p.Id) exited=$($p.HasExited) port1991=$($game.Count) auth1445=$($auth.Count)"; if($p.HasExited -or $game.Count -eq 0){exit 1}
+
+
+
+
+Đã chạy $env:V24_USER='001100'
+$env:V24_PASS='963963'
+$env:V24_LS_HOST='127.0.0.1'
+$env:V24_LS_PORT='1303'
+$env:V24_EXPECT_GS_HOST='127.0.0.1'
+$env:V24_EXPECT_GS_PORT='1991'
+python .\live_ls_probe.py
+
+
+
+
+Đã chạy $log='..\LS\bin\Debug\net461\manage_packet_error.log'; if(Test-Path -LiteralPath $log){ Get-Content -LiteralPath $log -Raw } else { 'NO_MANAGE_PACKET_ERROR_LOG' }
+
+
+
+
+Đã chạy rg -n -C 65 "踢出非本线ID|登录玩家\(|登出玩家\(" '..\LS\loginServer\World.cs' '..\LS\loginServer\*.cs'
+
+
+
+
+Đã chạy Get-Content -LiteralPath '..\LS\loginServer\NetState.cs' -TotalCount 22; Get-Content -LiteralPath '..\LS\loginServer\Listener.cs' -TotalCount 20
+
+
+
+
+
+
+
+
+
+Không có exception trong ManagePacket, nên socket bị đóng ở tầng HPSocket/NetState chứ không phải thân case 8051. Tôi đang thêm trace giới hạn đúng 5 opcode LS (8000/8001/8051/8017/800C/8064) cùng sự kiện OnClose, để biết byte nào đã vào/ra và ai chủ động đóng — không ghi credential/payload.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chỉnh sửa Listener.cs+69-17
+
+
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$expected=@{15192='loginServer';38088='RxjhServer'}
+foreach($id in $expected.Keys){ $p=Get-Process -Id $id -ErrorAction Stop; if($p.ProcessName -ne $expected[$id] -or $p.Path -notlike 'D:\V24 cu\Truyen_ky\V24_China\*'){ throw "Unexpected PID ${id}" }; Stop-Process -Id $id -Force -ErrorAction Stop; "stopped=$id/$($p.ProcessName)" }
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$lsExe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$ls=Start-Process -FilePath $lsExe -WorkingDirectory ([IO.Path]::GetDirectoryName($lsExe)) -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do { Start-Sleep -Milliseconds 500; $ls.Refresh(); $lsPorts=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique) } while(!$ls.HasExited -and $lsPorts.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+if($ls.HasExited -or $lsPorts.Count -lt 2){ throw 'LS did not start' }
+$gsExe=(Resolve-Path -LiteralPath '..\GS\bin\Debug\net461\RxjhServer.exe').Path
+$gs=Start-Process -FilePath $gsExe -WorkingDirectory ([IO.Path]::GetDirectoryName($gsExe)) -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(50)
+do { Start-Sleep -Milliseconds 750; $gs.Refresh(); $game=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 1991 }) } while(!$gs.HasExited -and $game.Count -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+if($gs.HasExited -or $game.Count -eq 0){ throw 'GS did not start' }
+"ls_pid=$($ls.Id) ports=$($lsPorts -join ',') gs_pid=$($gs.Id) port1991=$($game.Count)"
+
+
+
+
+Đã chạy $env:V24_USER='001100'
+$env:V24_PASS='963963'
+$env:V24_LS_HOST='127.0.0.1'
+$env:V24_LS_PORT='1303'
+$env:V24_EXPECT_GS_HOST='127.0.0.1'
+$env:V24_EXPECT_GS_PORT='1991'
+python .\live_ls_probe.py
+
+
+
+
+Đã chạy $log='..\LS\bin\Debug\net461\ls_wire_runtime.log'; if(Test-Path -LiteralPath $log){ Get-Content -LiteralPath $log -Tail 100 } else { 'NO_WIRE_TRACE' }; $err='..\LS\bin\Debug\net461\manage_packet_error.log'; if(Test-Path -LiteralPath $err){ '---MANAGE ERROR---'; Get-Content -LiteralPath $err -Tail 80 }
+
+
+
+
+
+
+
+
+
+Đã tìm ra lỗi gốc bằng trace thật: 0x8051 là 32849, nhưng source đang dùng case 33105 — đó thực ra là 0x8151. Vì switch không khớp, LS rơi xuống Dispose() và đóng socket với error=0, đúng triệu chứng “thoát im lặng”. Tôi sửa sang literal case 0x8051 để không tái diễn lỗi đổi thập phân, đồng thời sửa header push 8017 khớp capture (len=arrayPush.Length, count trong mỗi packet = 1).
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chỉnh sửa Player.cs+6-3
+
+
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$expected=@{18356='loginServer';3088='RxjhServer'}
+foreach($id in $expected.Keys){ $p=Get-Process -Id $id -ErrorAction Stop; if($p.ProcessName -ne $expected[$id] -or $p.Path -notlike 'D:\V24 cu\Truyen_ky\V24_China\*'){ throw "Unexpected PID ${id}" }; Stop-Process -Id $id -Force -ErrorAction Stop; "stopped=$id/$($p.ProcessName)" }
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Debug /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+
+Đã chạy $ErrorActionPreference='Stop'
+$lsExe=(Resolve-Path -LiteralPath '..\LS\bin\Debug\net461\loginServer.exe').Path
+$ls=Start-Process -FilePath $lsExe -WorkingDirectory ([IO.Path]::GetDirectoryName($lsExe)) -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(30)
+do { Start-Sleep -Milliseconds 500; $ls.Refresh(); $lsPorts=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 1303,1445 } | Select-Object -ExpandProperty LocalPort -Unique) } while(!$ls.HasExited -and $lsPorts.Count -lt 2 -and [DateTime]::UtcNow -lt $deadline)
+if($ls.HasExited -or $lsPorts.Count -lt 2){ throw 'LS did not start' }
+$gsExe=(Resolve-Path -LiteralPath '..\GS\bin\Debug\net461\RxjhServer.exe').Path
+$gs=Start-Process -FilePath $gsExe -WorkingDirectory ([IO.Path]::GetDirectoryName($gsExe)) -WindowStyle Hidden -PassThru
+$deadline=[DateTime]::UtcNow.AddSeconds(50)
+do { Start-Sleep -Milliseconds 750; $gs.Refresh(); $game=@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 1991 }) } while(!$gs.HasExited -and $game.Count -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+if($gs.HasExited -or $game.Count -eq 0){ throw 'GS did not start' }
+"ls_pid=$($ls.Id) ports=$($lsPorts -join ',') gs_pid=$($gs.Id) port1991=$($game.Count)"
+
+
+
+
+Đã chạy $env:PYTHONIOENCODING='utf-8'
+$env:V24_USER='001100'
+$env:V24_PASS='963963'
+$env:V24_LS_HOST='127.0.0.1'
+$env:V24_LS_PORT='1303'
+$env:V24_EXPECT_GS_HOST='127.0.0.1'
+$env:V24_EXPECT_GS_PORT='1991'
+python .\live_ls_probe.py
+
+
+
+
+
+
+
+
+
+Mốc network thật đã đạt: local LS trả 8001 mode=10, nhận đúng 8051, push 8017 (359 B), nhận 800C, trả 8064 = 127.0.0.1:1991; LIVE_LS_PROBE=PASS. Blocker giao thức trước đây chính là case sai 33105 (0x8151).
+Tôi thử mở client lần cuối để chốt GS/character screen. Khi UAC hiện, anh cần bấm Yes; sau đó tôi tự nhập và chọn server.
+
+
+
+
+Đã chạy các lệnhĐã chạy $ErrorActionPreference='Stop'
+$pythonw='C:\ProgramData\miniconda3\pythonw.exe'
+$script=(Resolve-Path -LiteralPath '.\ygame_launcher.py').Path
+$p=Start-Process -FilePath $pythonw -ArgumentList ('"'+$script+'"') -WorkingDirectory (Resolve-Path '.').Path -Verb RunAs -PassThru
+"elevated_launcher_pid=$($p.Id)"
+
+
+
+
+Đã chạy rg -n "33105|0x8151|LIVE_LS_PROBE|case 0x8051|runtime E2E" '..\GS\CODEBASE_MAP.md' '..\GS\GM_TOOL_LEDGER.md' '.\CLIENT_DEEP_MAP.md'
+
+
+
+
+Đã chạy $lines=Get-Content -LiteralPath '.\CLIENT_DEEP_MAP.md'; for($n=286;$n -le 322;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }; for($n=484;$n -le 510;$n++){ '{0}:{1}' -f $n,$lines[$n-1] }
+
+
+
+
+
+
+
+
+
+Tôi đang cập nhật tài liệu để người sau không lặp lại chính lỗi này: ghi rõ 33105 = 0x8151, trace trước sửa, wire probe sau sửa và ranh giới “socket probe PASS” khác với “YGOnline GUI PASS”. Đây là bằng chứng runtime mới, không phải suy luận tĩnh.
+
+
+
+
+Đã chỉnh sửa các tệp, đã chạy các lệnhĐã chỉnh sửa CODEBASE_MAP.md+5-0
+
+
+
+
+Đã chỉnh sửa GM_TOOL_LEDGER.md+7-0
+
+
+
+
+Đã chỉnh sửa CLIENT_DEEP_MAP.md+29-2
+
+
+
+
+
+
+Đã chạy $env:PYTHONPATH=(Resolve-Path '.\.analysis-deps').Path; python .\build_client_offsets.py
+
+
+
+
+Đã chạy $env:PYTHONIOENCODING='utf-8'; python -m py_compile .\ygame_launcher.py .\auto_e2e.py .\live_ls_probe.py .\test_launcher_compat.py; python -m unittest -v .\test_launcher_compat.py
+
+
+
+
+Đã chạy git diff --check; git diff --stat
+
+
+
+
+
+
+
+
+
+Các kiểm tra sau sửa hiện sạch: 4/4 test launcher PASS, map sinh lại 157 offset, git diff --check không lỗi, và live probe thật PASS. Tôi build Release lần cuối để bảo đảm sửa opcode/trace không chỉ tồn tại ở Debug.
+
+
+
+
+Đã chạy & 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Release /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+Shell
+$& 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe' '..\LS\loginServer.csproj' /t:Build /p:Configuration=Release /p:RuntimeIdentifier=win-x86 /p:AppendRuntimeIdentifierToOutputPath=false /m /nologo /v:minimal
+
+
+
+C:\Users\PC\.nuget\packages\system.resources.extensions\8.0.0\buildTransitive\net461\System.Resources.Extensions.targets(4,5): warning : System.Resources.Extensions 8.0.0 doesn't support net461 and has not been tested with it. Consider upgrading your TargetFramework to net462 or later. You may also set <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings> in the project file to ignore this warning and attempt to run in this unsupported configuration at your own risk. [D:\V24 cu\Truyen_ky\V24_China\LS\loginServer.csproj]
+D:\V24 cu\Truyen_ky\V24_China\LS\loginServer\Player.cs(672,10): warning CS0219: The variable 'flag' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\LS\loginServer.csproj]
+D:\V24 cu\Truyen_ky\V24_China\LS\loginServer\Player.cs(688,10): warning CS0219: The variable 'flag2' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\LS\loginServer.csproj]
+  loginServer -> D:\V24 cu\Truyen_ky\V24_China\LS\bin\Release\net461\loginServer.exe
+D:\V24 cu\Truyen_ky\V24_China\LS\loginServer\Player.cs(672,10): warning CS0219: The variable 'flag' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\LS\loginServer.csproj]
+D:\V24 cu\Truyen_ky\V24_China\LS\loginServer\Player.cs(688,10): warning CS0219: The variable 'flag2' is assigned but its value is never used [D:\V24 cu\Truyen_ky\V24_China\LS\loginServer.csproj]
+  loginServer -> D:\V24 cu\Truyen_ky\V24_China\LS\bin\Release\net461\loginServer.exe
+
+
+
+
+
+
+Thành công
+
+
+
+
+
+
+Lần UAC thứ ba cũng được Windows báo là “operation was canceled by the user”, nên tôi dừng việc gọi UAC lặp lại. Phần code/network đã được chốt và ghi tài liệu; tôi mở bản deep map trong Codex để anh đọc ngay. LS/GS vẫn đang chạy ẩn trên 1303/1445/1991.
+
+
+
+
+Đã chạy các lệnh, open in codexOpen in codex
+
+
+
+Đã chạy Get-Content -LiteralPath '..\LS\bin\Debug\net461\ls_wire_runtime.log' -Tail 24; Get-Process -Id 17936,40964 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Responding,StartTime,Path
+
+
+
+
+
+
+
+
+
+
+
+
+Không thua — đã tìm và sửa đúng lỗi quyết định:
+- Source dùng case 33105, nhưng 33105 = 0x8151; opcode thật 0x8051 = 32849. Vì vậy LS rơi xuống Dispose() và đóng socket im lặng.
+- Đã đổi thành case 0x8051, sửa framing 0x8017.
+- Runtime thật đã PASS:
+8000 → 8001 mode=10
+8051 → 8017 (359 B), state=2
+800C → 8064 (127.0.0.1:1991), state=3
+LIVE_LS_PROBE=PASS
+- LS Debug/Release: 0 error.
+- GS Debug: 0 error.
+- Launcher tests: 4/4 PASS.
+- Offset map: 157 điểm VA/RVA/RAW/hex.
+- Xác nhận network nằm trong YGOnline.exe; font.dll, ddraw.dll, s.cfg không chứa logic đăng nhập.
+Tài liệu và công cụ:
+- [CLIENT_DEEP_MAP.md](D:\\V24 cu\\Truyen_ky\\V24_China\\tools\\CLIENT_DEEP_MAP.md)
+- [CLIENT_OFFSETS.csv](D:\\V24 cu\\Truyen_ky\\V24_China\\tools\\CLIENT_OFFSETS.csv)
+- [Player.cs](D:\\V24 cu\\Truyen_ky\\V24_China\\LS\\loginServer\\Player.cs)
+- [live_ls_probe.py](D:\\V24 cu\\Truyen_ky\\V24_China\\tools\\live_ls_probe.py)
+- [ygame_launcher.py](D:\\V24 cu\\Truyen_ky\\V24_China\\tools\\ygame_launcher.py)
+Chỉ còn xác nhận chính YGOnline.exe kết nối GS và hiện màn hình nhân vật. Ba lần Windows đều trả về “operation was canceled by the user” tại UAC. LS/GS hiện vẫn chạy sẵn. Khi anh bảo mở lại, chỉ cần bấm Yes ở UAC; tôi sẽ tự thực hiện toàn bộ phần còn lại.

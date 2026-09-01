@@ -1523,12 +1523,19 @@ catch (Exception exLog)
 				case 8212:
 					版本验证(data, length);
 					break;
+				case 5688:
+					// 0x1638 (5688), KHÔNG phải 5696/0x1640:
+					// AA55 0800 id(4B) 3816 0000 55AA. Client gửi sau khi ACK cmd 2 res=0.
+					// Binary client chờ reply 0x1639 trước khi chuyển sang character-select.
+					ReplyClientInitHandshake();
+					break;
+				case 5684:
+					// 0x1634 (5684): client mới yêu cầu danh sách nhân vật (thay cmd 16 của client cũ).
+					// Pak-log 15:11: sau 0x1639 + key, client gửi AA55 0800 id 3416 0000 55AA rồi chờ.
+					ReplyV24CharacterList();
+					break;
 				case 5696:
-					// Client mới (YGOnline build này) gửi 5696 ngay sau cmd1 (log LogPak):
-					// AA55 0800 0000 0000 3816 0000 55AA — payload rỗng, KHÔNG có reply →
-					// client chờ mãi, không bao giờ gửi cmd 16 (char list) → kẹt "xin chờ".
-					// GS gốc xử lý gói này (native shell — không decompile được), trả cùng
-					// format key như 版本验证 để client có key mã hóa phiên và đi tiếp.
+					// Giữ hành vi 0x1640 cũ cho các client khác; không đồng nhất nó với 0x1638.
 					版本验证(data, length);
 					break;
 				case 836:
@@ -33368,7 +33375,7 @@ catch (Exception exLog)
 			// id (WorldID) @+4
 			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
 			// res = 0 @+12 (bytes 12..15 toàn 0 — tuyệt đối không ghi field nào vào 12..15)
-			// mode = 51 @+24
+			// mode = 51 @+24 (binary chỉ so mode với 6; giữ nguyên giá trị đã đối chứng)
 			Buffer.BlockCopy(BitConverter.GetBytes(51), 0, array, 24, 4);
 			num = 5;
 			if (base.Client != null)
@@ -34207,6 +34214,104 @@ catch (Exception exLog)
 		catch (Exception ex)
 		{
 			Form1.WriteLine(1, "连接登陆版本验证出错[" + base.ID_ToanServerCuaNhanVat + "]-[" + base.Client.ToString() + "]" + ex.Message);
+		}
+	}
+
+	/// <summary>
+	/// Reply cho request 0x1638 của YGOnline build hiện tại.
+	/// Client dispatcher VA 0x00964BE0 nhận command tại body+4 (wire+8),
+	/// nhánh 0x1639 tại VA 0x00964C11 chỉ đọc UInt16 ở body+0x0C (wire+16).
+	/// Giá trị 0 là thành công: state 7; khác 0 là state 2 và quay về luồng lỗi.
+	/// </summary>
+	public void ReplyClientInitHandshake()
+	{
+		try
+		{
+			// Wire layout (20B):
+			// AA55 | outer=0x000E | worldId u16 + reserved u16 | cmd=0x1639 |
+			// inner=0x0006 | reserved u32 | result u16=0 | 55AA
+			byte[] array = Converter.hexStringToByte("AA550E00000000003916060000000000000055AA");
+			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			if (base.Client != null)
+			{
+				base.Client.SendFullPacket_V22(array);
+			}
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "0x1639初始化确认发送出错[" + base.ID_ToanServerCuaNhanVat + "]" + ex.Message);
+		}
+	}
+
+	/// <summary>
+	/// Reply cmd 0x1635 (5685) cho request 0x1634 (5684) — danh sách nhân vật client mới.
+	/// Disassembly YGOnline.exe dispatcher (VA 0x00A3D561, nhánh 0x1635): client đọc
+	/// TỐI ĐA 12 record stride 0x2C bắt đầu tại body+8 (= wire+12 sau khi SendFullPakct
+	/// chèn 2 byte reserved tại wire+6). Mỗi record 44 byte:
+	///   +0x00 u32  ID nhân vật (so khớp danh sách nội bộ, [obj+0x584])
+	///   +0x04      tên nhân vật, null-terminated, inline (CString Assign)
+	///   +0x18      danh xưng/guild, null-terminated, tối đa 14 ký tự (cắt + \0)
+	///   +0x28 u16  → [obj+0x598] (dùng làm class/weapon hiển thị)
+	///   +0x2A u16  → [obj+0x59A] (dùng làm level hiển thị)
+	/// Buffer client cấp sẵn 12 slot stride 0x7E90 nên gửi đúng 12 record, các slot
+	/// không có nhân vật điền toàn 0 (id=0 khiến vòng so khớp bỏ qua).
+	/// </summary>
+	public void ReplyV24CharacterList()
+	{
+		try
+		{
+			const int recordCount = 12;
+			const int recordSize = 0x2C;
+			DataTable dataTable = DBA.GetDBToDataTable("select * from [TBL_XWWL_Char] where FLD_ID=@Userid order by FLD_INDEX", new SqlParameter[1] { SqlDBA.MakeInParam("@Userid", SqlDbType.VarChar, 30, base.Userid) });
+			byte[] body = new byte[recordCount * recordSize];
+			// Slot không có nhân vật PHẢI là id = -1 (0xFFFFFFFF):
+			// ctor client (VA 0xA3DA94) bỏ qua record id==-1, và UI-list (VA 0xA3D61A
+			// 'cmp [slot+4],-1; je skip') chỉ vẽ dòng có id != -1. id=0 ở record trống
+			// sẽ khớp slot 0 và ghi đè tên nhân vật bằng chuỗi rỗng → 12 dòng trắng.
+			for (int emptyIndex = 0; emptyIndex < recordCount; emptyIndex++)
+			{
+				Buffer.BlockCopy(BitConverter.GetBytes(-1), 0, body, emptyIndex * recordSize, 4);
+			}
+			if (dataTable != null)
+			{
+				int i = 0;
+				foreach (DataRow dataRow in dataTable.Rows)
+				{
+					if (i >= recordCount)
+					{
+						break;
+					}
+					byte[] record = new byte[recordSize];
+					Buffer.BlockCopy(BitConverter.GetBytes((int)dataRow["FLD_INDEX"]), 0, record, 0, 4);
+					byte[] nameBytes = Encoding.Default.GetBytes(dataRow["FLD_NAME"].ToString());
+					int nameLen = Math.Min(nameBytes.Length, 0x13);
+					Buffer.BlockCopy(nameBytes, 0, record, 4, nameLen);
+					Buffer.BlockCopy(BitConverter.GetBytes((int)dataRow["FLD_JOB"]), 0, record, 0x28, 2);
+					Buffer.BlockCopy(BitConverter.GetBytes((int)dataRow["FLD_LEVEL"]), 0, record, 0x2A, 2);
+					Buffer.BlockCopy(record, 0, body, i * recordSize, recordSize);
+					i++;
+				}
+				dataTable.Dispose();
+			}
+			// Wire: AA55 | outer u16 | id u16 + reserved u16 | cmd u16 | inner u16 | body | 55AA
+			byte[] array = new byte[12 + body.Length + 2];
+			array[0] = 0xAA;
+			array[1] = 0x55;
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)(array.Length - 6)), 0, array, 2, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)5685), 0, array, 8, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, array, 10, 2);
+			Buffer.BlockCopy(body, 0, array, 12, body.Length);
+			array[array.Length - 2] = 0x55;
+			array[array.Length - 1] = 0xAA;
+			if (base.Client != null)
+			{
+				base.Client.SendFullPacket_V22(array);
+			}
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "0x1635人物列表发送出错[" + base.ID_ToanServerCuaNhanVat + "]" + ex.Message);
 		}
 	}
 
@@ -35836,6 +35941,48 @@ catch (Exception exLog)
 		}
 	}
 
+	// Layout command 0x0011 của đúng YGOnline.exe SHA-256
+	// 45fccb817281e6efb6e0231afcacdb895e3b80bc2e1d261a34a64b8ebd7c9e7f.
+	// Client dispatcher VA 0x00A37AEE dùng body = wire + 4:
+	//   body+0x08 -> slot, body+0x09 -> dữ liệu nhân vật,
+	//   body+0xC9 -> khối trang bị dài 0xE60,
+	//   body+0xF29 -> FLD_JQ, body+0xF2D -> qword phụ,
+	//   body+0xF35 -> hằng cuối.
+	// Sau khi NetState.SendFullPakct chèn 2 byte reserved tại wire+6,
+	// các offset body trên lần lượt tương ứng template+10, +11, +203,
+	// +3883, +3887 và +3895.
+	private const int V24CharacterEquipmentOffset = 203;
+	private const int V24CharacterEquipmentLength = 0xE60;
+	private const int V24CharacterMoneyOffset = V24CharacterEquipmentOffset + V24CharacterEquipmentLength;
+	private const int V24CharacterAuxQwordOffset = V24CharacterMoneyOffset + 4;
+	private const int V24CharacterFinalDwordOffset = V24CharacterAuxQwordOffset + 8;
+	private const int V24CharacterTemplateLength = V24CharacterFinalDwordOffset + 6;
+	private const int LegacyCharacterMoneyOffset = 2839;
+
+	private static byte[] BuildV24CharacterListTemplate(byte[] legacyTemplate)
+	{
+		if (legacyTemplate == null || legacyTemplate.Length < LegacyCharacterMoneyOffset + 6)
+		{
+			throw new ArgumentException("Legacy character-list template is incomplete.", "legacyTemplate");
+		}
+
+		byte[] array = new byte[V24CharacterTemplateLength];
+		// Giữ nguyên toàn bộ header, thông tin cơ bản và vùng trang bị cũ;
+		// phần tăng thêm của block 0xE60 được zero-fill an toàn.
+		Buffer.BlockCopy(legacyTemplate, 0, array, 0, LegacyCharacterMoneyOffset);
+
+		// Đây là template trước bước chèn reserved của SendFullPakct.
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(array.Length - 6)), 0, array, 2, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(array.Length - 12)), 0, array, 8, 2);
+
+		// Template cũ kết thúc bằng dword 0x04C4B517 rồi 55AA. Dời đúng
+		// dword này tới vị trí mà parser V24 đọc ở body+0xF35.
+		Buffer.BlockCopy(legacyTemplate, legacyTemplate.Length - 6, array, V24CharacterFinalDwordOffset, 4);
+		array[array.Length - 2] = 0x55;
+		array[array.Length - 1] = 0xAA;
+		return array;
+	}
+
 	public void 获取人物列表(byte[] data, int length)
 	{
 		try
@@ -35874,7 +36021,7 @@ catch (Exception exLog)
 							allChars.TryRemove(key, out var _);
 						}
 						allChars.TryAdd(key, text);
-						byte[] array2 = Converter.hexStringToByte(hex);
+						byte[] array2 = BuildV24CharacterListTemplate(Converter.hexStringToByte(hex));
 						Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array2, 4, 2);
 						byte[] bytes = Encoding.Default.GetBytes(text);
 						byte[] bytes2 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_ZX"]);
@@ -35904,7 +36051,7 @@ catch (Exception exLog)
 							userNameBp.Dispose();
 						}
 						byte[] bytes12 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_JQ"]);
-						Buffer.BlockCopy(bytes12, 0, array2, 2839, bytes12.Length);
+						Buffer.BlockCopy(bytes12, 0, array2, V24CharacterMoneyOffset, bytes12.Length);
 						array2[10] = byte.Parse(key.ToString());
 						Buffer.BlockCopy(bytes, 0, array2, 11, bytes.Length);
 						Buffer.BlockCopy(bytes2, 0, array2, 49, 2);

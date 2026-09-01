@@ -1,0 +1,207 @@
+Dưới đây là **Kế hoạch Triển khai Chi tiết (Execution Blueprint)** được thiết kế chuẩn hoá theo dạng **Modular Protocol**. Bạn có thể dùng tài liệu này để chỉ đạo trực tiếp cho Lập trình viên hoặc dán từng đoạn kịch bản (Prompt) cho AI tự động thực thi.
+
+---
+
+### I. CÔNG NGHỆ CẦN DÙNG (TECH STACK CỐ ĐỊNH)
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      DATA PIPELINE (Chạy trên máy Dev)                   │
+│                                                                         │
+│  Python 3.11+ ──> (Gemini API) ──> (Edge-TTS) ──> SQLite (SQLCipher)    │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     │ Export: k12_data.enc.db
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      MOBILE APP (Chạy trên iOS & Android)               │
+│                                                                         │
+│  Flutter (Dart) ──> sqflite_sqlcipher ──> speech_to_text / flutter_tts  │
+│  ├── Bypass AI Cost via User Gemini API Key (Flutter Secure Storage)    │
+│  └── Offline SM-2 Repetition Engine & OS Local Notifications            │
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     │ Sync dữ liệu siêu nhẹ (JSON)
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      BACKEND SERVER (Chạy trên Cloud)                   │
+│                                                                         │
+│  Node.js (TypeScript) + Express ──> PostgreSQL ──> Cloudflare R2 (CDN)  │
+└─────────────────────────────────────────────────────────────────────────┘
+
+```
+
+---
+
+### II. QUY TRÌNH 5 BƯỚC PHÁT TRIỂN & CÁCH CHO AI LÀM
+
+#### BƯỚC 1: XÂY DỰNG DATA PIPELINE (Python)
+
+* **Mục tiêu:** Cào data thô Mochi $\rightarrow$ Dùng Gemini làm sạch & viết lại 100% $\rightarrow$ Render Audio/Ảnh $\rightarrow$ Đóng gói CSDL mã hóa.
+
+##### 📜 Kịch bản lệnh giao cho AI (Prompt 1.1 - Cào & Làm sạch Data):
+
+```text
+[CONTEXT]
+Chúng ta đang xây dựng Data Pipeline cho App học tiếng Anh K12 Local-first.
+
+[TASK]
+Viết một script Python 'scripts/data_pipeline.py' thực hiện các bước sau:
+1. Đọc file JSON thô cào từ Mochi tại 'data/raw_mochi.json'.
+2. Sử dụng thư viện 'google-generativeai' (Gemini 1.5 Flash) để xử lý từng từ vựng:
+   - Giữ nguyên: word, phonetic.
+   - Paraphrase 'meaning' theo chuẩn SGK Bộ Giáo Dục K12.
+   - Viết MỚI 100% 'example_en' (đơn giản cho K12) và 'example_vi'.
+   - Tạo 3 đáp án nhiễu 'distractors' bằng tiếng Việt.
+3. Xuất ra file 'data/clean_k12_data.json'.
+4. Tạo thêm script 'scripts/build_db.py' nạp dữ liệu trên vào SQLite, mã hóa bằng SQLCipher với secret key 'MySecureKey123', lưu tại 'assets/database/k12_data.enc.db'.
+
+[OUTPUT FORMAT]
+Trả về code Python hoàn chỉnh, sạch sẽ và có log tiến độ chi tiết.
+
+```
+
+---
+
+#### BƯỚC 2: PHÁT TRIỂN CORE ENGINE MOBILE (Flutter)
+
+* **Mục tiêu:** Tích hợp CSDL mã hóa, viết thuật toán SM-2, hệ thống Chat Voice/Text dùng Gemini Key cá nhân và Local Notification.
+
+##### 📜 Kịch bản lệnh giao cho AI (Prompt 2.1 - SQLite & Thuật toán SM-2):
+
+```text
+[CONTEXT]
+Dự án Flutter K12 English Learning App (Local-first).
+
+[TASK]
+Xây dựng 2 file core service trong Flutter:
+1. 'lib/core/services/database_service.dart':
+   - Sử dụng package 'sqflite_sqlcipher'.
+   - Mở file CSDL 'k12_data.enc.db' từ Assets với secret key mã hóa.
+   - Viết các hàm Query lấy bài học theo Lớp (1-12) và cập nhật tiến độ.
+
+2. 'lib/core/algorithm/sm2_engine.dart':
+   - Cài đặt thuật toán SuperMemo 2 (SM-2) tính toán: easiness_factor, interval_days, next_review_at dựa trên điểm đánh giá (0-5) của học sinh.
+   - Cập nhật kết quả tính toán trực tiếp vào bảng 'spaced_repetition' ở Local DB.
+
+[OUTPUT FORMAT]
+Trả về mã nguồn Dart hoàn chỉnh theo kiến trúc Clean Architecture.
+
+```
+
+##### 📜 Kịch bản lệnh giao cho AI (Prompt 2.2 - Voice/Text Chat Web via User BYOK):
+
+```text
+[CONTEXT]
+Tính năng AI Voice/Text Chat Tutor bằng Gemini API Key cá nhân của người dùng.
+
+[TASK]
+Viết module 'lib/features/chat/ai_chat_service.dart' trong Flutter:
+1. Đọc Gemini API Key được lưu an toàn trong 'FlutterSecureStorage'.
+2. Viết hàm 'sendMessageToGemini(String userMessage)':
+   - Chèn System Prompt đóng vai Gia sư tiếng Anh K12 thân thiện, luôn sửa lỗi ngữ pháp nhẹ nhàng.
+   - Gọi trực tiếp REST API của Gemini (gemini-1.5-flash).
+3. Tích hợp 'speech_to_text' để bắt giọng nói người dùng $\rightarrow$ Chuyển thành văn bản.
+4. Tích hợp 'flutter_tts' để đọc phản hồi của Gemini ra loa.
+5. Lưu toàn bộ tin nhắn vào bảng 'chat_messages' dưới SQLite Local.
+
+[OUTPUT FORMAT]
+Trả về mã nguồn Dart đầy đủ tích hợp UI Chat bong bóng (Bubble Chat).
+
+```
+
+---
+
+#### BƯỚC 3: PHÁT TRIỂN BACKEND SERVER (Node.js + TypeScript)
+
+* **Mục tiêu:** Quản lý Đăng nhập Google, Mã kích hoạt gói học (Activation Code) và API Đồng bộ tiến độ siêu nhẹ.
+
+##### 📜 Kịch bản lệnh giao cho AI (Prompt 3.1 - Backend License & Sync API):
+
+```text
+[CONTEXT]
+Backend Server Node.js + TypeScript + PostgreSQL cho App K12.
+
+[TASK]
+Xây dựng các REST API Endpoints trong Express:
+1. 'POST /api/v1/auth/google': Xác thực Google ID Token và tạo User.
+2. 'POST /api/v1/license/activate': Nhập mã cào (Activation Code) để kích hoạt gói học (Lớp 1-5, 6-9, 10-12 hoặc Trọn đời).
+3. 'POST /api/v1/sync/delta': Nhận mảng JSON chứa các từ vựng đã học ở Local (chỉ những bản ghi chưa sync) và UPSERT vào PostgreSQL.
+
+[OUTPUT FORMAT]
+Trả về mã nguồn TypeScript hoàn chỉnh cùng file Dockerfile để deploy.
+
+```
+
+---
+
+### III. KẾ HOẠCH KIỂM THỬ (TESTING STRATEGY)
+
+Để đảm bảo ứng dụng đạt chuẩn thương mại và không giật/lag, quy trình Test được chia làm 4 cấp độ:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│ 1. TEST OFFLINE HOÀN TOÀN (Airplane Mode Test)                        │
+│    Bật chế độ máy bay -> Mở App -> Học bài -> Kiểm tra xem DB SQLite   │
+│    và Thuật toán SM-2 có lưu tiến độ & nổ Local Notification không.   │
+├────────────────────────────────────────────────────────────────────────┤
+│ 2. TEST GEMINI API KEY CÁ NHÂN (BYOK Test)                             │
+│    Nhập Key sai -> Báo lỗi đúng; Nhập Key đúng -> Chat Voice/Text      │
+│    phản hồi < 2 giây; Test nhận diện giọng nói khi nói ngọng/sai.      │
+├────────────────────────────────────────────────────────────────────────┤
+│ 3. TEST DUNG LƯỢNG & TỐC ĐỘ (Performance Test)                         │
+│    Test trên thiết bị Android RAM 2GB/3GB cũ. Đảm bảo dung lượng App   │
+│    ban đầu < 50MB. Kiểm tra tính năng tải Zip Asset theo Lớp.         │
+├────────────────────────────────────────────────────────────────────────┤
+│ 4. TEST BẢO MẬT (Security Test)                                        │
+│    Dùng công cụ Ripping/Decompile APK/IPA xem có rút được file SQLite  │
+│    hay Gemini Key cá nhân ra không (Đảm bảo SQLCipher đã khóa 100%).  │
+└────────────────────────────────────────────────────────────────────────┘
+
+```
+
+---
+
+### IV. QUY TRÌNH TRIỂN KHAI VÀ PHÁT HÀNH (DEPLOYMENT & LAUNCH)
+
+```
+[Build Assets & Data] ──> [Submit App Store / Google Play] ──> [Deploy Server] ──> [Bán hàng & Vận hành]
+
+```
+
+1. **Phát hành Data Asset lên Cloud:** Nén các gói hình ảnh/âm thanh theo từng Lớp (`class_1.zip` ... `class_12.zip`) tải lên **Cloudflare R2**.
+2. **Đăng ký Tài khoản Developer:**
+* **Apple Developer Program:** $99/năm (Chuẩn bị App Privacy, Điều khoản COPPA trẻ em).
+* **Google Play Console:** $25 (Tạo danh mục ứng dụng Giáo dục/Gia đình).
+
+
+3. **Triển khai Backend Server:** Deploy Node.js API lên các nền tảng VPS tối ưu chi phí như **Render / Fly.io / DigitalOcean** ($5 - $10/tháng) kết hợp CSDL PostgreSQL Managed.
+4. **Vận hành Kênh Bán hàng:**
+* In **Thẻ cào Mã kích hoạt (Activation Code)** bán ship COD hoặc phân phối qua Đại lý/Giáo viên.
+* Mở cổng thanh toán tự động qua **In-App Purchase (Apple/Google Pay)** trực tiếp trong ứng dụng.
+
+
+
+---
+
+### V. FILE TRẠNG THÁI MẪU (PROJECT_STATE.md)
+
+Tạo file này ở thư mục gốc dự án để bất kỳ AI hay Dev nào mở ra cũng biết công việc đang ở đâu:
+
+```markdown
+# PROJECT STATE: K12 ENGLISH APP
+
+## CURRENT STATUS
+- **Active Phase**: Phase 1 - Data Pipeline
+- **Active Module**: Module 1.1 - Data Legalizer Script
+- **Status**: IN_PROGRESS
+
+## LOGS
+- [x] Phase 0: Project Setup & Architecture Agreement
+- [/] Phase 1: Data Pipeline (Python + Gemini API + SQLCipher)
+- [ ] Phase 2: Mobile Core Engine (Flutter + SM-2 + Voice Chat)
+- [ ] Phase 3: Backend & Sync API (Node.js + PostgreSQL)
+- [ ] Phase 4: QA Testing & Security Audit
+- [ ] Phase 5: Production Deployment & Store Release
+
+```
+
+Bây giờ bạn đã có đầy đủ khung kỹ thuật và kịch bản. Bạn có thể sao chép ngay **Prompt 1.1** ở Bước 1 và dán cho AI để bắt đầu viết mã nguồn cho hệ thống!

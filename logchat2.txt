@@ -1,0 +1,356 @@
+Đúng rồi, tôi đã xác định được vì sao bạn “biết là có `s.cfg` nhưng vào thư mục lại không thấy”.
+
+`YulgangLogin.exe` **nhúng `s.cfg` bên trong chính file EXE dưới dạng resource**, chứ không để `s.cfg` tồn tại thường trực trên ổ đĩa. Khi launcher chạy, nó lấy resource đó ra, tạo:
+
+```text
+<game root>\datas\fx\s.cfg
+```
+
+ghi dữ liệu vào file, dùng nó trong quá trình khởi động, rồi về sau gọi thẳng:
+
+```text
+DeleteFileW(...\datas\fx\s.cfg)
+```
+
+để xóa nó. Vì vậy đây chủ yếu là **file tạm**, không phải do Explorer không hiển thị.
+
+Tôi còn xác nhận được chính xác quá trình tạo file:
+
+```text
+FindResourceW:
+  type = 10 (RT_RCDATA)
+  id   = 500
+
+↓ LoadResource
+↓ LockResource
+↓ SizeofResource
+
+CreateFileW(...\datas\fx\s.cfg)
+  disposition = CREATE_ALWAYS
+
+↓ WriteFile
+↓ Flush/Close
+...
+↓ DeleteFileW(...\datas\fx\s.cfg)
+```
+
+Resource được nhúng có kích thước **59.392 byte**, và điều đáng chú ý nhất là CRC32 của nó chính xác:
+
+```text
+0x645D8DE0
+```
+
+Đây **chính xác là CRC mà `font.dll` yêu cầu**.
+
+Vậy câu chuyện đã khép kín:
+
+```text
+YulgangLogin.exe
+      ↓
+extract resource #500
+      ↓
+datas\fx\s.cfg
+CRC = 645D8DE0
+      ↓
+YGOnline/font.dll kiểm tra
+      ↓
+đúng CRC → tiếp tục
+      ↓
+launcher cleanup
+      ↓
+DeleteFileW(s.cfg)
+```
+
+Ngoài ra, `s.cfg` này mặc dù đuôi `.cfg` nhưng **thực chất lại là một PE32 executable 32-bit**, bắt đầu bằng `MZ`, chứ không phải file cấu hình text thông thường.
+
+Tôi đã trích nguyên bản `s.cfg` từ resource trong `YulgangLogin.exe` cho bạn, không sửa một byte nào:
+
+[Download s.cfg được trích từ launcher](sandbox:/mnt/data/s.cfg)
+
+SHA-256:
+
+```text
+da083f1537f8ceb9f52a00abf1a7baf2acbc1f88d6b7ef83adb9f0c513294ad3
+```
+
+CRC32:
+
+```text
+645D8DE0
+```
+
+### Có thêm một chi tiết quan trọng
+
+`launcher.ini` của bạn đặt:
+
+```text
+game_exe=Client\YGOnline.exe
+game_dir=.
+```
+
+nên launcher được thiết kế với **game root là thư mục chứa launcher**, còn game executable nằm trong `Client\`. 
+
+Do đó nếu:
+
+```text
+D:\V24 cu\YulgangOnline\YulgangLogin.exe
+```
+
+thì `s.cfg` đúng phải xuất hiện tạm tại:
+
+```text
+D:\V24 cu\YulgangOnline\datas\fx\s.cfg
+```
+
+**không phải:**
+
+```text
+D:\V24 cu\YulgangOnline\Client\datas\fx\s.cfg
+```
+
+Điều này cũng xác nhận nhận định trước của chúng ta rằng script kiểm tra `Client\datas\fx\s.cfg` đã nhìn nhầm chỗ.
+
+Và tôi sẽ sửa lại một giả thuyết trước đó: với `YulgangLogin.exe` này, **không có bằng chứng nó đặt `s.cfg` thành Hidden/System**. Ngược lại, bằng chứng rõ ràng là **nó tạo rồi xóa file**.
+
+Nếu bạn muốn bắt tận mắt trên Windows, chạy launcher rồi ngay lập tức dùng:
+
+```bat
+dir /a "D:\V24 cu\YulgangOnline\datas\fx\s.cfg"
+```
+
+hoặc dùng Process Monitor lọc:
+
+```text
+Path ends with \datas\fx\s.cfg
+```
+
+bạn sẽ thấy chuỗi `CreateFile → WriteFile → ... → DeleteFile`.
+
+Phát hiện này rất quan trọng, vì giờ **chúng ta không còn phải đi tìm một `s.cfg` bí ẩn nữa**. File chuẩn đã nằm ngay trong launcher và tôi đã trích được đúng bản CRC mà `font.dll` đòi hỏi.
+Đã đọc `GS.zip` và đối chiếu luôn với `LS.zip`. Bây giờ có một kết luận **rất mạnh và cụ thể**:
+
+### Lỗi `0x8051` ở LoginServer là CONFIRMED
+
+`LS/loginServer/Player.cs` hiện chỉ nhận đúng 4 opcode:
+
+```text
+0x8000 = 32768  → 得到ID / login
+0x800A = 32778  → version validation
+0x800C = 32780  → select server
+0x8016 = 32790  → get server list
+```
+
+Bất kỳ opcode nào khác đều chạy:
+
+```csharp
+if (Client != null)
+{
+    Client.Dispose();
+    Client = null;
+}
+```
+
+Do đó khi **YGOnline.exe thật gửi `0x8051`**, LoginServer hiện tại **chắc chắn disconnect client**.
+
+Điều này xác nhận trực tiếp nhận định trước trong log rằng client mới có thêm `0x8051` nhưng LS cũ không xử lý nó. 
+
+### Flow LS hiện tại thực chất là
+
+```text
+CLIENT → LS : 0x8000
+LS     → CLIENT : 0x8001
+
+CLIENT → LS : 0x800A
+LS     → CLIENT : 0x810B
+
+CLIENT → LS : 0x8016
+LS     → CLIENT : 0x8017
+
+CLIENT → LS : 0x800C
+LS     → CLIENT : 0x8064
+                 └─ IP + port GameServer
+```
+
+`0x8001`, `0x8017`, `0x8064` đều khớp với các handler mà chúng ta đã thấy trong `YGOnline.exe`. Log cũng đã xác nhận client tự xử lý các opcode này. 
+
+Nhưng client build này còn có:
+
+```text
+CLIENT → LS : 0x8051
+             u16(32)
+             digest[32]
+
+LS → CLIENT : 0x8052
+              ...
+```
+
+và LS của bạn **không có hai bước này**.
+
+---
+
+### GS.zip cũng giúp chốt kiến trúc
+
+GS dùng framing đúng kiểu mà chúng ta reverse từ client:
+
+```text
+AA 55
+[length]
+...
+55 AA
+```
+
+Trong `NetState.HandleReceive()` nó thực sự kiểm:
+
+```text
+buff[0] == 0xAA
+buff[1] == 0x55
+
+...
+
+buff[end-2] == 0x55
+buff[end-1] == 0xAA
+```
+
+sau đó mới decrypt nếu cần và chuyển sang:
+
+```csharp
+Player.ManagePacket(...)
+```
+
+Vì vậy phần `AA55` không còn nghi vấn.
+
+### Login GS hoàn toàn khác login LS
+
+Sau khi client nhận `0x8064`, nó mới kết nối GameServer.
+
+GS sau đó xử lý những command riêng như:
+
+```text
+1     → connection login
+16    → character list
+5     → character login
+20    → create character
+30    → delete character
+56    → character exists
+211/218 → channel switching
+```
+
+Điểm rất hay là GS không tự tin tưởng client hoàn toàn.
+
+Khi client gửi command `1`, GS đọc username rồi gửi một message **nội bộ sang LS**:
+
+```text
+用户登陆|
+USER|
+CLIENT_IP|
+SERVER_ID|
+WORLD_ID|
+BOUND_ACCOUNT|
+0|
+NULL
+```
+
+LS kiểm tra session/account rồi trả lại GS.
+
+GS sau khi được LS xác nhận mới chạy:
+
+```text
+连接登陆2(...)
+```
+
+→ load account từ SQL
+→ đánh dấu connection đã login
+→ gửi acknowledgement cho client.
+
+Nghĩa là kiến trúc thực tế là:
+
+```text
+           LOGIN PHASE
+YGOnline ───────────────→ LS
+          0x8000
+          0x8051   ← đang chết ở đây
+          ...
+          0x800C
+              ↓
+           0x8064
+          GS IP/PORT
+              │
+              ▼
+          GAME PHASE
+
+YGOnline ───────────────→ GS
+          AA55 packets
+              │
+              │ verify account
+              ▼
+             LS
+              │
+              ▼
+             GS
+              │
+              ▼
+          character list
+          character login
+          Start game
+```
+
+### Điều này cũng nói rằng GS hiện chưa phải nơi cần sửa
+
+Client hiện phải **vượt hết LoginServer trước** rồi mới tới GS.
+
+Cho nên bây giờ không nên mất thời gian debug character packet, map, GS encryption v.v.
+
+**Blocker số 1 hiện tại là LS compatibility với client mới.**
+
+---
+
+Có thêm một điểm thú vị: parser `0x8000` của LS hiện khá cổ.
+
+Nó đọc:
+
+```text
+data[4]              = username length
+data[6...]           = username
+
+data[6 + userLen]    = password length
+data[8 + userLen...] = password
+```
+
+Sau đó gần như bỏ qua phần còn lại.
+
+Điều này giải thích tại sao một packet Python đơn giản vẫn có thể đăng nhập: server chỉ cần user/password ở đầu payload.
+
+Nhưng **client thật chứa thêm các field**, và sau đó lại chạy handshake `0x8051`.
+
+Vì vậy Python launcher “login OK” trước đây chỉ chứng minh:
+
+> username/password parser của LS hoạt động.
+
+Nó **không chứng minh protocol của YGOnline.exe tương thích với LS**. Đây chính là nhầm lẫn đã kéo việc debug đi rất xa.
+
+---
+
+## Bây giờ tôi cần ít hơn trước rất nhiều
+
+`Client + tools + launcher + LS + GS` hiện đã đủ để hiểu kiến trúc tổng thể.
+
+Thứ còn giá trị nhất nếu bạn có là **capture gốc `.bin` của LS**, đặc biệt đoạn:
+
+```text
+0x8000
+↓
+server response
+↓
+0x8051
+↓
+0x8052
+↓
+...
+0x8017
+↓
+0x8064
+```
+
+Có capture đó tôi có thể chốt **byte-for-byte cấu trúc `0x8052`** và xem digest 32 byte của `0x8051` có thực sự được server kiểm tra hay chỉ là handshake.
+
+Nếu không tìm được capture thì vẫn tiếp tục được: bước tiếp theo sẽ là **reverse chính handler `0x8052` trong YGOnline.exe và viết compatibility handler cho LS**, thay vì tiếp tục phân tích lan sang GS.

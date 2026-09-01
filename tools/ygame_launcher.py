@@ -54,6 +54,9 @@ S_CFG_SHA256 = "da083f1537f8ceb9f52a00abf1a7baf2acbc1f88d6b7ef83adb9f0c513294ad3
 S_CFG_CRC32 = 0x645D8DE0
 PROXY_HOST = "127.0.0.1"
 PROXY_PORT_DEFAULT = 13040
+# Proxy thứ hai cho đường GS: rewrite port trong reply 0x8064 của LS trỏ tới
+# proxy này để mọi packet AA55 client↔GS đều hiện trong trace.
+GS_PROXY_PORT_DEFAULT = 13140
 MAX_LS_FRAME_PAYLOAD = 1024 * 1024
 
 
@@ -417,10 +420,22 @@ def _trace_tcp_chunk(direction, data, log, verbose):
     """Log một TCP chunk mà không giả rằng ranh giới recv là ranh giới packet.
 
     Login request/reply có chứa credential nên luôn bị che, kể cả khi verbose bật.
+    Packet GS (AA55...) hiện thêm command tại offset 8 (sau 2 byte magic + 2 len
+    + 2 id-reserved + 2 cmd) cho trace đường game dễ đối chiếu log GS.
     """
     opcode = struct.unpack_from("<H", data, 0)[0] if len(data) >= 2 else None
-    opcode_text = "0x%04X" % opcode if opcode is not None else "<partial>"
-    if opcode in (0x8000, 0x8001):
+    if data[:2] == b"\xAA\x55" and len(data) >= 10:
+        cmd = struct.unpack_from("<H", data, 8)[0]
+        opcode_text = "AA55 cmd=0x%04X" % cmd
+        opcode = "AA55"
+        credential = False
+    elif opcode is not None:
+        opcode_text = "0x%04X" % opcode
+        credential = opcode in (0x8000, 0x8001)
+    else:
+        opcode_text = "<partial>"
+        credential = False
+    if credential:
         log("[native %s] %s, %d B (credential bytes đã ẩn)" % (
             direction, opcode_text, len(data)))
     elif verbose:
@@ -433,12 +448,18 @@ def _trace_tcp_chunk(direction, data, log, verbose):
 
 def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                           ready_event=None, stop_event=None, state=None,
-                          verbose=True):
+                          verbose=True, direction_prefix="LS",
+                          rewrite_gs_endpoint=None):
     """Proxy trace thuần TCP: không parse, không sửa và không sinh packet LS.
 
     Đây là mode mặc định cho LS đã bật `新协议=1`. Việc log theo TCP chunk chỉ
     phục vụ quan sát; mọi byte được forward nguyên thứ tự, kể cả khi nhiều frame
     bị gộp trong một recv.
+
+    direction_prefix: nhãn log ("LS" cho đường login, "GS" cho đường game).
+    rewrite_gs_endpoint: (host, port) — nếu đặt, mọi reply 0x8064 của LS sẽ bị
+    rewrite IP/port GS trỏ tới proxy GS để client nối qua proxy (bắt được cả
+    đường game). Reply 0x8064 layout: [64 80][len2][ip_len2@4][ip][port2]...
     """
     if stop_event is None:
         stop_event = threading.Event()
@@ -452,19 +473,47 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
         server.settimeout(0.5)
     except OSError as exc:
         state["error"] = str(exc)
-        log("[native] LỖI bind %s:%d: %s" % (PROXY_HOST, listen_port, exc))
+        log("[%s] LỖI bind %s:%d: %s" % (direction_prefix, PROXY_HOST, listen_port, exc))
         if ready_event:
             ready_event.set()
         server.close()
         return
 
-    actual_port = server.getsockname()[1]
-    state["listening"] = True
-    state["port"] = actual_port
-    log("[native] trace nguyên byte %s:%d -> %s:%d" % (
-        PROXY_HOST, actual_port, target_host, target_port))
-    if ready_event:
-        ready_event.set()
+    def rewrite_8064(buf):
+        """Rewrite IP/port GS trong mọi frame 0x8064 có trong buf (trả buf mới).
+
+        Frame: [64 80][len2][ip_len2@4][ip@6..][port u16 LE]. Chỉ sửa khi frame
+        nằm trọn trong buf; IP mới dài hơn/bằng cũ không được (đổi len frame),
+        nên chỉ hỗ trợ IP ASCII cùng độ dài (127.0.0.1 → 127.0.0.1) và luôn ghi
+        đè port. Frame 0x8064 xuất hiện ở đầu reply LS, không nằm giữa chunk.
+        """
+        if rewrite_gs_endpoint is None:
+            return buf
+        new_host, new_port = rewrite_gs_endpoint
+        host_bytes = new_host.encode("ascii")
+        out = bytearray(buf)
+        pos = 0
+        while True:
+            idx = out.find(b"\x64\x80", pos)
+            if idx < 0 or idx + 8 > len(out):
+                break
+            ip_len = struct.unpack_from("<H", out, idx + 4)[0]
+            port_off = idx + 6 + ip_len
+            if ip_len < 1 or ip_len > 64 or port_off + 2 > len(out):
+                pos = idx + 2
+                continue
+            old_ip = bytes(out[idx + 6:idx + 6 + ip_len]).decode("ascii", "replace")
+            old_port = struct.unpack_from("<H", out, port_off)[0]
+            if ip_len != len(host_bytes):
+                log("[%s] ⚠ rewrite 0x8064 bỏ qua: IP cũ %r dài khác IP mới %r"
+                    % (direction_prefix, old_ip, new_host))
+            else:
+                out[idx + 6:idx + 6 + ip_len] = host_bytes
+            struct.pack_into("<H", out, port_off, new_port)
+            log("[%s] rewrite 0x8064: %s:%d → %s:%d"
+                % (direction_prefix, old_ip, old_port, new_host, new_port))
+            pos = port_off + 2
+        return bytes(out)
 
     def handle_session(client, address):
         target = None
@@ -473,9 +522,14 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
             target = socket.create_connection((target_host, target_port), timeout=8)
             client.settimeout(0.5)
             target.settimeout(0.5)
-            log("[native] YGOnline socket %s:%s đã nối LS thật" % address[:2])
+            log("[%s] YGOnline socket %s:%s đã nối %s thật"
+                % (direction_prefix, address[0], address[1], direction_prefix))
+
+            # Buffer cho rewrite 0x8064: LS chỉ gửi frame này một lần, đầu stream.
+            rewrite_pending = rewrite_gs_endpoint is not None
 
             def pump(source, destination, direction):
+                nonlocal rewrite_pending
                 try:
                     while not stop_event.is_set() and not session_done.is_set():
                         try:
@@ -484,11 +538,14 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                             continue
                         if not data:
                             break
+                        if rewrite_pending and direction.startswith(direction_prefix):
+                            data = rewrite_8064(data)
+                            rewrite_pending = False
                         _trace_tcp_chunk(direction, data, log, verbose)
                         destination.sendall(data)
                 except (ConnectionError, OSError) as exc:
                     if not stop_event.is_set():
-                        log("[native] %s dừng: %s" % (direction, exc))
+                        log("[%s] %s dừng: %s" % (direction_prefix, direction, exc))
                 finally:
                     session_done.set()
                     try:
@@ -497,15 +554,15 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                         pass
 
             up = threading.Thread(
-                target=pump, args=(client, target, "C→LS"), daemon=True)
+                target=pump, args=(client, target, "C→%s" % direction_prefix), daemon=True)
             down = threading.Thread(
-                target=pump, args=(target, client, "LS→C"), daemon=True)
+                target=pump, args=(target, client, "%s→C" % direction_prefix), daemon=True)
             up.start()
             down.start()
             while not stop_event.is_set() and not session_done.wait(0.25):
                 pass
         except (ConnectionError, OSError) as exc:
-            log("[native] đóng phiên: %s" % exc)
+            log("[%s] đóng phiên: %s" % (direction_prefix, exc))
         finally:
             session_done.set()
             try:
@@ -518,6 +575,18 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                 except OSError:
                     pass
 
+    actual_port = None
+    try:
+        server_bind = server.getsockname()
+        actual_port = server_bind[1]
+    except OSError:
+        pass
+    state["listening"] = True
+    state["port"] = actual_port or listen_port
+    log("[%s] trace nguyên byte %s:%d -> %s:%d" % (
+        direction_prefix, PROXY_HOST, listen_port, target_host, target_port))
+    if ready_event:
+        ready_event.set()
     try:
         while not stop_event.is_set():
             try:
@@ -653,6 +722,20 @@ def run_proxy(listen_port, target_host, target_port, log):
 
 
 def main():
+    # Các cờ CLI không chứa credential và được giữ nguyên qua ShellExecuteW
+    # khi launcher tự nâng quyền. Biến môi trường có thể bị mất ở ranh giới UAC,
+    # nên smoke-test tự động ưu tiên cờ này rồi dùng user/pass đã lưu cục bộ.
+    cli_args = sys.argv[1:]
+    auto_login_requested = (
+        os.environ.get("V24_AUTO_LOGIN") == "1"
+        or "--auto-login" in cli_args
+    )
+    runtime_log_file = os.environ.get("V24_LOG_FILE")
+    if "--log-file" in cli_args:
+        log_index = cli_args.index("--log-file")
+        if log_index + 1 < len(cli_args):
+            runtime_log_file = os.path.abspath(cli_args[log_index + 1])
+
     # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
     # để Popen không bắn WinError 740. Tự elevate 1 lần qua UAC.
     if True:  # áp cho cả script lẫn exe
@@ -780,16 +863,14 @@ def main():
             pass
 
     def plog(msg):
-        log_file = os.environ.get("V24_LOG_FILE")
-        if log_file:
-            with open(log_file, "a", encoding="utf-8") as f:
+        if runtime_log_file:
+            with open(runtime_log_file, "a", encoding="utf-8") as f:
                 f.write(msg + "\n")
         append_box(proxy_log_box, msg)
 
     def log(msg):
-        log_file = os.environ.get("V24_LOG_FILE")
-        if log_file:
-            with open(log_file, "a", encoding="utf-8") as f:
+        if runtime_log_file:
+            with open(runtime_log_file, "a", encoding="utf-8") as f:
                 f.write(msg + "\n")
         append_box(log_box, msg)
 
@@ -817,21 +898,59 @@ def main():
             proxy_target = (
                 run_transparent_proxy if protocol_mode == "native"
                 else run_compat_proxy)
+            proxy_kwargs = {
+                "ready_event": ready,
+                "stop_event": proxy_stop,
+                "state": proxy_state,
+                "verbose": verbose,
+            }
+            if protocol_mode == "native":
+                # Rewrite IP/port GS trong reply 0x8064 của LS để client nối GS
+                # qua proxy thứ hai → bắt được toàn bộ packet AA55 client↔GS.
+                # GS thật lấy từ biến môi trường (mặc định 127.0.0.1:1991).
+                gs_host = os.environ.get("V24_EXPECT_GS_HOST", "127.0.0.1")
+                try:
+                    gs_port = int(os.environ.get("V24_EXPECT_GS_PORT", "1991"))
+                except ValueError:
+                    gs_port = 1991
+                proxy_kwargs["direction_prefix"] = "LS"
+                proxy_kwargs["rewrite_gs_endpoint"] = (gs_host, GS_PROXY_PORT_DEFAULT)
             proxy_thread = threading.Thread(
                 target=proxy_target,
                 args=(PROXY_PORT_DEFAULT, host, real_port, plog),
-                kwargs={
-                    "ready_event": ready,
-                    "stop_event": proxy_stop,
-                    "state": proxy_state,
-                    "verbose": verbose,
-                },
+                kwargs=proxy_kwargs,
                 daemon=True)
             proxy_thread.start()
             if not ready.wait(3):
                 raise TimeoutError("Proxy %s không khởi động sau 3 giây" % protocol_mode)
             if proxy_state.get("error"):
                 raise OSError(proxy_state["error"])
+
+            # Proxy đường GS (forward 2 chiều + log mọi chunk AA55 client↔GS).
+            if protocol_mode == "native":
+                gs_ready = threading.Event()
+                gs_proxy_state = {}
+                gs_host = os.environ.get("V24_EXPECT_GS_HOST", "127.0.0.1")
+                try:
+                    gs_port = int(os.environ.get("V24_EXPECT_GS_PORT", "1991"))
+                except ValueError:
+                    gs_port = 1991
+                gs_proxy_thread = threading.Thread(
+                    target=run_transparent_proxy,
+                    args=(GS_PROXY_PORT_DEFAULT, gs_host, gs_port, plog),
+                    kwargs={
+                        "ready_event": gs_ready,
+                        "stop_event": proxy_stop,
+                        "state": gs_proxy_state,
+                        "verbose": True,
+                        "direction_prefix": "GS",
+                    },
+                    daemon=True)
+                gs_proxy_thread.start()
+                if not gs_ready.wait(3):
+                    raise TimeoutError("Proxy GS không khởi động sau 3 giây")
+                if gs_proxy_state.get("error"):
+                    raise OSError(gs_proxy_state["error"])
 
             env = dict(os.environ)
             env["LRCodePage"] = "1258"
@@ -905,7 +1024,7 @@ def main():
     # Ví dụ PowerShell: $env:V24_AUTO_LOGIN='1'; $env:V24_USER='001100';
     # $env:V24_PASS='963963'; python tools\ygame_launcher.py
     load_saved_state()
-    if os.environ.get("V24_AUTO_LOGIN") == "1":
+    if auto_login_requested:
         e_user.insert(0, os.environ.get("V24_USER", ""))
         e_pass.insert(0, os.environ.get("V24_PASS", ""))
         root.after(300, do_login)

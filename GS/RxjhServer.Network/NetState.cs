@@ -437,7 +437,7 @@ public class NetState : IDisposable
 						{
 							Decrypta1(ref buff);
 						}
-						if (World.Log == 1)
+						if (World.Log == 1 || World.LogPak == 1)
 						{
 							string text = Converter.ToString(buff);
 							int num3 = BitConverter.ToInt16(buff, 7);

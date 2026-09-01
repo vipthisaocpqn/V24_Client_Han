@@ -1785,6 +1785,10 @@ public class World
 
     public static int Log;
 
+    // Bật vĩnh viễn: log hex mọi packet client↔GS (NetState.HandleReceive → World.Log==1)
+    // phục vụ debug chuỗi vào game (cmd1 ACK → cmd16 char list). Tắt bằng cách xóa dòng này.
+    public static int LogPak = 1;
+
     public static int 验证服务器log;
 
     public static int jllog;

@@ -58,6 +58,10 @@ NETWORK_SYMBOLS = {
         "CreateProcessA",
         "CreateProcessW",
         "ExitProcess",
+        "CreateFileW",
+        "DeleteFileW",
+        "FindResourceW",
+        "FlushFileBuffers",
         "GetCommandLineA",
         "GetCommandLineW",
         "GetEnvironmentVariableA",
@@ -65,7 +69,11 @@ NETWORK_SYMBOLS = {
         "GetProcAddress",
         "LoadLibraryA",
         "LoadLibraryW",
+        "LoadResource",
+        "LockResource",
+        "SizeofResource",
         "TerminateProcess",
+        "WriteFile",
     },
 }
 
@@ -220,11 +228,35 @@ def import_references(
     data: bytes,
     entry: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    # The absolute-IAT search below models x86 `call [imm32]`.  PE32+ normally
-    # addresses the IAT with RIP-relative displacements, so do not emit false
-    # xrefs for 64-bit launchers that are included only for inventory purposes.
     if pe.FILE_HEADER.Machine == 0x8664:
-        return []
+        # PE32+ import thunks use `FF 15 disp32` / `FF 25 disp32`, where the
+        # effective IAT address is RIP(next instruction) + signed displacement.
+        records: list[dict[str, Any]] = []
+        for start, end in executable_ranges(pe):
+            cursor = start
+            while cursor + 6 <= end:
+                prefix = data[cursor : cursor + 2]
+                if prefix not in (b"\xff\x15", b"\xff\x25"):
+                    cursor += 1
+                    continue
+                rva = raw_to_rva(pe, cursor)
+                if rva is None:
+                    cursor += 1
+                    continue
+                displacement = struct.unpack_from("<i", data, cursor + 2)[0]
+                next_va = pe.OPTIONAL_HEADER.ImageBase + rva + 6
+                if next_va + displacement == entry["iat_va"]:
+                    records.append(
+                        {
+                            "kind": "call_iat_rip" if prefix == b"\xff\x15" else "jmp_iat_rip",
+                            "va": pe.OPTIONAL_HEADER.ImageBase + rva,
+                            "rva": rva,
+                            "raw": cursor,
+                            "window": disasm_window(pe, data, cursor),
+                        }
+                    )
+                cursor += 1
+        return records
     needle = struct.pack("<I", entry["iat_va"])
     records: list[dict[str, Any]] = []
     ranges = list(executable_ranges(pe))
@@ -410,6 +442,7 @@ def main() -> int:
         "login",
         "server",
         "gameguard",
+        "s.cfg",
         "webview2",
         "error",
         "127.0.0.1",
@@ -422,7 +455,11 @@ def main() -> int:
     payload = {"schema": 1, "files": [analyze(path, patterns) for path in args.paths]}
     text = json.dumps(payload, ensure_ascii=False, indent=2)
     if args.output:
-        args.output.write_text(text + "\n", encoding="utf-8")
+        # Keep generated evidence stable across Windows/Linux checkouts.  The
+        # repository audits trailing whitespace, where CRLF can otherwise be
+        # reported as a changed carriage return on every generated line.
+        with args.output.open("w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text + "\n")
     else:
         print(text)
     return 0

@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using System.IO;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace loginServer
 {
@@ -18,6 +20,25 @@ namespace loginServer
 		private bool m_Disposed;
 
 		private ShowMsg AddMsgDelegate;
+
+		private static readonly object WireTraceSync = new object();
+
+		private static void TraceWire(string message)
+		{
+			try
+			{
+				lock (WireTraceSync)
+				{
+					File.AppendAllText(
+						Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ls_wire_runtime.log"),
+						DateTime.Now.ToString("O") + " " + message + Environment.NewLine,
+						Encoding.UTF8);
+				}
+			}
+			catch
+			{
+			}
+		}
 
 		private void SetServerState()
 		{
@@ -290,6 +311,15 @@ namespace loginServer
 
 		private HandleResult OnSend(IntPtr connId, byte[] bytes)
 		{
+			if (bytes != null && bytes.Length >= 2)
+			{
+				ushort opcode = BitConverter.ToUInt16(bytes, 0);
+				if (opcode == 0x8001 || opcode == 0x8017 || opcode == 0x8064)
+				{
+					TraceWire("TX conn=" + connId + " opcode=0x" + opcode.ToString("X4")
+						+ " length=" + bytes.Length);
+				}
+			}
 			return HandleResult.Ok;
 		}
 
@@ -304,7 +334,24 @@ namespace loginServer
 				}
 				byte[] array = new byte[length];
 				Marshal.Copy(pData, array, 0, length);
+				ushort opcode = (array.Length >= 2) ? BitConverter.ToUInt16(array, 0) : (ushort)0;
+				int loginStateBefore = (clientInfo.Client.Player != null)
+					? clientInfo.Client.Player.loginprocess
+					: -1;
+				if (opcode == 0x8000 || opcode == 0x8051 || opcode == 0x800C)
+				{
+					TraceWire("RX conn=" + connId + " opcode=0x" + opcode.ToString("X4")
+						+ " length=" + length + " stateBefore=" + loginStateBefore);
+				}
 				clientInfo.Client.ProcessDataReceived(array, length);
+				if (opcode == 0x8000 || opcode == 0x8051 || opcode == 0x800C)
+				{
+					int loginStateAfter = (clientInfo.Client.Player != null)
+						? clientInfo.Client.Player.loginprocess
+						: -1;
+					TraceWire("RX-DONE conn=" + connId + " opcode=0x" + opcode.ToString("X4")
+						+ " stateAfter=" + loginStateAfter);
+				}
 				return HandleResult.Ok;
 			}
 			catch (Exception)
@@ -321,6 +368,11 @@ namespace loginServer
 				ClientInfo clientInfo = extra.Get(connId);
 				if (clientInfo != null)
 				{
+					int loginState = (clientInfo.Client != null && clientInfo.Client.Player != null)
+						? clientInfo.Client.Player.loginprocess
+						: -1;
+					TraceWire("CLOSE conn=" + connId + " operation=" + enOperation
+						+ " error=" + errorCode + " state=" + loginState);
 					num = 1;
 					string text = string.Empty;
 					foreach (playerS value in World.Players.Values)

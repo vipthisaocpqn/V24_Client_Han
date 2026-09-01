@@ -8,7 +8,8 @@ import pathlib
 import struct
 
 import pefile
-from capstone import CS_ARCH_X86, CS_MODE_32, Cs
+from capstone import CS_ARCH_X86, CS_MODE_32, CS_MODE_64, Cs
+from capstone.x86_const import X86_OP_IMM, X86_OP_MEM, X86_REG_RIP
 
 
 def section_for_rva(pe: pefile.PE, rva: int):
@@ -45,7 +46,8 @@ def print_disassembly(pe: pefile.PE, data: bytes, rva: int, size: int) -> None:
     raw = rva_to_raw(pe, rva)
     if raw is None:
         raise SystemExit(f"RVA 0x{rva:X} has no bytes in the file")
-    engine = Cs(CS_ARCH_X86, CS_MODE_32)
+    mode = CS_MODE_64 if pe.FILE_HEADER.Machine == 0x8664 else CS_MODE_32
+    engine = Cs(CS_ARCH_X86, mode)
     engine.skipdata = True
     base = pe.OPTIONAL_HEADER.ImageBase
     for insn in engine.disasm(data[raw : raw + size], base + rva):
@@ -65,6 +67,36 @@ def executable_ranges(pe: pefile.PE):
 
 
 def print_xrefs(pe: pefile.PE, data: bytes, target_va: int) -> None:
+    if pe.FILE_HEADER.Machine == 0x8664:
+        engine = Cs(CS_ARCH_X86, CS_MODE_64)
+        engine.detail = True
+        base = pe.OPTIONAL_HEADER.ImageBase
+        for section in pe.sections:
+            if not section.Characteristics & 0x20000000:
+                continue
+            start = section.PointerToRawData
+            end = start + section.SizeOfRawData
+            section_va = base + section.VirtualAddress
+            for insn in engine.disasm(data[start:end], section_va):
+                matched = False
+                for operand in insn.operands:
+                    if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
+                        matched = insn.address + insn.size + operand.mem.disp == target_va
+                    elif operand.type == X86_OP_IMM:
+                        matched = operand.imm == target_va
+                    if matched:
+                        break
+                if not matched:
+                    continue
+                rva = insn.address - base
+                raw = rva_to_raw(pe, rva)
+                print(
+                    f"rip-relative     VA=0x{insn.address:016X} RVA=0x{rva:08X} "
+                    f"RAW=0x{raw:08X}  {insn.bytes.hex(' '):<26} "
+                    f"{insn.mnemonic:<8} {insn.op_str}"
+                )
+        return
+
     needle = struct.pack("<I", target_va)
     base = pe.OPTIONAL_HEADER.ImageBase
     for start, end in executable_ranges(pe):

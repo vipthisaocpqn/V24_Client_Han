@@ -411,6 +411,43 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
           SERVER_ID|WORLD_ID|BOUND|0|NULL" → LS xác nhận → GS 连接登陆2 → character list
           (cmd 16) / char login (cmd 5) / create (20) / delete (30) / switch channel (211/218).
           Blocker duy nhất hiện tại = LS compat với client mới; GS chưa cần sửa.
+- [x] **CLIENT DEEP MAP + SỬA LUỒNG NATIVE (1/9/2026 — trạng thái có thẩm quyền, thay các giả thuyết cũ)**:
+      - Tài liệu chính: `tools/CLIENT_DEEP_MAP.md` (510 dòng) + `tools/CLIENT_OFFSETS.csv`
+        (157 điểm, VA/RVA/RAW/hex, tự sinh và khóa SHA-256 bằng `build_client_offsets.py`).
+      - **Bác bỏ dứt điểm giả thuyết DLL network**: `font.dll` chỉ CRC + 4 hook định dạng số;
+        `ddraw.dll` chỉ DirectDraw/FontMod/GDI; `s.cfg` chỉ integrity ticket/MessageBox;
+        custom `imm32.dll` không tồn tại và injector không xác nhận LoadLibrary. Network là native
+        trong `YGOnline.exe` (`CUT_WSClient`, WS2_32 IAT, sender/receiver/dispatcher đã map).
+      - **Flow native capture chuẩn**: `8000 → 8001(mode=10) → 8051 → LS push 2×8017 →
+        800C → 8064`. Không có `800A`, `8016`, `8052` trong stream gốc. Handler `8052`
+        chỉ là nhánh compatibility có sẵn trong client.
+      - **Vì sao server gốc chạy**: reply `8001` gốc có session 20 byte
+        (`KRN60B` + `yyyyMMddHHmmss`) và field cuối `0A 00`; LS local cũ trả 26 byte marker
+        `33 00`, thiếu mode và disconnect ở `8051`.
+      - LS `Player.cs` đã sửa session 20 byte + mode 10; `case 0x8051` push serverlist;
+        `0x8064` mới trả `ip_len u16 + IP + port u16`. Debug/Release MSBuild: 0 error.
+      - **Lỗi opcode runtime đã chốt 1/9**: source trước đó ghi `case 33105` nhưng
+        `33105 = 0x8151`, không phải `0x8051 = 32849`. `ls_wire_runtime.log` chứng minh
+        RX `0x8051` state 1, không vào handler, rồi `CLOSE operation=Close error=0`.
+        Đã đổi sang literal `case 0x8051`; packet push `0x8017` dùng length thực và count=1.
+      - **Runtime server đã xác nhận 1/9**: LS ban đầu chết trong `Form1.InitializeComponent`
+        với `FileLoadException 0x80131040` vì resource tham chiếu
+        `System.Resources.Extensions 4.0.0.0` nhưng DLL output là `8.0.0.0`.
+        Đã thêm `LS/App.config` binding redirect đến `8.0.0.0` và crash-chain logger ở
+        `Program.cs`. Sau sửa: LS listen `1303/1445`, GS listen `1991`, kết nối GS→LS
+        `1445` Established. Đây là lỗi loader server độc lập với protocol client.
+      - `ygame_launcher.py` tách 2 mode: `native` (mặc định, proxy trace forward nguyên byte,
+        không sửa/sinh packet) và `legacy` (fallback LS cũ, dùng `8052→8016`). Credential
+        luôn được che khỏi log. Unit/integration: 4/4 PASS.
+      - Đã lần `0x8064` sâu hơn: IP lưu tại `CUT_WSClient+0x450`, port tại `+0x4A0`,
+        enqueue event `0x439`; main event consumer @VA `0x0079FE68`, virtual dispatch
+        @VA `0x0079FEB8`. Runtime breakpoint sẽ chốt handler chuyển LS→GS.
+      - **Live wire probe PASS** với LS/GS/SQL thật: `8001` 50B mode 10; một `8017`
+        359B (cấu hình local một phân khu/20 kênh); `8064` 31B endpoint
+        `127.0.0.1:1991`. Script tái tạo: `tools/live_ls_probe.py`, không log credential.
+      - **CÒN LẠI, không được ghi PASS sớm**: chạy client với LS/GS local; chứng minh lần lượt
+        nhận `8017`, gửi `800C`, nhận `8064`, socket mới nối `127.0.0.1:1991`, GS nhận
+        frame AA55 opcode 1 và character list xuất hiện.
 - [x] Tool khởi động server (31/8, commit 1850a48): `tools/server_launcher.py` (Python tkinter, stdlib).
       Chạy: `python tools/server_launcher.py`. Chức năng:
       - Tab LS: SQL [LoginServer] (Server/User/Pass/DataName) + 4 cổng (帐号验证1445/游戏登陆1303/转发器38864/AtPort38865) + tên server

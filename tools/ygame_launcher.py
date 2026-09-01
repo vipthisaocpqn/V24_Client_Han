@@ -2,23 +2,29 @@
 """
 ygame_launcher.py — Launcher đăng nhập game V24 (client Yulgang China mod Việt hóa)
 
-Flow (decode từ pcap 42.96.13.210 + đối chiếu LS/loginServer/Player.cs):
-  1. TCP tới LS port (client mod hardcode 8688; LS src mặc định 1303)
-  2. 0x8000 得到ID: user/pass -> LS verify DB -> OK trả packet marker 0x33
-  3. 0x800A 版本验证: LS trả "LOGIN_SERVER_00..."
-  4. 0x8016 得到服务器列表: server list + kênh
-  5. 0x800C 选定服务器列表: chọn server -> trả IP:port GS -> launch YGOnline.exe
+Flow thực của YGOnline.exe build SHA-256 45fccb...d7c9e7f:
+  1. Khôi phục resource #500 của YulgangLogin.exe thành datas/fx/s.cfg.
+  2. Chạy client bằng hợp đồng: IP PORT 0 1000 USER PASSWORD_OR_TOKEN.
+  3. Mặc định proxy chỉ TRACE/chuyển tiếp nguyên byte, để giữ đúng flow gốc:
+     0x8000 -> 0x8001(mode=10) -> 0x8051 -> LS push 0x8017 -> 0x800C -> 0x8064.
+  4. Chế độ LEGACY BRIDGE là fallback riêng cho LS cũ: đổi reply 0x8001 cũ sang
+     layout mới và dùng nhánh tương thích 0x8052(1) -> 0x8016 của client.
+
+Launcher KHÔNG đăng nhập bằng một socket thứ hai và KHÔNG inject lại font.dll:
+YGOnline.exe đã import font.dll trong PE, nên DllMain chạy trước WinMain.
 
 Chạy:  python tools/ygame_launcher.py
 """
 import os
-import re
+import hashlib
 import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 import tkinter as tk
+import zlib
 from tkinter import ttk
 
 APP_TITLE = "V24 — Launcher đăng nhập"
@@ -34,6 +40,20 @@ LS_PORT_DEFAULT = 1303
 CLIENT_ROOT = r"D:\V24 cu\YulgangOnline"
 CLIENT_EXE = os.path.join(CLIENT_ROOT, "Client", "YGOnline.exe")
 CLIENT_DIR = os.path.join(CLIENT_ROOT, "Client")
+NATIVE_LOGIN_EXE = os.path.join(CLIENT_ROOT, "YulgangLogin.exe")
+S_CFG_PATH = os.path.join(CLIENT_ROOT, "datas", "fx", "s.cfg")
+CLIENT_SHA256 = "45fccb817281e6efb6e0231afcacdb895e3b80bc2e1d261a34a64b8ebd7c9e7f"
+
+# YulgangLogin.exe SHA-256 aa4d...937d, RT_RCDATA #500.
+# Các tọa độ này được khóa bằng cả SHA-256 của launcher lẫn SHA-256/CRC32 payload.
+NATIVE_LOGIN_SHA256 = "aa4d484d8cadd3f2bdc606dfe9101082b468ae816953fe41be79f867a371937d"
+S_CFG_RESOURCE_RAW = 0x2ECA78
+S_CFG_RESOURCE_SIZE = 0xE800
+S_CFG_SHA256 = "da083f1537f8ceb9f52a00abf1a7baf2acbc1f88d6b7ef83adb9f0c513294ad3"
+S_CFG_CRC32 = 0x645D8DE0
+PROXY_HOST = "127.0.0.1"
+PROXY_PORT_DEFAULT = 13040
+MAX_LS_FRAME_PAYLOAD = 1024 * 1024
 
 
 def hx(s, n=None):
@@ -46,6 +66,213 @@ def hx(s, n=None):
         return b
     b = s if (n is None or len(s) <= n) else s[:n]
     return b.hex(" ")
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def crc32_file(path):
+    value = 0
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            value = zlib.crc32(chunk, value)
+    return value & 0xFFFFFFFF
+
+
+def prepare_s_cfg(log=print):
+    """Stage resource #500 đúng byte-for-byte tại ROOT\\datas\\fx\\s.cfg.
+
+    Trả về trạng thái để cleanup_s_cfg() chỉ xóa file do chính lần chạy này tạo.
+    Nếu đã có s.cfg đúng hash thì giữ nguyên cả trước lẫn sau khi chạy.
+    """
+    state = {"created": False, "backup": None}
+    if os.path.isfile(S_CFG_PATH):
+        if (os.path.getsize(S_CFG_PATH) == S_CFG_RESOURCE_SIZE
+                and sha256_file(S_CFG_PATH) == S_CFG_SHA256
+                and crc32_file(S_CFG_PATH) == S_CFG_CRC32):
+            log("✓ s.cfg đã đúng SHA-256/CRC32 — giữ nguyên")
+            return state
+
+        backup = S_CFG_PATH + ".v24launcher.backup"
+        if os.path.exists(backup):
+            raise RuntimeError("s.cfg sai hash và backup đã tồn tại: %s" % backup)
+        os.replace(S_CFG_PATH, backup)
+        state["backup"] = backup
+        log("⚠ s.cfg cũ sai hash — đã chuyển sang %s" % backup)
+
+    if not os.path.isfile(NATIVE_LOGIN_EXE):
+        raise FileNotFoundError("Thiếu launcher nguồn resource: %s" % NATIVE_LOGIN_EXE)
+    actual_launcher_hash = sha256_file(NATIVE_LOGIN_EXE)
+    if actual_launcher_hash != NATIVE_LOGIN_SHA256:
+        raise RuntimeError(
+            "YulgangLogin.exe khác build đã map: %s (expected %s)"
+            % (actual_launcher_hash, NATIVE_LOGIN_SHA256))
+
+    with open(NATIVE_LOGIN_EXE, "rb") as f:
+        f.seek(S_CFG_RESOURCE_RAW)
+        payload = f.read(S_CFG_RESOURCE_SIZE)
+    payload_hash = hashlib.sha256(payload).hexdigest()
+    payload_crc = zlib.crc32(payload) & 0xFFFFFFFF
+    if (len(payload) != S_CFG_RESOURCE_SIZE or payload[:2] != b"MZ"
+            or payload_hash != S_CFG_SHA256 or payload_crc != S_CFG_CRC32):
+        raise RuntimeError(
+            "Resource #500 không khớp: size=%d sha256=%s crc32=%08X"
+            % (len(payload), payload_hash, payload_crc))
+
+    os.makedirs(os.path.dirname(S_CFG_PATH), exist_ok=True)
+    temp_path = S_CFG_PATH + ".v24launcher.tmp"
+    try:
+        with open(temp_path, "wb") as f:
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temp_path, S_CFG_PATH)
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+    state["created"] = True
+    log("✓ Đã stage resource #500 → datas\\fx\\s.cfg (CRC32=%08X)" % payload_crc)
+    return state
+
+
+def cleanup_s_cfg(state, log=print):
+    """Dọn file tạm có kiểm chứng và khôi phục file cũ nếu đã backup."""
+    if not state or not state.get("created"):
+        return
+    backup = state.get("backup")
+    if os.path.isfile(S_CFG_PATH):
+        if (os.path.getsize(S_CFG_PATH) == S_CFG_RESOURCE_SIZE
+                and sha256_file(S_CFG_PATH) == S_CFG_SHA256
+                and crc32_file(S_CFG_PATH) == S_CFG_CRC32):
+            os.remove(S_CFG_PATH)
+            log("✓ Đã xóa s.cfg tạm do launcher tạo")
+        else:
+            log("⚠ s.cfg đã thay đổi trong lúc game chạy — không tự xóa")
+            return
+    if backup and os.path.isfile(backup):
+        os.replace(backup, S_CFG_PATH)
+        log("✓ Đã khôi phục s.cfg cũ từ backup")
+
+
+def build_client_login_frame(user, passw, machine_id=0, token3="0"):
+    """Dựng frame 0x8000 đúng layout YGOnline.exe/capture gốc."""
+    u = user.encode("gb18030")
+    p = passw.encode("gb18030")
+    t = token3.encode("gb18030")
+    if max(len(u), len(p), len(t)) > 0xFFFF:
+        raise ValueError("Trường login quá dài")
+    payload = (
+        struct.pack("<H", len(u)) + u
+        + struct.pack("<H", len(p)) + p
+        + struct.pack("<H", 4)
+        + struct.pack("<I", machine_id & 0xFFFFFFFF)
+        + struct.pack("<H", len(t)) + t
+        + b"\x00" * 12
+    )
+    return b"\x00\x80" + struct.pack("<H", len(payload)) + payload
+
+
+def parse_client_login_frame(frame):
+    if len(frame) < 8 or frame[:2] != b"\x00\x80":
+        raise ValueError("Không phải frame login 0x8000")
+    payload_len = struct.unpack_from("<H", frame, 2)[0]
+    if len(frame) != payload_len + 4:
+        raise ValueError("Độ dài login không khớp header")
+    offset = 4
+
+    def read_text():
+        nonlocal offset
+        if offset + 2 > len(frame):
+            raise ValueError("Thiếu length của chuỗi login")
+        size = struct.unpack_from("<H", frame, offset)[0]
+        offset += 2
+        if offset + size > len(frame):
+            raise ValueError("Chuỗi login vượt frame")
+        raw = frame[offset:offset + size]
+        offset += size
+        return raw.decode("gb18030", "strict")
+
+    return read_text(), read_text()
+
+
+def build_modern_login_reply(user, passw, session=None):
+    """Reply 0x8001 mà handler @YGOnline+0x744A90 thực sự đọc.
+
+    Length field 0x0020 là hằng quan sát trong capture gốc, không phải payload length.
+    Field cuối u16 mode=10 là điều kiện đưa client vào state gửi 0x8051.
+    """
+    u = user.encode("gb18030")
+    p = passw.encode("gb18030")
+    if session is None:
+        session = "KRN60B" + time.strftime("%Y%m%d%H%M%S")
+    s = session.encode("ascii")
+    if len(s) != 20:
+        raise ValueError("Session login mới phải đúng 20 byte")
+    payload = (
+        struct.pack("<HHH", 0, 0, 1000)
+        + struct.pack("<H", len(u)) + u
+        + struct.pack("<H", len(p)) + p
+        + struct.pack("<H", len(s)) + s
+        + struct.pack("<H", 10)
+    )
+    return b"\x01\x80\x20\x00" + payload
+
+
+def _modern_login_success(reply):
+    return (
+        len(reply) >= 16
+        and reply[:2] == b"\x01\x80"
+        and reply[4:8] == b"\x00\x00\x00\x00"
+        and reply[8:10] == b"\xE8\x03"
+    )
+
+
+def _old_login_success(reply):
+    return len(reply) >= 8 and reply[:2] == b"\x01\x80" and reply[6:8] == b"\x33\x00"
+
+
+def recv_exact(sock, size):
+    chunks = []
+    remaining = size
+    while remaining:
+        chunk = sock.recv(remaining)
+        if not chunk:
+            raise ConnectionError("Kết nối đóng giữa frame")
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def recv_client_frame(sock):
+    header = recv_exact(sock, 4)
+    payload_len = struct.unpack_from("<H", header, 2)[0]
+    if payload_len > MAX_LS_FRAME_PAYLOAD:
+        raise ValueError("Frame client quá lớn: %d" % payload_len)
+    return header + recv_exact(sock, payload_len)
+
+
+def recv_ls_idle(sock, first_timeout=8.0, idle_timeout=0.35):
+    """LS cũ có length field không nhất quán; lấy tới khi đường truyền im."""
+    sock.settimeout(first_timeout)
+    first = sock.recv(65536)
+    if not first:
+        raise ConnectionError("LS đóng kết nối")
+    chunks = [first]
+    sock.settimeout(idle_timeout)
+    while True:
+        try:
+            part = sock.recv(65536)
+            if not part:
+                break
+            chunks.append(part)
+        except socket.timeout:
+            break
+    return b"".join(chunks)
 
 
 class LsClient:
@@ -79,26 +306,8 @@ class LsClient:
         return buf
 
     def send_login(self, user, passw):
-        """0x8000 — sao chép CHÍNH XÁC frame login client thật (pcap 8688, 48+18 bytes):
-
-        [00 80][len2][ulen2 LE][user][plen2 LE][pass][04 00 00 00][01 00][30 00 00 00][18x00]
-
-        LS (得到ID) đọc: data[4]=ulen(byte thấp), user@6, data[6+ulen]=plen, pass@8+ulen.
-        Pass plaintext OK (LS so FLD_PASSWORD trực tiếp khi len < 36).
-        18 byte zero cuối = pad — LS đọc pass cần đủ độ dài frame.
-        """
-        u = user.encode("gb18030")
-        p = passw.encode("gb18030")
-        data = (
-            struct.pack("<H", len(u)) + u      # ulen2 + user
-            + struct.pack("<H", len(p)) + p    # plen2 + pass
-            + hx("04000000")                    # 04 00 00 00
-            + hx("0100")                        # 01 00
-            + hx("30000000")                    # 30 00 00 00
-            + b"\x00" * 18                      # zero pad như client thật
-        )
-        frame_len = 2 + 2 + len(data) - 20      # trừ phần pad (LS chỉ cần tới hết pass)
-        body = hx("0080") + struct.pack("<H", frame_len) + data
+        """0x8000 — đúng frame mà YGOnline.exe tự dựng tại VA 0xB46810."""
+        body = build_client_login_frame(user, passw)
         self.sock.sendall(body)
         self.log("→ 0x8000 login (user=%s, frame=%d bytes)" % (user, len(body)))
 
@@ -128,8 +337,8 @@ class LsClient:
         self.log("→ 0x800A version")
 
     def request_serverlist(self):
-        """0x8016 得到服务器列表 — case 32790."""
-        self.sock.sendall(hx("1680"))
+        """0x8016 得到服务器列表 — frame 4 byte do client builder tạo."""
+        self.sock.sendall(hx("16800000"))
         self.log("→ 0x8016 serverlist")
 
     def select_server(self, server_idx, channel_idx):
@@ -138,12 +347,13 @@ class LsClient:
         Frame: [0c 80][len2][?][sidx][?? ??][chidx]... — sidx/chidx đặt tại offset tuyệt đối 4 và 8.
         Reply 0x8064: [64 80][len2][ip_len2@4][ip][port2][...][namelen][name][namelen][name]
         """
-        b = bytearray(10)
-        b[0:2] = hx("0c80")
-        struct.pack_into("<H", b, 2, 10)          # len2 = tổng frame (10)
-        b[4] = server_idx + 1                     # data[4] = server (1-based)
-        b[8] = channel_idx + 1                    # data[8] = kênh (1-based)
-        self.sock.sendall(bytes(b))
+        payload = (
+            struct.pack("<I", server_idx + 1)
+            + struct.pack("<I", channel_idx + 1)
+            + b"\xE8"
+        )
+        frame = hx("0c80") + struct.pack("<H", len(payload)) + payload
+        self.sock.sendall(frame)
         self.log("→ 0x800C select server=%d kênh=%d" % (server_idx + 1, channel_idx + 1))
 
     def parse_gs_endpoint(self, frame):
@@ -201,107 +411,274 @@ def patch_session_cfg(cfg_path, ls_host, ls_port, count=3):
         f.write("\n".join(lines) + "\n")
     return changed
 
-def inject_dll(pid, dll_path):
-    """DLL injection cổ điển (giống YGOnline.Program.InjectDll trong .Launcher.dat):
-    OpenProcess -> VirtualAllocEx -> WriteProcessMemory(dll path) -> CreateRemoteThread(LoadLibraryA)."""
-    import ctypes
-    PROCESS_ALL_ACCESS = 0x1F0FFF
-    MEM_COMMIT = 0x1000
-    MEM_RESERVE = 0x2000
-    PAGE_READWRITE = 0x04
-    k32 = ctypes.windll.kernel32
-    h = k32.OpenProcess(PROCESS_ALL_ACCESS, False, pid)
-    if not h:
-        return False
-    try:
-        dll_bytes = dll_path.encode("ascii") + b"\x00"
-        addr = k32.VirtualAllocEx(h, None, len(dll_bytes), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE)
-        if not addr:
-            return False
-        written = ctypes.c_size_t(0)
-        if not k32.WriteProcessMemory(h, addr, dll_bytes, len(dll_bytes), ctypes.byref(written)):
-            return False
-        loadlib = k32.GetProcAddress(k32.GetModuleHandleA(b"kernel32.dll"), b"LoadLibraryA")
-        if not loadlib:
-            return False
-        thread = k32.CreateRemoteThread(h, None, 0, loadlib, addr, 0, None)
-        if not thread:
-            return False
-        k32.WaitForSingleObject(thread, 5000)
-        k32.CloseHandle(thread)
-        return True
-    finally:
-        k32.CloseHandle(h)
+
+def _trace_tcp_chunk(direction, data, log, verbose):
+    """Log một TCP chunk mà không giả rằng ranh giới recv là ranh giới packet.
+
+    Login request/reply có chứa credential nên luôn bị che, kể cả khi verbose bật.
+    """
+    opcode = struct.unpack_from("<H", data, 0)[0] if len(data) >= 2 else None
+    opcode_text = "0x%04X" % opcode if opcode is not None else "<partial>"
+    if opcode in (0x8000, 0x8001):
+        log("[native %s] %s, %d B (credential bytes đã ẩn)" % (
+            direction, opcode_text, len(data)))
+    elif verbose:
+        log("[native %s] first=%s, TCP chunk=%d B: %s" % (
+            direction, opcode_text, len(data), hx(data, 256)))
+    else:
+        log("[native %s] first=%s, TCP chunk=%d B" % (
+            direction, opcode_text, len(data)))
 
 
-def run_proxy(listen_port, target_host, target_port, log):
-    """Proxy TCP log 2 chiều — chạy trong thread (giống proxy_logger.py)."""
-    import threading
-    srv = socket.socket()
-    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+def run_transparent_proxy(listen_port, target_host, target_port, log=print,
+                          ready_event=None, stop_event=None, state=None,
+                          verbose=True):
+    """Proxy trace thuần TCP: không parse, không sửa và không sinh packet LS.
+
+    Đây là mode mặc định cho LS đã bật `新协议=1`. Việc log theo TCP chunk chỉ
+    phục vụ quan sát; mọi byte được forward nguyên thứ tự, kể cả khi nhiều frame
+    bị gộp trong một recv.
+    """
+    if stop_event is None:
+        stop_event = threading.Event()
+    if state is None:
+        state = {}
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
-        srv.bind(("0.0.0.0", listen_port))
-    except OSError as e:
-        log("[proxy] LỖI bind %d: %s" % (listen_port, e))
+        server.bind((PROXY_HOST, listen_port))
+        server.listen(2)
+        server.settimeout(0.5)
+    except OSError as exc:
+        state["error"] = str(exc)
+        log("[native] LỖI bind %s:%d: %s" % (PROXY_HOST, listen_port, exc))
+        if ready_event:
+            ready_event.set()
+        server.close()
         return
-    srv.listen(5)
-    log("[proxy] nghe 0.0.0.0:%d -> %s:%d" % (listen_port, target_host, target_port))
 
-    def pipe(src, dst, label):
-        try:
-            while True:
-                data = src.recv(65536)
-                if not data:
-                    break
-                names = {b"\x01\x80": "LOGIN-OK/MSG", b"\x17\x80": "SERVERLIST",
-                         b"\x0b\x81": "VERSION", b"\x64\x80": "GS-ENDPOINT",
-                         b"\x00\x80": "LOGIN-REQ", b"\x0a\x80": "VERSION-REQ",
-                         b"\x16\x80": "SERVERLIST-REQ", b"\x0c\x80": "SELECT-REQ"}
-                tag = names.get(data[:2], "")
-                log("[proxy %s] %d B: %s %s" % (label, len(data), hx(data, 24), tag))
-                dst.sendall(data)
-        except OSError:
-            pass
+    actual_port = server.getsockname()[1]
+    state["listening"] = True
+    state["port"] = actual_port
+    log("[native] trace nguyên byte %s:%d -> %s:%d" % (
+        PROXY_HOST, actual_port, target_host, target_port))
+    if ready_event:
+        ready_event.set()
 
-    while True:
-        c, a = srv.accept()
-        log("[proxy] client nối: %s:%s" % a[:2])
+    def handle_session(client, address):
+        target = None
+        session_done = threading.Event()
         try:
-            t = socket.create_connection((target_host, target_port), timeout=5)
-        except OSError as e:
-            log("[proxy] nối target lỗi: %s" % e)
-            c.close()
-            continue
-        threading.Thread(target=pipe, args=(c, t, "C->LS"), daemon=True).start()
-        threading.Thread(target=pipe, args=(t, c, "LS->C"), daemon=True).start()
+            target = socket.create_connection((target_host, target_port), timeout=8)
+            client.settimeout(0.5)
+            target.settimeout(0.5)
+            log("[native] YGOnline socket %s:%s đã nối LS thật" % address[:2])
+
+            def pump(source, destination, direction):
+                try:
+                    while not stop_event.is_set() and not session_done.is_set():
+                        try:
+                            data = source.recv(65536)
+                        except socket.timeout:
+                            continue
+                        if not data:
+                            break
+                        _trace_tcp_chunk(direction, data, log, verbose)
+                        destination.sendall(data)
+                except (ConnectionError, OSError) as exc:
+                    if not stop_event.is_set():
+                        log("[native] %s dừng: %s" % (direction, exc))
+                finally:
+                    session_done.set()
+                    try:
+                        destination.shutdown(socket.SHUT_WR)
+                    except OSError:
+                        pass
+
+            up = threading.Thread(
+                target=pump, args=(client, target, "C→LS"), daemon=True)
+            down = threading.Thread(
+                target=pump, args=(target, client, "LS→C"), daemon=True)
+            up.start()
+            down.start()
+            while not stop_event.is_set() and not session_done.wait(0.25):
+                pass
+        except (ConnectionError, OSError) as exc:
+            log("[native] đóng phiên: %s" % exc)
+        finally:
+            session_done.set()
+            try:
+                client.close()
+            except OSError:
+                pass
+            if target is not None:
+                try:
+                    target.close()
+                except OSError:
+                    pass
+
+    try:
+        while not stop_event.is_set():
+            try:
+                client, address = server.accept()
+            except socket.timeout:
+                continue
+            threading.Thread(
+                target=handle_session, args=(client, address), daemon=True).start()
+    finally:
+        server.close()
+        state["listening"] = False
+
+def run_compat_proxy(listen_port, target_host, target_port, log=print,
+                     ready_event=None, stop_event=None, state=None, verbose=True):
+    """Cầu nối protocol client mới → LS V24 cũ, chỉ nghe localhost.
+
+    Không giả xác thực: 0x8000 luôn được gửi tới LS thật trước. Chỉ sau khi reply
+    của LS chứng minh login thành công mới dựng lại layout 0x8001 mà client mới đọc.
+    """
+    if stop_event is None:
+        stop_event = threading.Event()
+    if state is None:
+        state = {}
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        server.bind((PROXY_HOST, listen_port))
+        server.listen(2)
+        server.settimeout(0.5)
+    except OSError as exc:
+        state["error"] = str(exc)
+        log("[compat] LỖI bind %s:%d: %s" % (PROXY_HOST, listen_port, exc))
+        if ready_event:
+            ready_event.set()
+        server.close()
+        return
+
+    actual_port = server.getsockname()[1]
+    state["listening"] = True
+    state["port"] = actual_port
+    log("[compat] nghe %s:%d -> %s:%d" % (
+        PROXY_HOST, actual_port, target_host, target_port))
+    if ready_event:
+        ready_event.set()
+
+    def handle_session(client, address):
+        target = None
+        authenticated = False
+        login_user = None
+        login_password = None
+        try:
+            client.settimeout(30)
+            target = socket.create_connection((target_host, target_port), timeout=8)
+            log("[compat] YGOnline PID-socket %s:%s đã nối LS thật" % address[:2])
+            while not stop_event.is_set():
+                frame = recv_client_frame(client)
+                opcode = struct.unpack_from("<H", frame, 0)[0]
+
+                if opcode == 0x8000:
+                    login_user, login_password = parse_client_login_frame(frame)
+                    log("[C→LS] 0x8000 login user=%s, %d B (password đã ẩn)" % (
+                        login_user, len(frame)))
+                    target.sendall(frame)
+                    reply = recv_ls_idle(target)
+                    if not (_old_login_success(reply) or _modern_login_success(reply)):
+                        log("[LS→C] login bị từ chối, chuyển nguyên reply %d B: %s" % (
+                            len(reply), hx(reply, 32)))
+                        client.sendall(reply)
+                        continue
+                    authenticated = True
+                    modern = build_modern_login_reply(login_user, login_password)
+                    client.sendall(modern)
+                    log("[LS→C] SQL xác thực OK; chuẩn hóa 0x8001 thành %d B, mode=10" % len(modern))
+                    continue
+
+                if opcode == 0x8051:
+                    if not authenticated:
+                        raise PermissionError("Nhận 0x8051 trước khi LS xác thực 0x8000")
+                    if len(frame) != 38 or frame[4:6] != b"\x20\x00":
+                        raise ValueError("0x8051 sai layout: %d B" % len(frame))
+                    digest = frame[6:38]
+                    if not any(digest):
+                        raise ValueError("0x8051 device digest rỗng")
+                    # Handler 0x8052 của client: payload u16=1 -> tự gửi 0x8016.
+                    client.sendall(b"\x52\x80\x02\x00\x01\x00")
+                    log("[C→compat] 0x8051 digest 32 B; [compat→C] 0x8052(1)")
+                    continue
+
+                if opcode not in (0x800A, 0x8016, 0x800C):
+                    raise ValueError("Opcode LS chưa map: 0x%04X" % opcode)
+                if opcode in (0x8016, 0x800C) and not authenticated:
+                    raise PermissionError("Opcode 0x%04X trước xác thực" % opcode)
+
+                names = {0x800A: "version", 0x8016: "serverlist", 0x800C: "select"}
+                if verbose:
+                    log("[C→LS] 0x%04X %s, %d B: %s" % (
+                        opcode, names[opcode], len(frame), hx(frame, 32)))
+                target.sendall(frame)
+                reply = recv_ls_idle(target)
+                client.sendall(reply)
+                log("[LS→C] %s, %d B: %s" % (
+                    names[opcode], len(reply), hx(reply, 48) if verbose else hx(reply, 8)))
+        except (ConnectionError, OSError, ValueError, PermissionError) as exc:
+            log("[compat] đóng phiên: %s" % exc)
+        finally:
+            try:
+                client.close()
+            except OSError:
+                pass
+            if target is not None:
+                try:
+                    target.close()
+                except OSError:
+                    pass
+
+    try:
+        while not stop_event.is_set():
+            try:
+                client, address = server.accept()
+            except socket.timeout:
+                continue
+            thread = threading.Thread(
+                target=handle_session, args=(client, address), daemon=True)
+            thread.start()
+    finally:
+        server.close()
+        state["listening"] = False
+
+
+# Tên cũ được giữ làm wrapper để script ngoài không vỡ; hành vi nay là proxy tương thích.
+def run_proxy(listen_port, target_host, target_port, log):
+    return run_compat_proxy(listen_port, target_host, target_port, log)
 
 
 def main():
     # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
     # để Popen không bắn WinError 740. Tự elevate 1 lần qua UAC.
-    if not getattr(sys, "frozen", False) or True:  # áp cho cả script lẫn exe
+    if True:  # áp cho cả script lẫn exe
         try:
             import ctypes
             is_admin = ctypes.windll.shell32.IsUserAnAdmin() != 0
         except Exception:
             is_admin = False
         if not is_admin:
-            params = " ".join('"%s"' % a for a in sys.argv)
             python_exe = sys.executable
             if getattr(sys, "frozen", False):
                 # exe: chạy lại chính exe với UAC
+                params = subprocess.list2cmdline(sys.argv[1:])
                 ctypes.windll.shell32.ShellExecuteW(
                     None, "runas", sys.executable, params, None, 1)
             else:
                 # script: chạy lại python.exe với script + args
+                params = subprocess.list2cmdline(
+                    [os.path.abspath(__file__)] + sys.argv[1:])
                 ctypes.windll.shell32.ShellExecuteW(
-                    None, "runas", python_exe, '"%s" %s' % (os.path.abspath(__file__), params),
+                    None, "runas", python_exe, params,
                     None, 1)
             sys.exit(0)
 
     root = tk.Tk()
     root.title(APP_TITLE)
-    root.geometry("440x320")
+    root.geometry("760x620")
     ttk.Label(root, text="Đăng nhập V24", font=("", 13, "bold")).pack(pady=8)
     frm = ttk.Frame(root)
     frm.pack()
@@ -311,157 +688,179 @@ def main():
     ttk.Label(frm, text="Mật khẩu:").grid(row=1, column=0, sticky="e", padx=4, pady=4)
     e_pass = ttk.Entry(frm, width=26, show="*")
     e_pass.grid(row=1, column=1, pady=4)
-    ttk.Label(frm, text="LS that host:port").grid(row=2, column=0, sticky="e", padx=4, pady=4)
+    ttk.Label(frm, text="LoginServer host:port:").grid(row=2, column=0, sticky="e", padx=4, pady=4)
     e_ls = ttk.Entry(frm, width=26)
     e_ls.insert(0, "%s:%s" % (LS_HOST_DEFAULT, LS_PORT_DEFAULT))
     e_ls.grid(row=2, column=1, pady=4)
-    var_proxy = tk.BooleanVar(value=False)
-    cb_proxy = ttk.Checkbutton(frm, text="Debug proxy (packet client<->LS qua 127.0.0.1:13040)",
-                               variable=var_proxy)
-    cb_proxy.grid(row=3, column=0, columnspan=2, sticky="w", padx=4, pady=2)
-    proxy_log_box = tk.Text(root, height=8, state="disabled", fg="#06c")
+    var_verbose = tk.BooleanVar(value=True)
+    var_protocol = tk.StringVar(
+        value=os.environ.get("V24_PROTOCOL_MODE", "native").strip().lower())
+    if var_protocol.get() not in ("native", "legacy"):
+        var_protocol.set("native")
+    ttk.Radiobutton(
+        frm,
+        text="Native trace — LS mới, chuyển tiếp nguyên byte (khuyên dùng)",
+        variable=var_protocol,
+        value="native").grid(
+            row=3, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    ttk.Radiobutton(
+        frm,
+        text="Legacy bridge — chỉ dùng với LS cũ chưa hỗ trợ 0x8051",
+        variable=var_protocol,
+        value="legacy").grid(
+            row=4, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    cb_proxy = ttk.Checkbutton(
+        frm,
+        text="Ghi hex chi tiết (credential luôn được che)",
+        variable=var_verbose)
+    cb_proxy.grid(row=5, column=0, columnspan=2, sticky="w", padx=4, pady=2)
+    proxy_log_box = tk.Text(root, height=13, state="disabled", fg="#0659b7")
     proxy_log_box.pack(fill="x", padx=8, pady=2)
-    log_box = tk.Text(root, height=8, state="disabled")
+    log_box = tk.Text(root, height=10, state="disabled")
     log_box.pack(fill="both", expand=True, padx=8, pady=6)
+
+    def append_box(box, msg):
+        def write_now():
+            try:
+                box.configure(state="normal")
+                box.insert("end", msg + "\n")
+                box.see("end")
+                box.configure(state="disabled")
+            except tk.TclError:
+                pass
+        if threading.current_thread() is threading.main_thread():
+            write_now()
+        else:
+            try:
+                root.after(0, write_now)
+            except tk.TclError:
+                pass
 
     def plog(msg):
         log_file = os.environ.get("V24_LOG_FILE")
         if log_file:
             with open(log_file, "a", encoding="utf-8") as f:
-                f.write("[proxy] " + msg + "\n")
-        proxy_log_box.configure(state="normal")
-        proxy_log_box.insert("end", msg + "\n")
-        proxy_log_box.see("end")
-        proxy_log_box.configure(state="disabled")
+                f.write(msg + "\n")
+        append_box(proxy_log_box, msg)
 
     def log(msg):
         log_file = os.environ.get("V24_LOG_FILE")
         if log_file:
             with open(log_file, "a", encoding="utf-8") as f:
                 f.write(msg + "\n")
-        log_box.configure(state="normal")
-        log_box.insert("end", msg + "\n")
-        log_box.see("end")
-        log_box.configure(state="disabled")
+        append_box(log_box, msg)
+
+    login_button = None
+
+    def set_button_enabled(enabled):
+        try:
+            login_button.configure(state="normal" if enabled else "disabled")
+        except tk.TclError:
+            pass
+
+    def login_worker(user, passw, host, real_port, protocol_mode, verbose):
+        stage_state = None
+        proxy_stop = threading.Event()
+        process = None
+        try:
+            if not os.path.isfile(CLIENT_EXE):
+                raise FileNotFoundError("Thiếu client: %s" % CLIENT_EXE)
+            actual_client_hash = sha256_file(CLIENT_EXE)
+            if actual_client_hash != CLIENT_SHA256:
+                raise RuntimeError(
+                    "YGOnline.exe khác build đã map: %s" % actual_client_hash)
+
+            stage_state = prepare_s_cfg(log)
+            ready = threading.Event()
+            proxy_state = {}
+            proxy_target = (
+                run_transparent_proxy if protocol_mode == "native"
+                else run_compat_proxy)
+            proxy_thread = threading.Thread(
+                target=proxy_target,
+                args=(PROXY_PORT_DEFAULT, host, real_port, plog),
+                kwargs={
+                    "ready_event": ready,
+                    "stop_event": proxy_stop,
+                    "state": proxy_state,
+                    "verbose": verbose,
+                },
+                daemon=True)
+            proxy_thread.start()
+            if not ready.wait(3):
+                raise TimeoutError("Proxy %s không khởi động sau 3 giây" % protocol_mode)
+            if proxy_state.get("error"):
+                raise OSError(proxy_state["error"])
+
+            env = dict(os.environ)
+            env["LRCodePage"] = "1258"
+            env["LRLCID"] = "1066"
+            args = [
+                CLIENT_EXE, PROXY_HOST, str(PROXY_PORT_DEFAULT),
+                "0", "1000", user, passw,
+            ]
+            log("→ YGOnline.exe 127.0.0.1 %d 0 1000 %s <password>" % (
+                PROXY_PORT_DEFAULT, user))
+            log("  protocol=%s (%s)" % (
+                protocol_mode,
+                "nguyên byte" if protocol_mode == "native" else "cầu nối LS cũ"))
+            log("  cwd=%s; LRCodePage=1258; LRLCID=1066" % CLIENT_DIR)
+            log("  font.dll được PE loader nạp tự động; không inject DLL")
+            process = subprocess.Popen(args, cwd=CLIENT_DIR, env=env)
+            log("Client PID %d — theo dõi handshake 30 giây..." % process.pid)
+
+            for second in range(1, 31):
+                time.sleep(1)
+                if process.poll() is not None:
+                    log("✗ Client thoát lúc giây %d, exit=%s" % (
+                        second, process.returncode))
+                    break
+            else:
+                log("✓ Client sống qua 30 giây; giữ launcher/proxy cho tới khi game đóng")
+
+            if process.poll() is None:
+                process.wait()
+                log("Client đã đóng, exit=%s" % process.returncode)
+        except Exception as exc:
+            log("LỖI: %s" % exc)
+        finally:
+            proxy_stop.set()
+            if process is None or process.poll() is not None:
+                try:
+                    cleanup_s_cfg(stage_state, log)
+                except Exception as cleanup_exc:
+                    log("⚠ Không dọn được s.cfg tạm: %s" % cleanup_exc)
+            try:
+                root.after(0, lambda: set_button_enabled(True))
+            except tk.TclError:
+                pass
 
     def do_login():
-        user, passw = e_user.get().strip(), e_pass.get()
-        host, _, port = e_ls.get().partition(":")
+        user = e_user.get().strip()
+        passw = e_pass.get()
+        endpoint = e_ls.get().strip()
+        host, separator, port_text = endpoint.rpartition(":")
+        if not separator:
+            host, port_text = endpoint, str(LS_PORT_DEFAULT)
         host = host.strip()
-        real_port = int(port or 1303)
-        connect_port = real_port
-        proxy_port = 13040
-        if var_proxy.get():
-            # Proxy chỉ phục vụ CLIENT (bắt flow client) — launcher login TRỰC TIẾP LS
-            import threading
-            threading.Thread(target=run_proxy, args=(proxy_port, host, real_port, plog), daemon=True).start()
-            time.sleep(0.5)
-            log("⚙ Proxy bật trên 127.0.0.1:%d — CLIENT sẽ đi qua đây (launcher đi trực tiếp)" % proxy_port)
         try:
-            c = LsClient(host, real_port, log)
-            c.connect()
-            c.send_login(user, passw)
-            rep = c.recv_packet()
-            log("← login (%d B): %s" % (len(rep), rep[:64].hex(" ")))
-            if rep[:2] == b"\x01\x80" and len(rep) > 6 and rep[6] == 0x33:
-                log("✓ ĐĂNG NHẬP THÀNH CÔNG (LS đã verify SQL)")
-            else:
-                msg = rep[8:].decode("gb18030", "replace") if rep[:2] == b"\x01\x80" else "?"
-                log("✗ THẤT BẠI: %s" % msg)
-                c.close()
-                return
-            c.request_version()
-            rep2 = c.recv_packet()
-            log("← version (%d B): %s" % (len(rep2), rep2[:64].hex(" ")))
-            if b"LOGIN_SERVER" in rep2:
-                log("✓ Version OK")
-            c.request_serverlist()
-            rep3 = c.recv_packet()
-            log("← serverlist (%d B): %s" % (len(rep3), rep3[:64].hex(" ")))
-            if rep3[:2] == b"\x17\x80":
-                cnt = struct.unpack("<H", rep3[4:6])[0] if len(rep3) >= 6 else 0
-                log("✓ Serverlist OK — %d server" % cnt)
-                # đếm tên server ASCII trong thân
-                names = re.findall(rb"[A-Za-z0-9 -]{3,20}", rep3[6:])
-                for n in names[:6]:
-                    log("    · " + n.decode("ascii", "replace"))
-            else:
-                log("✗ Serverlist không đúng định dạng — dừng")
-                c.close()
-                return
-            # --- 0x800C: chọn server 1, kênh 1 (mặc định) ---
-            c.select_server(0, 0)
-            rep4 = c.recv_packet()
-            log("← select reply (%d B): %s" % (len(rep4), rep4[:64].hex(" ")))
-            ep = c.parse_gs_endpoint(rep4)
-            if ep:
-                log("✓ GS endpoint: %s:%d" % ep)
-            else:
-                log("⚠ Không parse được IP:port GS từ reply")
-            # --- Launch client: launcher tự làm chain (args + env + inject font.dll/imm32.dll) ---
-            try:
-                # Thứ tự được xác nhận từ YGLauncher/GameLauncher.cs:
-                # YGOnline.exe <ip> <port> 0 1000 <user> <pass>  (hop dong RE — xem GM_TOOL_LEDGER)
-                args_str = "%s %d 0 1000 %s %s" % (host, proxy_port if var_proxy.get() else real_port, user, passw)  # RE: sscanf 9%s @VA0x6E68B1 token5=user (loginID)
-                env = dict(os.environ)
-                env["LRCodePage"] = "1258"
-                env["LRLCID"] = "1066"
-                log("→ Launch YGOnline.exe [%s] + env VN" % args_str)
-                # Client gốc được chạy với working directory là thư mục game,
-                # không phải Client: Session.cfg nằm ở thư mục cha.
-                proc = subprocess.Popen(
-                    [CLIENT_EXE, host, str(proxy_port if var_proxy.get() else real_port),
-                     "0", "1000", user, passw],
-                    cwd=CLIENT_ROOT, env=env)
-                log("Client PID %d — chờ cửa sổ game để inject DLL" % proc.pid)
-                # Launcher C# gốc chờ cửa sổ game xuất hiện (tối đa 15 giây)
-                # rồi mới hook; inject quá sớm có thể bị client từ chối.
-                time.sleep(1.5)
-                log("Bắt đầu inject DLL sau thời gian khởi tạo client")
-                font_path = os.path.join(CLIENT_DIR, "font.dll")
-                imm32_path = os.path.join(CLIENT_DIR, "imm32.dll")
-                if os.path.isfile(font_path):
-                    ok_font = inject_dll(proc.pid, font_path)
-                    log("Inject font.dll: %s" % ("OK" if ok_font else "FAIL"))
-                else:
-                    log("⚠ Thiếu font.dll: %s" % font_path)
-                if os.path.isfile(imm32_path):
-                    ok_imm32 = inject_dll(proc.pid, imm32_path)
-                    log("Inject imm32.dll: %s" % ("OK" if ok_imm32 else "FAIL"))
-                else:
-                    log("⚠ Thiếu imm32.dll — bỏ qua IME hook")
-                log("Theo dõi client 30 giây...")
-                # GIỮ connection LS của launcher sống (client có thể cần — như launcher cũ giữ)
-                import subprocess as sp
-                for i in range(30):
-                    time.sleep(1)
-                    if proc.poll() is not None:
-                        log("✗ Client thoát lúc giây %d, exit=%s" % (i + 1, proc.returncode))
-                        break
-                    try:
-                        out = sp.check_output("netstat -ano | findstr %d" % proc.pid,
-                                              shell=True, text=True, errors="replace")
-                        conns = [l.strip() for l in out.splitlines() if "ESTABLISHED" in l or "SYN_SENT" in l]
-                        if conns:
-                            for cc in conns[:3]:
-                                log("  [%ds] %s" % (i + 1, cc))
-                    except Exception:
-                        pass
-                else:
-                    log("✓ Client sống qua 30 giây — có thể đang chạy game!")
-                if proc.poll() is None:
-                    log("→ Giữ launcher mở. Client đang chạy.")
-                    # KHÔNG đóng connection LS — giữ process sống
-                    proc.wait()
-                c.close()
-                return
-            except Exception as e2:
-                log("LỖI launch: %s" % e2)
-            c.close()
-        except Exception as e:
-            log("LỖI: %s" % e)
+            real_port = int(port_text)
+        except ValueError:
+            log("LỖI: port LS không hợp lệ: %s" % port_text)
+            return
+        if not user or not passw or not host or not (1 <= real_port <= 65535):
+            log("LỖI: cần đủ tài khoản, mật khẩu và host:port hợp lệ")
+            return
+        set_button_enabled(False)
+        threading.Thread(
+            target=login_worker,
+            args=(
+                user, passw, host, real_port,
+                var_protocol.get(), var_verbose.get()),
+            daemon=True).start()
 
-    ttk.Button(root, text="Đăng nhập", command=do_login).pack(pady=6)
+    login_button = ttk.Button(root, text="Đăng nhập", command=do_login)
+    login_button.pack(pady=6)
     # Chế độ tự động cho smoke-test/runtime: không lưu credential trong source.
     # Ví dụ PowerShell: $env:V24_AUTO_LOGIN='1'; $env:V24_USER='001100';
     # $env:V24_PASS='963963'; python tools\ygame_launcher.py
@@ -474,4 +873,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

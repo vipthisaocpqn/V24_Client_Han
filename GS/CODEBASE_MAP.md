@@ -141,52 +141,67 @@ Client mod Việt hóa của server lậu — **cùng dòng protocol với src V
 ### Cấu trúc thư mục client
 | Path | Vai trò |
 |---|---|
-| `Launcher.exe` (227KB) | Launcher chính: đọc `launcher.ini`, check update qua HTTP 8080/80, chạy YulgangLogin |
-| `YulgangLogin.exe` (3MB) | Form đăng nhập (IP `42.96.13.210` hardcode) → HTTP 8080 LoginService |
-| `Client\YGOnline.exe` (12MB) | **Client game** (D3D, WebView2 UI phụ) — nhận 4 tham số command line |
-| `Client\font.dll` + `ddraw.dll` (proxy) + `FontMod.yaml` | Hook font Việt (FontMod project — tự load, không cần inject) |
+| `Launcher.exe` (227KB) | Launcher native x64 custom/lab; có WebView2, WinInet, WS2_32 và test credential hardcode; không phải bằng chứng chuẩn cho chuỗi gốc |
+| `YulgangLogin.exe` (3MB) | Launcher web gốc → HTTP 8080 LoginService; extract resource #500 thành `datas\fx\s.cfg` |
+| `Client\YGOnline.exe` (12MB) | **Client game/network thật** — nhận `IP PORT 0 1000 USER CREDENTIAL` |
+| `Client\font.dll` + `ddraw.dll` + `FontMod.yaml` | `font.dll`: CRC + format số; `ddraw.dll`: DirectDraw/FontMod proxy. Cả hai không chứa network path |
 | `.Launcher.dat` (9.7KB, ẩn) | **Injector .NET** (`YGOnline.Program`) — decompile được (dotnet-ildasm) |
 | `Session.cfg` | Serverlist China gốc (client **KHÔNG đọc** — chỉ để tham khảo) |
 | `launcher.ini` | `game_exe`, `auto_start_after_patch`, `last_user` |
 | `Msg.txt`, `ServerInfo.txt` | Text TQ của launcher (GBK) |
 
-### Chuỗi khởi động client (đã decode 100%)
+### Chuỗi khởi động client (đã decode, hiệu chỉnh 1/9)
 ```
-Launcher.exe → YulgangLogin.exe → HTTP POST 42.96.13.210:8080 /LoginService.asmx/Login
+YulgangLogin.exe → HTTP POST 42.96.13.210:8080 /LoginService.asmx/Login
     body: user=X&password=Y&token=<MAC> → XML TokenPassword (12 ký tự Base62)
+    + extract RT_RCDATA #500 → ROOT\datas\fx\s.cfg (CRC32 645D8DE0)
 → .Launcher.dat launch: YGOnline.exe "<IP> <LS_PORT> 0 1000 <user> <TokenPassword>"
     + env LRCodePage=1258, LRLCID=1066
-    + inject Client\font.dll, Client\imm32.dll (CreateRemoteThread)
+    + sau 3 giây thử inject font.dll/imm32.dll (không phải điều kiện network)
     + SetParent(game → launcher)
-→ YGOnline tự: 0x8000 login LS (pass = TokenPassword) → 0x800A → 0x8016 → 0x800C
+→ YGOnline tự: 0x8000 → 0x8001(mode=10) → 0x8051 → LS push 0x8017
+    → người dùng chọn → 0x800C
     → LS trả IP:port GS (0x8064) → nối GS (AA55) → vào game
 ```
 
-### Protocol LS (đã khớp 100% với LS src V24 — `LS\loginServer\Player.cs`)
+### Protocol LS native của client (capture gốc 103 B C→S / 226 B S→C)
 | Opcode (wire 2B LE) | Ý nghĩa | Frame gửi | Reply |
 |---|---|---|---|
-| `00 80` (0x8000) | Login | `[00 80][len2][ulen2][user][plen2][pass][04 00 00 00][01 00][30 00 00 00][18×00]` | `01 80 ... 33 00` OK / `… 17 00 03 00 <msg>` lỗi |
-| `0a 80` (0x800A) | Version | bare | `0B 81 [len] LOGIN_SERVER_00 00 01 YBOnline--<code> 55 46` |
-| `16 80` (0x8016) | Serverlist | bare | `17 80 [len2=thân][count2]...` (tên GB18030) |
-| `0c 80` (0x800C) | Chọn server | `[0c 80][len2=10][sidx@4][0][0][chidx@8]` (1-based) | `64 80 [ip_len2][ip][port u16][chan_len2][tên]×2` |
+| `00 80` (0x8000) | Login | `[op][payloadLen2][ulen2][user][plen2][credential][u16=4][machine u32][tlen2]['0'][12×00]` | `0x8001`: status 0, service 1000, user, credential, session 20 B, cuối `0A 00` |
+| `51 80` (0x8051) | Device digest | `[51 80][22 00][20 00][digest32]` | Không reply riêng; LS push từng `0x8017` |
+| `17 80` (0x8017) | Server list | server push | Capture: 2 packet, mỗi packet 62 B |
+| `0c 80` (0x800C) | Chọn server | `[0c 80][09 00][sidx u32][chidx u32][e8]` | `64 80 [len2][ip_len2][ip][port u16][tail]` |
 
-**Quan trọng:** LS tính length field không nhất quán → client/launcher phải đọc **idle-based**
-(đợi 350ms im lặng = hết reply). Opcode sai → LS `default: Dispose()` (ngắt kết nối im lặng).
+`0x800A`, `0x8016`, `0x8052` là nhánh compatibility với LS cũ, **không xuất hiện trong capture native**.
+Length field không đồng nhất theo opcode; proxy native mới chỉ forward nguyên byte và không dựa vào length để sửa stream.
 
 ### Công cụ đã có
 | Tool | Dùng |
 |---|---|
-| `tools/ygame_launcher.py` | Launcher đăng nhập (flow LS đầy đủ) + launch client + Debug proxy tích hợp |
+| `tools/ygame_launcher.py` | Launcher: mode `native` forward nguyên byte (mặc định) + mode `legacy` bridge LS cũ |
+| `tools/CLIENT_DEEP_MAP.md` | Bản đồ RE 510 dòng: hash, VA/RVA/RAW/hex, launcher/DLL, LS/GS state machine, breakpoint plan |
+| `tools/CLIENT_OFFSETS.csv` | 157 điểm offset được sinh trực tiếp từ binary và khóa SHA-256 |
 | `tools/proxy_logger.py` | TCP proxy log 2 chiều (độc lập) |
 | `tools/analyze_pcap.py` | Phân tích pcapng/pcap — framing AA55, streams, dump |
 | `tools/capture_kr.bat` | pktmon capture (sửa filter tùy nhu cầu) |
 | `tools/test_ls_sim.py` + `tools/test_e2e.py` | LS giả + test e2e 4/4 flow |
 | `streams_kr/*.bin`, `kr_capture*.pcapng` | Reference protocol thật từ server lậu |
 
-### Việc đang dở (chi tiết trong GM_TOOL_LEDGER.md mục "TRẠNG THÁI CUỐI")
-Client tự login LS của ta THÀNH CÔNG rồi thoát exit=0 sau ~5s. Nghi vấn: thiếu `imm32.dll`
-(không có trong máy) — có thể tải từ `http://42.96.13.210/update/client/Client.zip`; hoặc
-Kaspersky chặn inject. Bước tiếp: Debug proxy bắt packet cuối của client.
+### Việc đang dở (trạng thái hiệu chỉnh 1/9)
+Thoát sau ~5 giây đã xác định là CRC failure worker của `font.dll` (`Sleep(5000) → ExitProcess(0)`),
+không phải `imm32.dll` hay Kaspersky. CRC gate hiện đã được xử lý và `s.cfg` được stage đúng hash.
+LS đã sửa reply `0x8001` với session 20 byte + `mode=10`, xử lý `0x8051` và `0x8064` mới; Debug/Release build 0 error.
+Một lỗi source quyết định được bắt bằng trace thật: handler từng viết `case 33105` dù chú
+thích `0x8051`; `33105` là `0x8151`, còn `0x8051` là `32849`, nên packet thật rơi xuống
+`Dispose()`. Đã đổi sang literal `case 0x8051`, đồng thời sửa length/count của packet `0x8017`.
+Runtime 1/9 xác nhận thêm: LS từng chết trước listener do resource yêu cầu
+`System.Resources.Extensions 4.0.0.0` nhưng output chứa `8.0.0.0`; `LS/App.config` nay redirect
+`0.0.0.0-8.0.0.0 -> 8.0.0.0`, `Program.cs` ghi `startup_crash.log`. Sau sửa, LS nghe
+`1303/1445`, GS nghe `1991` và kết nối xác thực LS `1445` ở trạng thái Established.
+`tools/live_ls_probe.py` đã chạy vào LS/SQL thật và PASS toàn chuỗi
+`8000→8001(mode=10)→8051→8017→800C→8064(127.0.0.1:1991)`.
+Việc còn lại là runtime E2E phía client: xác nhận nhận `0x8017`, chọn server, nhận `0x8064`,
+nối GS local và gửi AA55 command 1.
 
 ---
 

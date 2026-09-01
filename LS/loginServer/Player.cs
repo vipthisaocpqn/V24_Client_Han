@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using loginServer.DbClss;
 using loginServer.HelperTools;
@@ -42,7 +43,7 @@ namespace loginServer
 				case 32790:
 					得到服务器列表(data, length);
 					return;
-				case 33105:
+				case 0x8051:
 					// 0x8051 — client đời mới gửi digest 32B sau login (thay cho 0x8016).
 					// LS gốc đáp lại bằng cách TỰ PUSH serverlist (mỗi server 1 packet 0x8017).
 					if (World.新协议 == 1)
@@ -52,12 +53,15 @@ namespace loginServer
 							int serverCount2 = World.ServerCount;
 							for (int k = 0; k < serverCount2; k++)
 							{
-								byte[] arrayPush = 得到分区包(k);
+								byte[] arrayPush = 得到分区包新(k);
 								byte[] packetPush = new byte[6 + arrayPush.Length];
 								packetPush[0] = 23;
 								packetPush[1] = 128;
-								Buffer.BlockCopy(BitConverter.GetBytes(arrayPush.Length + 2), 0, packetPush, 2, 2);
-								packetPush[4] = (byte)serverCount2;
+								// Capture gốc: mỗi packet 0x8017 chỉ chứa một phân khu.
+								// Header length là đúng kích thước arrayPush (không cộng 2),
+								// và field count của packet riêng lẻ luôn bằng 1.
+								Buffer.BlockCopy(BitConverter.GetBytes(arrayPush.Length), 0, packetPush, 2, 2);
+								packetPush[4] = 1;
 								packetPush[5] = 0;
 								Buffer.BlockCopy(arrayPush, 0, packetPush, 6, arrayPush.Length);
 								Client.Send(packetPush, packetPush.Length);
@@ -75,12 +79,31 @@ namespace loginServer
 					Client = null;
 				}
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				int opcode = (data != null && data.Length >= 2)
+					? BitConverter.ToUInt16(data, 0)
+					: -1;
+				string diagnostic = DateTime.Now.ToString("O")
+					+ " opcode=0x" + opcode.ToString("X4")
+					+ " length=" + length
+					+ " loginprocess=" + loginprocess
+					+ Environment.NewLine + ex + Environment.NewLine;
+				try
+				{
+					Form1.WriteLine(1, "[Player.ManagePacket] " + diagnostic);
+					File.AppendAllText(
+						Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "manage_packet_error.log"),
+						diagnostic,
+						Encoding.UTF8);
+				}
+				catch
+				{
+				}
 				byte[] array2 = SetMsg("系统错误,请重新登陆");
-				Client.Send(array2, array2.Length);
 				if (Client != null)
 				{
+					Client.Send(array2, array2.Length);
 					Client.Dispose();
 					Client = null;
 				}
@@ -400,15 +423,17 @@ namespace loginServer
 				}
 				if (World.新协议 == 1)
 				{
-					// Phương ngữ mới (client đời mới): reply 0x8001 36B khớp capture gốc:
-					// [01 80][20 00][00 00 00 00][e8 03][ulen2][user][plen2][pass][14 00][session 14 ký tự]
+					// Phương ngữ mới (client đời mới): reply 0x8001 khớp capture gốc.
+					// Session = "KRN60B" + yyyyMMddHHmmss (20 byte), sau session BẮT BUỘC
+					// có u16 mode=10. Handler YGOnline.exe @RVA 0x744A90 dùng mode này để
+					// chuyển state và dựng packet 0x8051; thiếu 0A 00 thì login dừng im lặng.
 					try
 					{
-						string session = "KRN60B" + DateTime.Now.ToString("yyMMddHHmmss");
+						string session = "KRN60B" + DateTime.Now.ToString("yyyyMMddHHmmss");
 						byte[] uB = Encoding.Default.GetBytes(text2);
 						byte[] pB = Encoding.Default.GetBytes(text3);
 						byte[] sB = Encoding.Default.GetBytes(session);
-						byte[] pk = new byte[4 + 4 + 2 + 2 + uB.Length + 2 + pB.Length + 2 + sB.Length];
+						byte[] pk = new byte[4 + 4 + 2 + 2 + uB.Length + 2 + pB.Length + 2 + sB.Length + 2];
 						pk[0] = 1;
 						pk[1] = 128;
 						Buffer.BlockCopy(BitConverter.GetBytes(32), 0, pk, 2, 2);
@@ -421,6 +446,7 @@ namespace loginServer
 						Buffer.BlockCopy(pB, 0, pk, 14 + uB.Length, pB.Length);
 						Buffer.BlockCopy(BitConverter.GetBytes((ushort)sB.Length), 0, pk, 14 + uB.Length + pB.Length, 2);
 						Buffer.BlockCopy(sB, 0, pk, 16 + uB.Length + pB.Length, sB.Length);
+						Buffer.BlockCopy(BitConverter.GetBytes((ushort)10), 0, pk, 16 + uB.Length + pB.Length + sB.Length, 2);
 						Client.Send(pk, pk.Length);
 					}
 					catch (Exception exNew)
@@ -681,6 +707,53 @@ namespace loginServer
 			}
 			Buffer.BlockCopy(bytes, 0, array4, 4, bytes.Length);
 			return array4;
+		}
+
+		public byte[] 得到分区包新(int 分区id)
+		{
+			// Phương ngữ mới (client đời mới) — khớp BYTE-FOR-BYTE capture gốc 62B:
+			// [17 80][len2=body][zone_idx u16][name_len u16][zone_name CP1258]
+			// [01 00 00 00][01 00][chan_cnt u16][load u16]
+			// per-chan: [idx u16][name_len u16][name CP1258][00 00] (+[03 00] trừ kênh cuối)
+			ServerClass serverClass = World.ServerList[分区id];
+			int num = serverClass.ServerCount;
+			if (num > 20)
+			{
+				num = 20;
+			}
+			byte[] zname = Encoding.Default.GetBytes(serverClass.SERVER_NAME);
+			byte[] body;
+			using (MemoryStream ms = new MemoryStream())
+			using (BinaryWriter w = new BinaryWriter(ms))
+			{
+				w.Write((ushort)(分区id + 1));
+				w.Write((ushort)zname.Length);
+				w.Write(zname);
+				w.Write(1);            // 01 00 00 00 — trạng thái zone (on)
+				w.Write((ushort)1);    // 01 00
+				w.Write((ushort)num);  // chan_cnt
+				w.Write((ushort)111);  // load (on = 111 như capture)
+				for (int i = 0; i < num; i++)
+				{
+					byte[] cname = Encoding.Default.GetBytes(serverClass.ServerList[i].SERVER_NAME);
+					w.Write((ushort)(i + 1));
+					w.Write((ushort)cname.Length);
+					w.Write(cname);
+					w.Write((ushort)0);
+					if (i < num - 1)
+					{
+						w.Write((ushort)3);
+					}
+				}
+				w.Flush();
+				body = ms.ToArray();
+			}
+			byte[] pk = new byte[6 + body.Length];
+			pk[0] = 0x17;
+			pk[1] = 0x80;
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, pk, 2, 2);
+			Buffer.BlockCopy(body, 0, pk, 6, body.Length);
+			return pk;
 		}
 
 		public byte[] 得到分区包(int 分区id)

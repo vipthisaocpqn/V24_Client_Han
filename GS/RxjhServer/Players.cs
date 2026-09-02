@@ -53296,6 +53296,12 @@ catch (Exception exLog)
 		int num = 0;
 		try
 		{
+			// DEBUG BUG-C 2026-09-02: log toàn bộ packet mua NPC — chốt shop-slot vs inventory-slot
+			Form1.WriteLine(6, "[NPC-buy] RAW packet len=" + 封包大小 + " hex=" + Converter.ToString(封包数据));
+			Form1.WriteLine(6, "[NPC-buy] num2(操作)=" + 封包数据[10]
+				+ " num3(shop-slot@68)=" + 封包数据[68]
+				+ " num4(itemID@18)=" + BitConverter.ToInt32(封包数据, 18)
+				+ " num5(数量@26)=" + BitConverter.ToInt32(封包数据, 26));
 			if ((DateTime.Now - 登陆时间).TotalSeconds < 30.0)
 			{
 				系统提示("人物登陆登" + 30 + "秒后才能使用商店");

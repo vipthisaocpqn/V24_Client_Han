@@ -18555,7 +18555,10 @@ public class PlayersBes : 气功属性
 		CoMangTheoTuiDoHayKhong = 检测背包行囊();
 		using 发包类 发包类 = new 发包类();
 		发包类.Write(1);
-		发包类.Write((World.HanhTrangGioiHanThoiGian == 1) ? CoMangTheoTuiDoHayKhong : 2);
+		// BUG-C FIX 2026-09-03: byte flag này client dùng để quyết định render túi.
+		// Server gốc KR (capture thật) luôn gửi 2 (hành nang còn hạn) — char hết hạn
+		// gửi 1 khiến client chỉ render ô 0. Force 2 để mirror protocol gốc.
+		发包类.Write(2);
 		发包类.Write(0);
 		发包类.Write2(0);
 		for (int i = 0; i < 96; i++)

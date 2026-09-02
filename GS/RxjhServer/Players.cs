@@ -1523,21 +1523,16 @@ catch (Exception exLog)
 				case 8212:
 					版本验证(data, length);
 					break;
-				case 5688:
-					// 0x1638 (5688), KHÔNG phải 5696/0x1640:
-					// AA55 0800 id(4B) 3816 0000 55AA. Client gửi sau khi ACK cmd 2 res=0.
-					// Binary client chờ reply 0x1639 trước khi chuyển sang character-select.
-					ReplyClientInitHandshake();
-					break;
-				case 5684:
-					// 0x1634 (5684): client mới yêu cầu danh sách nhân vật (thay cmd 16 của client cũ).
-					// Pak-log 15:11: sau 0x1639 + key, client gửi AA55 0800 id 3416 0000 55AA rồi chờ.
-					ReplyV24CharacterList();
-					break;
-				case 5696:
-					// Giữ hành vi 0x1640 cũ cho các client khác; không đồng nhất nó với 0x1638.
-					版本验证(data, length);
-					break;
+					case 5688:
+						// 0x1638 (5688), KHÔNG phải 5696/0x1640:
+						// AA55 0800 id(4B) 3816 0000 55AA. Client gửi sau khi ACK cmd 2 res=0.
+						// Binary client chờ reply 0x1639 trước khi chuyển sang character-select.
+						ReplyClientInitHandshake();
+						break;
+					case 5696:
+						// Giữ hành vi 0x1640 cũ cho các client khác; không đồng nhất nó với 0x1638.
+						版本验证(data, length);
+						break;
 				case 836:
 					验证ID登陆(data, length);
 					break;
@@ -29156,42 +29151,277 @@ catch (Exception exLog)
 }
 	}
 
+	private string NormalizeVietnameseCommandAlias(string command)
+	{
+		if (string.IsNullOrEmpty(command))
+		{
+			return command;
+		}
+		switch (command.ToLowerInvariant())
+		{
+		case "!giup":
+			return "!help";
+		case "!thongtin":
+			return "!info";
+		case "!trangthai":
+			return "!status";
+		case "!nhay":
+			return "!dance";
+		case "!cui":
+			return "!bow";
+		case "!gapnguoi":
+			return "!bend";
+		case "!chuyenmap":
+			return "!move";
+		case "!phucthu":
+			return "!复仇";
+		case "!congthanh":
+			return "!参加攻城";
+		case "!xemmatma":
+			return "!查安全码";
+		case "!doimatma":
+			return "!修改安全码";
+		case "!xoanhiemvu":
+			return "!清理任务";
+		case "!xoahieudanhvo":
+			return "!清理武勋称号";
+		case "!xoadanhhieudauthan":
+			return "!清理斗神称号";
+		case "!doivohoangbi":
+			return "!兑换武皇币";
+		case "!amvo":
+			return "!负武勋X";
+		case "!giaidongtatca":
+			return "!全部解冻";
+		case "!giaidong":
+			return "!解冻";
+		case "!xembietthu":
+			return "!查询别墅";
+		case "!cuahangnguyenbao":
+			return "!元宝商店";
+		case "!cuahangvang":
+			return "!金币商店";
+		case "!tatautoanthuoc":
+			return "!关闭自动吃药";
+		case "!batautoanthuoc":
+			return "!开启自动吃药";
+		case "!tatkhingcong":
+			return "!关闭自动轻功";
+		case "!batkhingcong":
+			return "!开启自动轻功";
+		case "!tatautogoipet":
+			return "!关闭自动召宠";
+		case "!batautogoipet":
+			return "!开启自动召宠";
+		case "!tatbaopk":
+			return "!关闭PK提示";
+		case "!batbaopk":
+			return "!开启PK提示";
+		case "!tatbaorotdo":
+			return "!关闭掉落提示";
+		case "!batbaorotdo":
+			return "!开启掉落提示";
+		case "!tatbaomo":
+			return "!关闭开箱提示";
+		case "!batbaomo":
+			return "!开启开箱提示";
+		case "!xoaphu":
+			return "!清理热血符";
+		case "!xoathuoc":
+			return "!清理药品";
+		case "!tukhoacuuthan":
+			return "!卡号自救";
+		case "!xoatien":
+			return "!清理金币";
+		case "!lyhon":
+			return "!离婚";
+		case "!chedoantoan":
+			return "!进入安全模式";
+		case "!thoatchedoantoan":
+			return "!退出安全模式";
+		case "!datcuoc":
+			return "!押注";
+		case "!diemdanh":
+			return World.LenhDangNhap;
+		case "!phucloi":
+			return World.福利命令;
+		case "!nhanlotphi":
+			return World.路费命令;
+		case "!xoavukhihero":
+			return "!清理英雄职业武器";
+		case "!xoaitem":
+			return "!del";
+		case "!phathongbao":
+			return World.发红包命令;
+		case "!nhanphongbao":
+			return World.抢红包命令;
+		case "!tanghoachominh":
+			return "!送给自己鲜花";
+		case "!suho":
+			return "!狮吼功";
+		case "!phuhon":
+			return "!附魂";
+		case "!truysat":
+			return World.LenhTruySat;
+		case "!nangcaptrangbi":
+			return World.LenhNangCapTrangBi;
+		case "!chuyensinh":
+			return World.LenhChuyenSinh;
+		case "!chuyennghe":
+			return World.LenhChuyenNghe;
+		case "!doigioitinh":
+			return World.LenhDoiGioiTinh;
+		case "!chuyenchinhta":
+			return World.LenhChuyenChinhTa;
+		case "!moivaobietthu":
+			return World.LenhMoiVaoBietThu;
+		case "!oantuti":
+			return World.LenhOanTuTi;
+		case "!thuhoitem":
+			return World.回收命令;
+		case "!donggopcash":
+			return World.LenhDongGopCash;
+		case "!doikenh":
+			return World.换线命令;
+		default:
+			return command;
+		}
+	}
+
+	private void NormalizeVietnameseCommandArguments(string command, string[] arguments)
+	{
+		if (arguments == null || arguments.Length < 2)
+		{
+			return;
+		}
+		if (command == World.LenhOanTuTi)
+		{
+			switch (arguments[1].ToLowerInvariant())
+			{
+			case "keo":
+				arguments[1] = "剪刀";
+				break;
+			case "bua":
+				arguments[1] = "石头";
+				break;
+			case "bao":
+				arguments[1] = "布";
+				break;
+			}
+		}
+		else if (command == "!押注")
+		{
+			switch (arguments[1].ToLowerInvariant())
+			{
+			case "le":
+				arguments[1] = "单";
+				break;
+			case "chan":
+				arguments[1] = "双";
+				break;
+			}
+		}
+		else if (command == World.LenhChuyenNghe)
+		{
+			switch (arguments[1].ToLowerInvariant())
+			{
+			case "daokhach":
+				arguments[1] = "刀客";
+				break;
+			case "kiemkhach":
+				arguments[1] = "剑客";
+				break;
+			case "thuongkhach":
+				arguments[1] = "枪客";
+				break;
+			case "cungthu":
+				arguments[1] = "弓箭手";
+				break;
+			case "daiphu":
+				arguments[1] = "医生";
+				break;
+			case "satthu":
+				arguments[1] = "刺客";
+				break;
+			case "camsu":
+				arguments[1] = "琴师";
+				break;
+			case "hanphiquan":
+				arguments[1] = "韩飞官";
+				break;
+			case "damhoalinh":
+				arguments[1] = "谭花灵";
+				break;
+			case "quyensu":
+				arguments[1] = "拳师";
+				break;
+			case "maulieu":
+				arguments[1] = "梅柳真";
+				break;
+			case "lophonglang":
+				arguments[1] = "卢风郎";
+				break;
+			case "donglangthannu":
+				arguments[1] = "东陵神女";
+				break;
+			}
+		}
+		else if (command == World.换线命令)
+		{
+			string channel = arguments[1].ToLowerInvariant();
+			if (channel.StartsWith("kenh", StringComparison.Ordinal))
+			{
+				channel = channel.Substring(4);
+			}
+			if (int.TryParse(channel, out int channelId) && channelId >= 1 && channelId <= 20)
+			{
+				arguments[1] = channelId + "线";
+			}
+		}
+	}
+
 	public bool ParseCommand(string Message) // Lệnh
 	{
+		if (string.IsNullOrWhiteSpace(Message))
+		{
+			return false;
+		}
+		Message = Message.Trim();
 		string text = Message[0].ToString();
 		if (!(text == "!") && !(text == "@"))
 		{
 			return false;
 		}
-		string[] array = Message.Split(' ');
+		string[] array = Regex.Split(Message, "\\s+");
 		string text2 = array[0];
 		if (text2.Contains("@"))
 		{
 			text2 = text2.Replace("@", "!");
 		}
+		text2 = NormalizeVietnameseCommandAlias(text2);
+		array[0] = text2;
+		NormalizeVietnameseCommandArguments(text2, array);
 		if (array.Length >= 1 && text2 == "!help")
 		{
-			系统提示("玩家可以用本命令移动动各个地图", 9, "[!移动  地图名]");
-			系统提示("玩家可以用本命令跳舞", 9, "[!跳舞]");
-			系统提示("玩家可以用本命令鞠躬", 9, "[!鞠躬]");
-			系统提示("玩家可以用本命令弯腰", 9, "[!弯腰]");
-			系统提示("玩家可以用本命令查看个人状态", 9, "[!查状态]");
-			系统提示("玩家可以用本命令查看个人信息", 9, "[!信息]");
-			系统提示("玩家可以用本命令清理任务", 9, "[!清理任务]");
-			系统提示("玩家可以用本命令清理药品", 9, "[!清理药品]");
-			系统提示("玩家可以用本命令清理金币", 9, "[!清理金币]");
-			系统提示("玩家可以用本命令清理背包", 9, "[!清理背包]");
-			系统提示("玩家可以用本命令清理行囊", 9, "[!清理行囊]");
-			系统提示("玩家可以用本命令清理保护符", 9, "[!清理热血符]");
-			系统提示("玩家可以用本命令清理英雄武器", 9, "[!清理英雄职业武器]");
-			系统提示("玩家可以用本命令清理绑定背包", 9, "[!清理绑定背包]");
-			系统提示("玩家可以用本命令清理锁定背包", 9, "[!清理锁定背包]");
-			系统提示("玩家可以用本命令清理武勋称号", 9, "[!清理武勋称号]");
-			系统提示("玩家可以用本命令清理斗神称号", 9, "[!清理斗神称号]");
-			系统提示("玩家可以用本命令发送狮吼功信息", 9, "[!狮吼功  消息]");
-			系统提示("玩家可以用本命令用武勋兑换武皇币", 9, "[ !兑换武皇币 数量]");
-			系统提示("玩家可以用本命令进行离线挂      机", 9, "[!离线挂机]");
-			系统提示("玩家可以用本命解救同帐号下卡号的人物角色", 9, "[!卡号自救]");
+			系统提示("Lenh chuyen map: !chuyenmap tenmap-hoac-alias", 9, "[!chuyenmap]");
+			系统提示("Xem thong tin: !thongtin | Xem trang thai: !trangthai", 9, "[Thong tin]");
+			系统提示("Bieu cam: !nhay | !cui | !gapnguoi", 9, "[Bieu cam]");
+			系统提示("Diem danh: !diemdanh | Phuc loi: !phucloi | Nhan lot phi: !nhanlotphi", 9, "[Hang ngay]");
+			系统提示("Chuyen sinh: !chuyensinh | Chuyen nghe: !chuyennghe", 9, "[Nhan vat]");
+			系统提示("Doi gioi tinh: !doigioitinh | Chuyen chinh-ta: !chuyenchinhta", 9, "[Nhan vat]");
+			系统提示("Xem ma an toan: !xemmatma | Doi ma an toan: !doimatma", 9, "[Bao mat]");
+			系统提示("Xoa nhiem vu: !xoanhiemvu | Xoa thuoc: !xoathuoc | Xoa phu: !xoaphu", 9, "[Don dep]");
+			系统提示("Xoa tien: !xoatien | Xoa vat pham o: !xoaitem so-o", 9, "[Can than]");
+			系统提示("Mo/tat auto an thuoc: !batautoanthuoc | !tatautoanthuoc", 9, "[Tu dong]");
+			系统提示("Mo/tat goi pet: !batautogoipet | !tatautogoipet", 9, "[Tu dong]");
+			系统提示("Mo/tat bao PK: !batbaopk | !tatbaopk", 9, "[Thong bao]");
+			系统提示("Mo/tat bao rot do: !batbaorotdo | !tatbaorotdo", 9, "[Thong bao]");
+			系统提示("Cua hang: !cuahangnguyenbao | !cuahangvang", 9, "[Cua hang]");
+			系统提示("Thu hoi vat pham: !thuhoitem | Phu hon: !phuhon", 9, "[Vat pham]");
+			系统提示("Moi vao biet thu: !moivaobietthu ten-nhan-vat", 9, "[Biet thu]");
+			系统提示("Tang hoa cho minh: !tanghoachominh", 9, "[Hoa]");
+			系统提示("Nhan vat giup do: !suho noi-dung | Dat cuoc: !datcuoc chan-le", 9, "[Khac]");
+			系统提示("Lenh cu Trung Quoc van duoc giu de tuong thich.", 9, "[!giup]");
 			return true;
 		}
 		if (array.Length >= 2 && array[0] == "!CDK")
@@ -29515,38 +29745,38 @@ catch (Exception exLog)
 			}
 			return true;
 		}
-		if (array.Length >= 1 && array[0] == "!信息")
+		if (array.Length >= 1 && (array[0] == "!信息" || text2 == "!info"))
 		{
-			系统提示("『攻击』→ " + base.FLD_NhanVatCoBan_TanCong + " ←『防御』→ " + base.FLD_NhanVatCoBan_PhongThu + " ←", 3, "「属性信息」");
-			系统提示("『生命』→ " + base.NhanVatToiDa_HP + " ←『内功』→ " + base.NhanVatToiDa_MP + " ←", 10, "「属性信息」");
-			系统提示("『回避』→ " + base.FLD_NhanVatCoBan_NeTranh + " ←『命中』→ " + base.FLD_NhanVatCoBan_ChinhXac + " ←", 7, "「属性信息」");
-			系统提示(string.Concat(new object[3] { "『转生次数』→ ", base.SoLanChuyenSinh, "转 ←" }), 3, "「属性信息」");
-			系统提示(string.Concat(new object[3] { "『附加攻击』→ ", base.TanCong_Them_ChuyenSinh, "点←" }), 3, "「属性信息」");
-			系统提示(string.Concat(new object[3] { "『附加防御』→ ", base.PhongNgu_Them_ChuyenSinh, "点←" }), 3, "「属性信息」");
-			系统提示(string.Concat(new object[3] { "『附加生命』→ ", base.SinhMenh_Them_ChuyenSinh, "点←" }), 3, "「属性信息」");
+			系统提示("Tan cong -> " + base.FLD_NhanVatCoBan_TanCong + " | Phong thu -> " + base.FLD_NhanVatCoBan_PhongThu, 3, "[Thong tin] ");
+			系统提示("Sinh menh -> " + base.NhanVatToiDa_HP + " | Noi luc -> " + base.NhanVatToiDa_MP, 10, "[Thong tin]");
+			系统提示("Ne tranh -> " + base.FLD_NhanVatCoBan_NeTranh + " | Chinh xac -> " + base.FLD_NhanVatCoBan_ChinhXac, 7, "[Thong tin]");
+			系统提示(string.Concat(new object[3] { "So lan chuyen sinh -> ", base.SoLanChuyenSinh, "" }), 3, "[Thong tin]");
+			系统提示(string.Concat(new object[3] { "Cong tan cong them -> ", base.TanCong_Them_ChuyenSinh, "" }), 3, "[Thong tin]");
+			系统提示(string.Concat(new object[3] { "Phong thu them -> ", base.PhongNgu_Them_ChuyenSinh, "" }), 3, "[Thong tin]");
+			系统提示(string.Concat(new object[3] { "Sinh menh them -> ", base.SinhMenh_Them_ChuyenSinh, "" }), 3, "[Thong tin]");
 			return true;
 		}
-		if (array.Length >= 1 && array[0] == "!查状态")
+		if (array.Length >= 1 && (array[0] == "!查状态" || text2 == "!status"))
 		{
-			系统提示(string.Concat(new object[3] { "『宝石数量』→ [", 称号积分, "] 个 ←" }), 3, "「个人信息」");
-			系统提示(string.Concat(new object[3] { "『玫瑰数量』→ [", 玫瑰称号积分, "] 朵 ←" }), 3, "「个人信息」");
-			系统提示(string.Concat(new object[3] { "『杀人次数』→ [", base.SoLanGietNguoi, "] 次 ←" }), 3, "「个人信息」");
-			系统提示(string.Concat(new object[3] { "『被杀次数』→ [", base.SoLanBiGiet, "] 次 ←" }), 3, "「个人信息」");
-			系统提示(string.Concat(new object[3] { "『今日增加』→ [", NhanCongTrangHangNgay, "] 武勋 ←" }), 3, "「个人信息」");
-			系统提示(string.Concat(new object[3] { "『今日丢失』→ [", MatVoCongTrang, "] 武勋 ←" }), 3, "「个人信息」");
+			系统提示(string.Concat(new object[3] { "So ngoc -> [", 称号积分, "]" }), 3, "[Trang thai]");
+			系统提示(string.Concat(new object[3] { "So hoa -> [", 玫瑰称号积分, "]" }), 3, "[Trang thai]");
+			系统提示(string.Concat(new object[3] { "So lan ha guc -> [", base.SoLanGietNguoi, "]" }), 3, "[Trang thai]");
+			系统提示(string.Concat(new object[3] { "So lan bi ha -> [", base.SoLanBiGiet, "]" }), 3, "[Trang thai]");
+			系统提示(string.Concat(new object[3] { "Vo huan tang hom nay -> [", NhanCongTrangHangNgay, "]" }), 3, "[Trang thai]");
+			系统提示(string.Concat(new object[3] { "Vo huan mat hom nay -> [", MatVoCongTrang, "]" }), 3, "[Trang thai]");
 			系统提示(string.Concat(new object[3]
 			{
-				"『人物经验』→ [",
+				"Kinh nghiem nhan vat -> [",
 				base.FLD_NhanVat_TongKinhNghiem * 100.0,
-				"] % ←"
-			}), 3, "「个人信息」");
+				"] %"
+			}), 3, "[Trang thai]");
 			系统提示(string.Concat(new object[3]
 			{
-				"『对怪提升』→ [",
+				"Sat thuong len quai vat -> [",
 				base.NhanVatTongSatThuongLenQuaiVat * 100.0,
-				"] % ←"
-			}), 3, "「个人信息」");
-			系统提示(string.Concat(new object[3] { "上次在线:[", base.ThoiGianOnlineCuoiCung, "]" }), 50, "");
+				"] %"
+			}), 3, "[Trang thai]");
+			系统提示(string.Concat(new object[3] { "Lan online cuoi -> [", base.ThoiGianOnlineCuoiCung, "]" }), 50, "[Trang thai]");
 			return true;
 		}
 		if (array.Length >= 1 && array[0] == "!负武勋X")
@@ -30760,8 +30990,10 @@ catch (Exception exLog)
 			系统提示("本次抢红包已经开始请等下一次抢红包保持在线!请再接再厉!!", 10, "抢红包提示");
 			return true;
 		}
-		if (array.Length >= 2 && text2 == "!move")
+		if (array.Length >= 2 && (text2 == "!move" || text2 == "!移动"))
 		{
+			string requestedMapName = array[1];
+			MapAliasResolver.TryResolveMapId(requestedMapName, out int requestedMapId);
 			if (打开仓库中 || base.NhanVatToaDo_BanDo == 2301 || base.NhanVatToaDo_BanDo == 2341 || base.NhanVatToaDo_BanDo == 9001 || base.NhanVatToaDo_BanDo == 9101 || base.NhanVatToaDo_BanDo == 9201 || base.HP_NhanVat == 0)
 			{
 				return true;
@@ -30771,7 +31003,7 @@ catch (Exception exLog)
 				系统提示("请到银币广场传送员处移动回泫勃派。");
 				return true;
 			}
-			if (array[1] == "银币广场" || 打开仓库中 || base.NhanVatToaDo_BanDo == 2501)
+			if (requestedMapName == "银币广场" || 打开仓库中 || base.NhanVatToaDo_BanDo == 2501)
 			{
 				return true;
 			}
@@ -30783,7 +31015,8 @@ catch (Exception exLog)
 			bool flag7 = false;
 			foreach (坐标Class item in World.移动)
 			{
-				if (!(item.Rxjh_name == array[1]))
+				if (!((requestedMapId > 0 && item.Rxjh_Map == requestedMapId) ||
+					(requestedMapId == 0 && item.Rxjh_name == requestedMapName)))
 				{
 					continue;
 				}
@@ -31119,17 +31352,17 @@ catch (Exception exLog)
 }
 			return true;
 		}
-		if (array.Length >= 1 && text2 == "!跳舞")
+		if (array.Length >= 1 && (text2 == "!跳舞" || text2 == "!dance"))
 		{
 			动作表情(151);
 			return true;
 		}
-		if (array.Length >= 1 && text2 == "!鞠躬")
+		if (array.Length >= 1 && (text2 == "!鞠躬" || text2 == "!bow"))
 		{
 			动作表情(200);
 			return true;
 		}
-		if (array.Length >= 1 && text2 == "!弯腰")
+		if (array.Length >= 1 && (text2 == "!弯腰" || text2 == "!bend"))
 		{
 			动作表情(5);
 			return true;
@@ -33375,8 +33608,12 @@ catch (Exception exLog)
 			// id (WorldID) @+4
 			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
 			// res = 0 @+12 (bytes 12..15 toàn 0 — tuyệt đối không ghi field nào vào 12..15)
-			// mode = 51 @+24 (binary chỉ so mode với 6; giữ nguyên giá trị đã đối chứng)
-			Buffer.BlockCopy(BitConverter.GetBytes(51), 0, array, 24, 4);
+			// Client build này dùng mode @+24 để chọn state-machine GS:
+			//   1..10 => gửi 0x1606 và chờ danh sách legacy 0x0011;
+			//   51    => gửi 0x1638/0x1634 (nhánh V24 thử nghiệm trước đây).
+			// Capture server gốc của chính YGOnline.exe có mode=1 và đi theo
+			// chuỗi 0x1606 -> 0x0011, nên phải giữ mode=1 ở ACK cmd 0x0002.
+			Buffer.BlockCopy(BitConverter.GetBytes(1), 0, array, 24, 4);
 			num = 5;
 			if (base.Client != null)
 			{
@@ -34240,78 +34477,6 @@ catch (Exception exLog)
 		catch (Exception ex)
 		{
 			Form1.WriteLine(1, "0x1639初始化确认发送出错[" + base.ID_ToanServerCuaNhanVat + "]" + ex.Message);
-		}
-	}
-
-	/// <summary>
-	/// Reply cmd 0x1635 (5685) cho request 0x1634 (5684) — danh sách nhân vật client mới.
-	/// Disassembly YGOnline.exe dispatcher (VA 0x00A3D561, nhánh 0x1635): client đọc
-	/// TỐI ĐA 12 record stride 0x2C bắt đầu tại body+8 (= wire+12 sau khi SendFullPakct
-	/// chèn 2 byte reserved tại wire+6). Mỗi record 44 byte:
-	///   +0x00 u32  ID nhân vật (so khớp danh sách nội bộ, [obj+0x584])
-	///   +0x04      tên nhân vật, null-terminated, inline (CString Assign)
-	///   +0x18      danh xưng/guild, null-terminated, tối đa 14 ký tự (cắt + \0)
-	///   +0x28 u16  → [obj+0x598] (dùng làm class/weapon hiển thị)
-	///   +0x2A u16  → [obj+0x59A] (dùng làm level hiển thị)
-	/// Buffer client cấp sẵn 12 slot stride 0x7E90 nên gửi đúng 12 record, các slot
-	/// không có nhân vật điền toàn 0 (id=0 khiến vòng so khớp bỏ qua).
-	/// </summary>
-	public void ReplyV24CharacterList()
-	{
-		try
-		{
-			const int recordCount = 12;
-			const int recordSize = 0x2C;
-			DataTable dataTable = DBA.GetDBToDataTable("select * from [TBL_XWWL_Char] where FLD_ID=@Userid order by FLD_INDEX", new SqlParameter[1] { SqlDBA.MakeInParam("@Userid", SqlDbType.VarChar, 30, base.Userid) });
-			byte[] body = new byte[recordCount * recordSize];
-			// Slot không có nhân vật PHẢI là id = -1 (0xFFFFFFFF):
-			// ctor client (VA 0xA3DA94) bỏ qua record id==-1, và UI-list (VA 0xA3D61A
-			// 'cmp [slot+4],-1; je skip') chỉ vẽ dòng có id != -1. id=0 ở record trống
-			// sẽ khớp slot 0 và ghi đè tên nhân vật bằng chuỗi rỗng → 12 dòng trắng.
-			for (int emptyIndex = 0; emptyIndex < recordCount; emptyIndex++)
-			{
-				Buffer.BlockCopy(BitConverter.GetBytes(-1), 0, body, emptyIndex * recordSize, 4);
-			}
-			if (dataTable != null)
-			{
-				int i = 0;
-				foreach (DataRow dataRow in dataTable.Rows)
-				{
-					if (i >= recordCount)
-					{
-						break;
-					}
-					byte[] record = new byte[recordSize];
-					Buffer.BlockCopy(BitConverter.GetBytes((int)dataRow["FLD_INDEX"]), 0, record, 0, 4);
-					byte[] nameBytes = Encoding.Default.GetBytes(dataRow["FLD_NAME"].ToString());
-					int nameLen = Math.Min(nameBytes.Length, 0x13);
-					Buffer.BlockCopy(nameBytes, 0, record, 4, nameLen);
-					Buffer.BlockCopy(BitConverter.GetBytes((int)dataRow["FLD_JOB"]), 0, record, 0x28, 2);
-					Buffer.BlockCopy(BitConverter.GetBytes((int)dataRow["FLD_LEVEL"]), 0, record, 0x2A, 2);
-					Buffer.BlockCopy(record, 0, body, i * recordSize, recordSize);
-					i++;
-				}
-				dataTable.Dispose();
-			}
-			// Wire: AA55 | outer u16 | id u16 + reserved u16 | cmd u16 | inner u16 | body | 55AA
-			byte[] array = new byte[12 + body.Length + 2];
-			array[0] = 0xAA;
-			array[1] = 0x55;
-			Buffer.BlockCopy(BitConverter.GetBytes((ushort)(array.Length - 6)), 0, array, 2, 2);
-			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
-			Buffer.BlockCopy(BitConverter.GetBytes((ushort)5685), 0, array, 8, 2);
-			Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, array, 10, 2);
-			Buffer.BlockCopy(body, 0, array, 12, body.Length);
-			array[array.Length - 2] = 0x55;
-			array[array.Length - 1] = 0xAA;
-			if (base.Client != null)
-			{
-				base.Client.SendFullPacket_V22(array);
-			}
-		}
-		catch (Exception ex)
-		{
-			Form1.WriteLine(1, "0x1635人物列表发送出错[" + base.ID_ToanServerCuaNhanVat + "]" + ex.Message);
 		}
 	}
 
@@ -36021,9 +36186,16 @@ catch (Exception exLog)
 							allChars.TryRemove(key, out var _);
 						}
 						allChars.TryAdd(key, text);
-						byte[] array2 = BuildV24CharacterListTemplate(Converter.hexStringToByte(hex));
+						// YGOnline.exe build 45FCCB... expects the legacy 0x0011
+						// frame at exactly 3491 bytes, as proven by the original GS
+						// capture. The 3929-byte experimental expansion belongs to a
+						// different client state and leaves this client with empty slots.
+						byte[] array2 = Converter.hexStringToByte(hex);
 						Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array2, 4, 2);
-						byte[] bytes = Encoding.Default.GetBytes(text);
+						// 0x0011 legacy character record: name occupies wire offsets
+						// 11..48 (38 bytes). Use CP936 and never split a Chinese
+						// character at the fixed-field boundary.
+						byte[] bytes = GameProtocolEncoding.GetBytesTruncated(text, 38);
 						byte[] bytes2 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_ZX"]);
 						byte[] bytes3 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_LEVEL"]);
 						byte[] bytes4 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_JOB_LEVEL"]);
@@ -37775,14 +37947,33 @@ catch (Exception exLog)
 		try
 		{
 			num = 1;
-			if (World.CoBatMaAnToanHayKhong == 1)
+			string currentLoginIp = (base.lastloginip ?? string.Empty).Trim();
+			string registrationIp = (base.zastcoginip ?? string.Empty).Trim();
+			bool localTestIpAllowed = World.ChoPhepIpLocalKhiTest == 1 &&
+				(currentLoginIp == "127.0.0.1" || currentLoginIp == "::1" || currentLoginIp.StartsWith("127.", StringComparison.Ordinal));
+			bool loginIpMatchesRegistration = registrationIp.Length >= 7 && currentLoginIp.Length >= 7 &&
+				registrationIp.Remove(7) == currentLoginIp.Remove(7);
+			if (localTestIpAllowed)
 			{
-				if (base.zastcoginip.Remove(7) != base.lastloginip.Remove(7))
+				// Local-only test mode: không đặt DatabaseBiKhoaDoHack và không
+				// ép client mở giao diện ổ khóa vốn không có trong client này.
+				DatabaseBiKhoaDoHack = false;
+				MaAnToanCoVuotQuaXacThucHayKhong = true;
+				IDTrangThaiKhoaAnToan = 0;
+				Form1.WriteLine(2, "[Security] Cho phép IP loopback cho tài khoản test " + base.Userid + "; không áp dụng khóa IP local.");
+			}
+			else if (World.CoBatMaAnToanHayKhong == 1)
+			{
+				if (!loginIpMatchesRegistration)
 				{
 					MaAnToanCoVuotQuaXacThucHayKhong = false;
 					IDTrangThaiKhoaAnToan = 1;
 					初始化气功();
-					系统提示(string.Concat(new object[1] { "《异地登陆:账号锁定中》" }), 6, "系统提示");
+					// Client build hiện tại không có nút khóa đỏ Bách Bảo Các.
+					// Dùng dialog mã an toàn vốn đã được client hỗ trợ; không bắt
+					// người chơi phải tìm một control không tồn tại.
+					系统提示("IP dang nhap khac IP dang ky. Hay nhap ma an toan de mo khoa.", 6, "Security");
+					发送安全码消息(13);
 				}
 				else
 				{
@@ -37792,13 +37983,17 @@ catch (Exception exLog)
 					系统提示(string.Concat(new object[3] { "Ðãng nhâòp cuÌng daÒi IP, maÞ baÒo mâòt : [", 游戏安全码, "]" }), 6, "Hêò thôìng");
 				}
 			}
-			else if (base.zastcoginip.Remove(7) != base.lastloginip.Remove(7))
+			else if (!loginIpMatchesRegistration)
 			{
 				DatabaseBiKhoaDoHack = true;
-				string sql = "你的登陆IP发生异常账号验证码:" + (游戏安全码 = VerificationCodeGenerator.Generate(6)) + " 点击百宝阁红色锁图标解锁。";
+				string sql = "Login IP abnormal. Verification code: " + (游戏安全码 = VerificationCodeGenerator.Generate(6)) + ". Enter it in the security-code dialog to unlock; this client has no BBA lock icon.";
 				Connsend.Send(sql, "账号锁定", "异地登陆", base.FLD_QQ);
 				IDTrangThaiKhoaAnToan = 1;
 				初始化气功();
+				// Fallback cho client không có UI ổ khóa đỏ: mở hộp thoại mã an
+				// toàn hiện hữu. Thành công ở operation 13 sẽ xóa DatabaseBiKhoaDoHack.
+				系统提示("IP dang nhap bat thuong. Hay nhap ma an toan trong hop thoai de mo khoa.", 6, "Security");
+				发送安全码消息(13);
 			}
 			else
 			{

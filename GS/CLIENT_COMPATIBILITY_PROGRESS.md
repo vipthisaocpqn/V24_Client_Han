@@ -292,3 +292,22 @@ kết quả runtime, giới hạn còn lại và rollback note.
  - Việc tiếp theo theo thứ tự: (1) capture item/shop để đối chiếu encoder,
    (2) gửi từng lệnh Việt an toàn và bắt log xử lý, (3) đối chiếu packet/UI khóa,
    (4) chỉ phục hồi C06 khi có clean dump cùng version.
+
+### 2026-09-02 — C02/C03 runtime PASS (phiên sáng)
+
+- PHIÊN: GS PID 160100, LS PID 38360, client PID 5984; người dùng vào game
+  thật qua launcher với build `fe877bc`.
+- BẰNG CHỨNG `GS/bin/Debug/net461/logs/Logchat_2026_09_02.txt`:
+  - 11:18:43 — khối thuộc tính tiếng Việt không dấu đầy đủ ("Kinh nghiệm nhan
+    vat [715] %", "Sat thuong len quai vat [6.5] %", "Lan online cuoi...") →
+    `!thongtin`/`!trangthai` PASS, text ASCII-VN hiển thị đúng client.
+  - 11:18:48 — "Lỗi di chuyển, tên bản đồ không tồn tại" → `!chuyenmap` với
+    alias không tồn tại trả lỗi đúng theo luồng resolve.
+  - 11:19:57 — "开启PK提示成功。" → `!batbaopk` toggle PASS (message Trung cũ
+    giữ nguyên như thiết kế).
+  - 11:20:55 — "你还不是vip会员" → lệnh khác trả message gốc đúng.
+- KẾT QUẢ: **C02/C03 = PASS (runtime, 4+ lệnh)**. Các lệnh nguy hiểm nhóm 3
+  chưa test theo quy tắc an toàn.
+- VIỆC TIẾP theo yêu cầu người dùng: kiểm tra webshop — item tiếng Trung client
+  hiển thị lỗi; đối chiếu schema cột (varchar/nvarchar) với encoder CP936 trước
+  khi dịch tên item sang tiếng Việt.

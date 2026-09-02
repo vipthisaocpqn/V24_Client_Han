@@ -622,3 +622,14 @@ Hồ sơ chi tiết: `CLIENT_COMPATIBILITY_PROGRESS.md`.
   `PublicDB.dbo.TBL_XWWL_ITEM`; không dịch/ghi đè các dòng này. Các tên còn dữ
   liệu thật cần capture packet shop/item trước khi lập bảng dịch ngắn gọn.
 
+
+## CẬP NHẬT COMPATIBILITY CLIENT — 2026-09-02 (phiên sáng)
+
+- **C02/C03 chuyển từ PARTIAL → PASS runtime**: 4+ lệnh Việt đã chạy thành công
+  trong phiên sáng 2/9 với build `fe877bc`. Bằng chứng trong
+  `GS/bin/Debug/net461/logs/Logchat_2026_09_02.txt` — `!thongtin`/`!trangthai`
+  trả thuộc tính tiếng Việt không dấu, `!chuyenmap` trả lỗi alias đúng,
+  `!batbaopk` toggle thành công. Người dùng xác nhận chốt.
+- Yêu cầu mới: kiểm tra webshop — item tiếng Trung client hiển thị lỗi. Cần
+  audit schema cột `TBL_XWWL_ITEM.FLD_NAME/FLD_DES` và `bbg.ITEMSELL`
+  (varchar vs nvarchar) với encoder CP936 trước khi dịch tên.

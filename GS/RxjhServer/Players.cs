@@ -53934,6 +53934,27 @@ catch (Exception exLog)
 				Buffer.BlockCopy(BitConverter.GetBytes((int)num), 0, array, 26, 4);
 				Buffer.BlockCopy(物品数量, 0, array, 57, 4);
 				TuiOTrangBi[位置].物品_byte = array2;
+				// BUG-C FIX 2026-09-02: NPC-buy FLD_SIDE==0 — packet 0x0047 legacy
+				// không đủ để client render item mới; gửi thêm packet 0x0088 (136B)
+				// giống 增加物品带属性 dùng để client biết item vừa vào ô nào.
+				using (发包类 发包类2 = new 发包类())
+				{
+					发包类2.Write1(1);
+					发包类2.Write1((byte)位置);
+					发包类2.Write2(0);
+					发包类2.Write8(BitConverter.ToInt64(物品全局ID, 0));
+					发包类2.Write4(BitConverter.ToInt32(物品ID, 0));
+					发包类2.Write4(1);
+					发包类2.Write4(0);
+					发包类2.Write4(BitConverter.ToInt32(物品数量, 0));
+					发包类2.Write4(0);
+					if (base.Client != null)
+					{
+						base.Client.SendPak(发包类2, 15104, ID_ToanServerCuaNhanVat);
+					}
+				}
+				// Cập nhật DB ngay để tránh relog mất item (đồng bộ với BUG-A fix)
+				LuuDuLieuNhanVat();
 			}
 			else
 			{

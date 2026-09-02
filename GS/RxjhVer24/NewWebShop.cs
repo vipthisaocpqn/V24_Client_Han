@@ -337,7 +337,10 @@ internal class NewWebShop : INewWebShopService
 				}
 				num += multipleItems[i].DiscountedPrice * counts[i];
 			}
-			if (value.RxPiont < num || value.GiftedRxPiont < num)
+			// BUG FIX 2026-09-02: trước đây dùng `||` làm giỏ hàng báo thiếu tiền dù
+			// chỉ thiếu 1 trong 2 loại (mua đơn OK vì check riêng từng loại với if/return).
+			// Logic đúng: chỉ fail khi CẢ HAI loại đều không đủ tổng tiền giỏ hàng.
+			if (value.RxPiont < num && value.GiftedRxPiont < num)
 			{
 				SpPurchaseFailure(user, counts, saleIds, PurchaseFailureReasonEnum.InsufficientFunds);
 				return;

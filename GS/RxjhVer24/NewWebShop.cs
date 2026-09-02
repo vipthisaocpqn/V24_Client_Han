@@ -404,7 +404,7 @@ internal class NewWebShop : INewWebShopService
 			packetDataWriteStream.Write4(0);
 			packetDataWriteStream.Write4(++num);
 			packetDataWriteStream.Write4(mainMenu.Key);
-			packetDataWriteStream.WriteString(mainMenu.Value, 32);
+			packetDataWriteStream.WriteDisplayString(World.GetLocalizedText("BBG", "RXJH_WEB_SHOP_MAIN_MENU", mainMenu.Key, "MainMenuName", mainMenu.Value), 32);
 		}
 		packetDataWriteStream.Write4(_subMenus.Count);
 		int num2 = 0;
@@ -413,12 +413,12 @@ internal class NewWebShop : INewWebShopService
 			packetDataWriteStream.Write4(++num2);
 			packetDataWriteStream.Write4(subMenu.Key);
 			packetDataWriteStream.Write4(subMenu.Value.Key);
-			packetDataWriteStream.WriteString(subMenu.Value.Value, 32);
+			packetDataWriteStream.WriteDisplayString(World.GetLocalizedText("BBG", "RXJH_WEB_SHOP_SUB_MENU", subMenu.Key, "SubMenuName", subMenu.Value.Value), 32);
 		}
 		packetDataWriteStream.Write4(_udefineMenus.Count);
 		foreach (KeyValuePair<int, string> udefineMenu in _udefineMenus)
 		{
-			packetDataWriteStream.WriteString(udefineMenu.Value, 32);
+			packetDataWriteStream.WriteDisplayString(udefineMenu.Value, 32);
 		}
 		SendFullPacket(user, packetDataWriteStream, 640, user.ID_ToanServerCuaNhanVat);
 	}
@@ -450,7 +450,7 @@ internal class NewWebShop : INewWebShopService
 		{
 			packetDataWriteStream.WriteString(item.SaleId, 16);
 			packetDataWriteStream.Write8(item.ItemId);
-			packetDataWriteStream.WriteString(item.ItemName, 32);
+			packetDataWriteStream.WriteDisplayString(item.ItemName, 32);
 			packetDataWriteStream.Write4((int)item.SalePriceType);
 			packetDataWriteStream.Write4(item.CalePrice);
 			packetDataWriteStream.Write4(item.DiscountedPrice);
@@ -493,7 +493,7 @@ internal class NewWebShop : INewWebShopService
 		{
 			packetDataWriteStream.WriteString(item.SaleId, 16);
 			packetDataWriteStream.Write8(item.ItemId);
-			packetDataWriteStream.WriteString(item.ItemName, 32);
+			packetDataWriteStream.WriteDisplayString(item.ItemName, 32);
 			packetDataWriteStream.Write4((int)item.SalePriceType);
 			packetDataWriteStream.Write4(item.CalePrice);
 			packetDataWriteStream.Write4(item.DiscountedPrice);
@@ -519,8 +519,8 @@ internal class NewWebShop : INewWebShopService
 		using PacketDataWriteStream packetDataWriteStream = new PacketDataWriteStream();
 		packetDataWriteStream.WriteString(singleItem.SaleId, 16);
 		packetDataWriteStream.Write8(singleItem.ItemId);
-		packetDataWriteStream.WriteString(singleItem.ItemName, 32);
-		packetDataWriteStream.WriteString(singleItem.ItemDesc, 4096);
+		packetDataWriteStream.WriteDisplayString(singleItem.ItemName, 32);
+		packetDataWriteStream.WriteDisplayString(singleItem.ItemDesc, 4096);
 		packetDataWriteStream.Write4((int)singleItem.SalePriceType);
 		packetDataWriteStream.Write4(singleItem.CalePrice);
 		packetDataWriteStream.Write4(singleItem.DiscountedPrice);

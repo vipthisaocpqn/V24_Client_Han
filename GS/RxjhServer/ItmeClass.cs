@@ -54,6 +54,10 @@ public class ItmeClass
 
 	private string _DES;
 
+	private string _displayName;
+
+	private string _displayDescription;
+
 	private string _回收;
 
 	private int _FLD_MAGIC0;
@@ -402,6 +406,34 @@ public class ItmeClass
 		}
 	}
 
+	/// <summary>
+	/// Tên hiển thị đã qua lớp dịch. ItmeNAME vẫn là tên gốc để đối chiếu
+	/// nghiệp vụ và các điều kiện tương thích với dữ liệu Trung Quốc.
+	/// </summary>
+	public string ItmeDisplayName
+	{
+		get
+		{
+			return string.IsNullOrEmpty(_displayName) ? _NAME : _displayName;
+		}
+		set
+		{
+			_displayName = value;
+		}
+	}
+
+	public string ItmeDisplayDES
+	{
+		get
+		{
+			return string.IsNullOrEmpty(_displayDescription) ? _DES : _displayDescription;
+		}
+		set
+		{
+			_displayDescription = value;
+		}
+	}
+
 	public string 回收字段
 	{
 		get
@@ -634,6 +666,11 @@ public class ItmeClass
 	{
 		ItmeClass value;
 		return (!World.Itme.TryGetValue(id, out value)) ? string.Empty : value.ItmeNAME;
+	}
+
+	public static string 得到物品显示名称(int id)
+	{
+		return World.Itme.TryGetValue(id, out ItmeClass value) ? value.ItmeDisplayName : string.Empty;
 	}
 
 	public static ItmeClass GetItmeID(int id)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using RxjhServer;
 
 namespace RxjhVer23;
 
@@ -55,12 +56,15 @@ internal class RxjhWebShopItem : INewWebShopSaleItem
 		SqlDataReader sqlDataReader = sqlCommand.ExecuteReader();
 		while (sqlDataReader.Read())
 		{
+			int saleId = (int)sqlDataReader["FLD_SALE_ID"];
+			string originalName = (string)sqlDataReader["FLD_ITEM_NAME"];
+			string originalDescription = (string)sqlDataReader["FLD_ITEM_DESC"];
 			RxjhWebShopItem item = new RxjhWebShopItem
 			{
-				FLD_SALE_ID = (int)sqlDataReader["FLD_SALE_ID"],
+				FLD_SALE_ID = saleId,
 				FLD_ITEM_ID = (int)sqlDataReader["FLD_ITEM_ID"],
-				FLD_ITEM_NAME = (string)sqlDataReader["FLD_ITEM_NAME"],
-				FLD_ITEM_DESC = (string)sqlDataReader["FLD_ITEM_DESC"],
+				FLD_ITEM_NAME = World.GetLocalizedText("BBG", "RXJH_WEB_SHOP_ITEM", saleId, "FLD_ITEM_NAME", originalName),
+				FLD_ITEM_DESC = World.GetLocalizedText("BBG", "RXJH_WEB_SHOP_ITEM", saleId, "FLD_ITEM_DESC", originalDescription),
 				FLD_SALE_PRICE = (int)sqlDataReader["FLD_SALE_PRICE"],
 				FLD_SALE_PRICE_TYPE = (int)sqlDataReader["FLD_SALE_PRICE_TYPE"],
 				FLD_SALE_TYPE1 = (int)sqlDataReader["FLD_SALE_TYPE1"],

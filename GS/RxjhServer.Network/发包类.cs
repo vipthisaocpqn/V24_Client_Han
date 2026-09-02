@@ -133,22 +133,44 @@ public class 发包类 : IDisposable
 		m_Stream.Write(array, 0, array.Length);
 	}
 
+	/// <summary>
+	/// Ghi trường tên/mô tả dùng code page của client Trung Quốc. Chỉ gọi cho
+	/// packet đã xác định là text Trung Quốc; WriteString vẫn giữ tương thích
+	/// cũ cho các packet còn lại.
+	/// </summary>
+	public void WriteGameString(string value, int 数量)
+	{
+		if (value == null)
+		{
+			value = string.Empty;
+		}
+		byte[] array = new byte[数量];
+		byte[] bytes = GameProtocolEncoding.GetBytesTruncated(value, 数量);
+		Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
+		m_Stream.Write(array, 0, array.Length);
+	}
+
+	public void WriteDisplayString(string value, int 数量)
+	{
+		if (value == null)
+		{
+			value = string.Empty;
+		}
+		byte[] array = new byte[数量];
+		byte[] bytes = GameProtocolEncoding.GetDisplayBytesTruncated(value, 数量);
+		Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
+		m_Stream.Write(array, 0, array.Length);
+	}
+
 	public void WriteName(string value)
 	{
 		if (value == null)
 		{
 			value = string.Empty;
 		}
-		byte[] bytes = Encoding.Default.GetBytes(value);
+		byte[] bytes = GameProtocolEncoding.GetBytesTruncated(value, 15);
 		byte[] array = new byte[15];
-		if (bytes.Length <= 15)
-		{
-			Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
-		}
-		else
-		{
-			Buffer.BlockCopy(bytes, 0, array, 0, 15);
-		}
+		Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
 		m_Stream.Write(array, 0, array.Length);
 	}
 

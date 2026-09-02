@@ -53,5 +53,6 @@
     <None Update="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
     </None>
+    <None Update="MapAliases.ini" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

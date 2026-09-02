@@ -10,6 +10,8 @@ public class LoaiVoCong : IDisposable
 
 	private string _FLD_NAME;
 
+	private string _FLD_DISPLAY_NAME;
+
 	private string _FLD_每级危害;
 
 	private int _FLD_ZX;
@@ -89,6 +91,18 @@ public class LoaiVoCong : IDisposable
 		set
 		{
 			_FLD_NAME = value;
+		}
+	}
+
+	public string FLD_DISPLAY_NAME
+	{
+		get
+		{
+			return string.IsNullOrEmpty(_FLD_DISPLAY_NAME) ? _FLD_NAME : _FLD_DISPLAY_NAME;
+		}
+		set
+		{
+			_FLD_DISPLAY_NAME = value;
 		}
 	}
 

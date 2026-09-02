@@ -542,3 +542,83 @@ Cách tiếp tục: gõ "đọc GM_TOOL_LEDGER.md và tiếp tục việc tiếp
 - [ ] Các file .bak còn cần giữ hay xoá được?
 - [ ] Không còn chuỗi/đoạn code dở dang (build failed) để lại trên đĩa?
 
+---
+
+## CẬP NHẬT COMPATIBILITY CLIENT — 2026-09-02
+
+Hồ sơ chi tiết: `CLIENT_COMPATIBILITY_PROGRESS.md`.
+
+- Đã chứng minh runtime: launcher → LS → server list → GS → frame legacy
+  `0x0011` dài 3491 byte → client tải map `1000002` và có `Char_Count = 1`.
+- Đã làm theo batch: encoder CP936 có phạm vi; 15 alias map theo `FLD_MID`; 5
+  alias lệnh nhanh ASCII; công tắc IP loopback chỉ cho local test.
+- Chưa đánh dấu hoàn tất: tên nhân vật vẫn lỗi trong log/UI; runtime chat
+  command; packet/UI ổ khóa; phục hồi các dấu `?` đã mất trong DB.
+- Đã hoàn tất cổng build Release: GS và LS đều Debug/Release `0 Error`; output GS
+  Release có `RxjhServer.exe` và `MapAliases.ini`.
+- Đã sửa tool capture native để không bỏ trace `0x8001/0x8017` và xử lý TCP split
+  quanh `0x8064`; `py_compile` PASS, run4 đã chứng minh hai reply LS này.
+- C07 đã đạt PASS: run4 có `0x800C`, rewrite `0x8064` sang 13140, GS proxy,
+  `0x1606` và `0x0011` 3491 byte; file bằng chứng nằm ở tools/runtime_capture...
+- Việc tiếp theo bắt buộc: lấy capture/render evidence cho tên nhân vật và packet
+  shop; capture chat để nghiệm thu alias; đối chiếu packet/UI ổ khóa; chỉ sửa DB
+  C06 khi có dump sạch cùng version.
+
+## CẬP NHẬT RUNTIME — 2026-09-02 — ĐÃ VÀO GAME VÀ THAO TÁC
+
+- Bằng chứng mới đã nâng trạng thái đường chính: client PID `100452` nhận frame
+  nhân vật `0x0011` 3491 byte, đăng nhập nhân vật `阿豪`, tải map `26100` thành
+  công và tiếp tục trao đổi gameplay hai chiều với GS.
+- C07 vẫn PASS: native capture ghi đủ LS → GS proxy → client, không còn thiếu
+  đoạn chuyển tiếp sau `0x8064`.
+- C01 chỉ PARTIAL: client vẫn ghi tên `����` và các lỗi `Index not found` /
+  `safe_sprintf` sau khi vào map. Đây là việc phân tích client string/resource,
+  chưa có cơ sở sửa thêm frame `0x0011`.
+- C02/C03: đường chat đã có bằng chứng runtime (`0x0008` từ client và `0x0066`
+  trả về từ GS, có text test); chưa thấy prefix lệnh hỗ trợ trong payload hex,
+  nên chưa thể xác nhận `!info`/`!status`/`!move` đã được xử lý.
+- C05 đã phân tích: thông báo yêu cầu “khóa đỏ trong Bách Bảo Các” xuất phát từ
+  nhánh `DatabaseBiKhoaDoHack` khi lệch IP, nhưng client hiện tại không có UI đó;
+  không được nhầm với `FLD_LOCK` hoặc opcode khóa trang bị 222. C06 vẫn chưa kết
+  luận vì chưa có clean dump item.
+- C08 mới phát hiện: GS lặp lỗi thiếu `TBL_ADDCASH` khoảng 940 lần; nguồn gọi ở
+  `RxjhServer/World.cs`, ảnh hưởng vùng Cash/VIP/shop có thể xảy ra. Chưa tự tạo
+  bảng vì schema chuẩn chưa được xác minh.
+- Files evidence: `tools/runtime_capture_20260902_run4.log`,
+  `D:\V24 cu\YulgangOnline\Client\log_100452.txt`,
+  `GS/bin/Debug/net461/logs/登陆日志_2026_09_02.log`,
+  `GS/bin/Debug/net461/logs/错误日志_2026_09_02.log`.
+- NEXT SAFE BATCH: (1) đối chiếu resource/string client để giải thích index 2076
+  và tên CP936; (2) nếu cần kiểm thử command, gửi từng lệnh an toàn và bắt raw
+  capture riêng; (3) tìm schema/dump `TBL_ADDCASH`; (4) sau đó mới kiểm thử shop,
+  lock UI và item data. Không sửa DB trong bước C08 khi chưa có schema chuẩn.
+
+## CẬP NHẬT CODE — 2026-09-02 — C05 fallback mã an toàn
+
+- Đã sửa `GS/RxjhServer/Players.cs:37824`: thay hướng dẫn “bấm ổ khóa đỏ Bách
+  Bảo Các” bằng dialog mã an toàn mà client hiện tại thực sự hỗ trợ, gọi bằng
+  `发送安全码消息(13)` ở cả hai nhánh IP bất thường.
+- Không bypass bảo mật: nhánh lệch IP vẫn giữ trạng thái bảo vệ; operation 13
+  chỉ gỡ `DatabaseBiKhoaDoHack` sau khi mã đúng được xác nhận. Nhánh local test
+  vẫn bypass theo cấu hình hiện có để không khóa nhầm `127.0.0.1`.
+- Đã build lại Debug và Release với `0 Error`; đã khởi động binary Debug mới,
+  PID `171900`, port GS `1991` đang listen.
+- C05 hiện `PARTIAL / VERIFY-PENDING`: cần một phiên có IP đăng nhập khác IP
+  đăng ký và capture dialog/mã đúng-sai để chốt runtime. Không tạo packet ổ khóa
+  giả, không sửa `FLD_LOCK`, không đổi DB.
+
+## CẬP NHẬT RUNTIME — 2026-09-02 — TEST TÊN ANHHao VÀ ALIAS LỆNH VIỆT
+
+- `rxjhgame.dbo.TBL_XWWL_Char.FLD_NAME` của `001100/index 0` đã đổi có điều kiện
+  từ `阿豪` sang `AnhHao`; dữ liệu `?` không bị đụng tới.
+- Capture `tools/runtime_capture_20260902_093501.log` và
+  `D:\V24 cu\YulgangOnline\Client\log_319156.txt` xác nhận packet `0x0011`
+  giữ 3491 byte, chứa tên ASCII `AnhHao`, client ghi `Char_Count = 1` và tải
+  map `26100`. C01 đạt PASS riêng cho trường tên test, vẫn PARTIAL cho item/
+  resource/text khác.
+- Đã thêm alias lệnh Việt không dấu và tham số Việt; lệnh Trung cũ giữ nguyên.
+  Chưa đánh dấu runtime PASS từng lệnh cho tới khi có capture từng lệnh an toàn.
+- Kiểm kê item: tên `?` thật là 5 dòng, mô tả `?` thật là 974 dòng trong
+  `PublicDB.dbo.TBL_XWWL_ITEM`; không dịch/ghi đè các dòng này. Các tên còn dữ
+  liệu thật cần capture packet shop/item trước khi lập bảng dịch ngắn gọn.
+

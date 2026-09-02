@@ -22,6 +22,11 @@ namespace RxjhServer;
 
 public class World
 {
+	public static string GetLocalizedText(string sourceDatabase, string sourceTable, object sourceKey, string sourceField, string originalText)
+	{
+		return GameTextLocalization.Get(sourceDatabase, sourceTable, sourceKey, sourceField, originalText);
+	}
+
 	// === ParseIniSafe (batch W-all, 31/8): INI sai so khong lam crash server - fail => fallback + log BugLog ===
 	public static int ParseIniSafe(string value, string keyName, int fallback)
 	{
@@ -742,6 +747,10 @@ public class World
     public static int 是否开启票红字2;
 
     public static int CoBatMaAnToanHayKhong;
+
+    // Chỉ dùng cho môi trường local: cho phép tài khoản test đăng nhập từ
+    // loopback dù FLD_REGIP là IP cũ. Mặc định 0 để giữ nguyên bảo mật.
+    public static int ChoPhepIpLocalKhiTest;
 
     public static int CoBatXungDotThuocHayKhong;
 
@@ -3820,6 +3829,7 @@ public class World
         HanhTrangGioiHanThoiGian = 0;
         开启下雪场景 = 0;
         CoBatMaAnToanHayKhong = 0;
+        ChoPhepIpLocalKhiTest = 0;
         是否开启推广返利 = 0;
         CongThemThuocTinhTheoNapTichLuy = 0;
         ThongBaoThuocTinhNapTichLuy = 0;
@@ -5626,6 +5636,7 @@ public class World
             KhoangThoiGianXuLyGiuaCacGoiDuLieuCungLoai = ParseIniSafe(Config.IniReadValue("GameServer", "Khoảng Thời Gian Xử Lý Giữa Các Gói Dữ Liệu Cùng Loại"), "Khoảng Thời Gian Xử Lý Giữa Các Gói Dữ Liệu Cùng Loại", KhoangThoiGianXuLyGiuaCacGoiDuLieuCungLoai);
             text = "700";
             CoBatMaAnToanHayKhong = ParseIniSafe(Config.IniReadValue("GameServer", "Có Bật Mã An Toàn Hay Không"), "Có Bật Mã An Toàn Hay Không", CoBatMaAnToanHayKhong);
+            ChoPhepIpLocalKhiTest = ParseIniSafe(Config.IniReadValue("GameServer", "Cho Phép IP Local Khi Test"), "Cho Phép IP Local Khi Test", ChoPhepIpLocalKhiTest);
             CoSoCashChoCamDiemDauVo = ParseIniSafe(Config.IniReadValue("GameServer", "Cơ Sở Cash Cho Cắm Điểm Đấu Võ"), "Cơ Sở Cash Cho Cắm Điểm Đấu Võ", CoSoCashChoCamDiemDauVo);
             CoSoVangChoCamDiemDauVo = ParseIniSafe(Config.IniReadValue("GameServer", "Cơ Sở Vàng Cho Cắm Điểm Đấu Võ"), "Cơ Sở Vàng Cho Cắm Điểm Đấu Võ", CoSoVangChoCamDiemDauVo);
             CoSoVoHocChoCamDiemDauVo = ParseIniSafe(Config.IniReadValue("GameServer", "Cơ Sở Võ Học Cho Cắm Điểm Đấu Võ"), "Cơ Sở Võ Học Cho Cắm Điểm Đấu Võ", CoSoVoHocChoCamDiemDauVo);
@@ -6376,7 +6387,7 @@ public class World
                 {
                     FLD_累充金额 = (int)dBToDataTable.Rows[i]["FLD_累充金额"],
                     FLD_PID = (int)dBToDataTable.Rows[i]["FLD_PID"],
-                    FLD_NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+						FLD_NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
                     FLD_NUMBER = (int)dBToDataTable.Rows[i]["FLD_NUMBER"],
                     FLD_MAGIC0 = (int)dBToDataTable.Rows[i]["FLD_MAGIC0"],
                     FLD_MAGIC1 = (int)dBToDataTable.Rows[i]["FLD_MAGIC1"],
@@ -6477,7 +6488,8 @@ public class World
                         FLD_PID = (int)dBToDataTable.Rows[i]["FLD_PID"],
                         FLD_INDEX = (int)dBToDataTable.Rows[i]["FLD_INDEX"],
                         FLD_JOB = (int)dBToDataTable.Rows[i]["FLD_JOB"],
-                        FLD_NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+					FLD_NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+					FLD_DISPLAY_NAME = GetLocalizedText("PublicDB", "TBL_XWWL_SKILL", dBToDataTable.Rows[i]["FLD_PID"].ToString() + ":" + dBToDataTable.Rows[i]["FLD_INDEX"].ToString() + ":" + dBToDataTable.Rows[i]["FLD_JOB"].ToString(), "FLD_NAME", dBToDataTable.Rows[i]["FLD_NAME"].ToString()),
                         FLD_每点加成比率值1 = (double)dBToDataTable.Rows[i]["FLD_每点加成比率值1"],
                         FLD_每点加成比率值2 = (double)dBToDataTable.Rows[i]["FLD_每点加成比率值2"]
                     });
@@ -7217,6 +7229,7 @@ public class World
             }
         }
         dBToDataTable2.Dispose();
+		MapAliasResolver.Load(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MapAliases.ini"));
     }
 
     public static void Set别墅移动()
@@ -7272,6 +7285,7 @@ public class World
             }
         }
         dBToDataTable2.Dispose();
+		MapAliasResolver.Load(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MapAliases.ini"));
     }
 
     public static void Set兑换码()
@@ -7471,9 +7485,10 @@ public class World
             TBL_KONGFU.Clear();
             for (int i = 0; i < dBToDataTable.Rows.Count; i++)
             {
-                LoaiVoCong 武功类2 = new LoaiVoCong
-                {
-                    FLD_NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+				LoaiVoCong 武功类2 = new LoaiVoCong
+				{
+					FLD_NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+					FLD_DISPLAY_NAME = GetLocalizedText("PublicDB", "TBL_XWWL_KONGFU", dBToDataTable.Rows[i]["FLD_PID"], "FLD_NAME", dBToDataTable.Rows[i]["FLD_NAME"].ToString()),
                     FLD_AT = (int)dBToDataTable.Rows[i]["FLD_AT"],
                     FLD_EFFERT = (int)dBToDataTable.Rows[i]["FLD_EFFERT"],
                     FLD_INDEX = (int)dBToDataTable.Rows[i]["FLD_INDEX"],
@@ -7525,9 +7540,9 @@ public class World
                 百宝阁类 百宝阁类2 = new 百宝阁类
                 {
                     PID = (int)dBToDataTable.Rows[i]["FLD_PID"],
-                    NAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+					NAME = GetLocalizedText("BBG", "ITEMSELL", dBToDataTable.Rows[i]["FLD_PID"], "FLD_NAME", dBToDataTable.Rows[i]["FLD_NAME"].ToString()),
                     PRICE = int.Parse(dBToDataTable.Rows[i]["FLD_PRICE"].ToString()),
-                    DESC = dBToDataTable.Rows[i]["FLD_DESC"].ToString(),
+					DESC = GetLocalizedText("BBG", "ITEMSELL", dBToDataTable.Rows[i]["FLD_PID"], "FLD_DESC", dBToDataTable.Rows[i]["FLD_DESC"].ToString()),
                     TYPE = (int)dBToDataTable.Rows[i]["FLD_TYPE"],
                     RETURN = (int)dBToDataTable.Rows[i]["FLD_RETURN"],
                     NUMBER = (int)dBToDataTable.Rows[i]["FLD_NUMBER"],
@@ -7606,7 +7621,9 @@ public class World
                         itmeClass.FLD_XWJD = (int)dBToDataTable.Rows[i]["FLD_WXJD"];
                         itmeClass.FLD_TYPE = (int)dBToDataTable.Rows[i]["FLD_TYPE"];
                         itmeClass.FLD_QUESTITEM = (int)dBToDataTable.Rows[i]["FLD_QUESTITEM"];
-                        itmeClass.ItmeNAME = dBToDataTable.Rows[i]["FLD_NAME"].ToString();
+						string originalItemName = dBToDataTable.Rows[i]["FLD_NAME"].ToString();
+						itmeClass.ItmeNAME = originalItemName;
+						itmeClass.ItmeDisplayName = GetLocalizedText("PublicDB", "TBL_XWWL_ITEM", itmeClass.FLD_PID, "FLD_NAME", originalItemName);
                         itmeClass.FLD_NJ = num2;
                         itmeClass.FLD_LOCK = (int)dBToDataTable.Rows[i]["FLD_LOCK"];
                         itmeClass.FLD_NEED_MONEY = (double)dBToDataTable.Rows[i]["FLD_NEED_MONEY"];
@@ -7614,7 +7631,9 @@ public class World
                         itmeClass.FLD_INTEGRATION = (int)dBToDataTable.Rows[i]["FLD_INTEGRATION"];
                         itmeClass.FLD_SERIES = (int)dBToDataTable.Rows[i]["FLD_SERIES"];
                         itmeClass.FLD_HEAD_WEAR = (int)dBToDataTable.Rows[i]["FLD_HEAD_WEAR"];
-                        itmeClass.ItmeDES = dBToDataTable.Rows[i]["FLD_ZBSJ"].ToString();
+						string originalItemDescription = dBToDataTable.Rows[i]["FLD_ZBSJ"].ToString();
+						itmeClass.ItmeDES = originalItemDescription;
+						itmeClass.ItmeDisplayDES = GetLocalizedText("PublicDB", "TBL_XWWL_ITEM", itmeClass.FLD_PID, "FLD_ZBSJ", originalItemDescription);
                         itmeClass.FLD_YCHP = (int)dBToDataTable.Rows[i]["FLD_YCHP"];
                         itmeClass.FLD_YCAT = (int)dBToDataTable.Rows[i]["FLD_YCAT"];
                         itmeClass.FLD_YCDF = (int)dBToDataTable.Rows[i]["FLD_YCDF"];
@@ -8592,7 +8611,8 @@ public class World
                 反制气功总类 反制气功总类2 = new 反制气功总类
                 {
                     反制气功ID = (int)dBToDataTable.Rows[i]["FLD_PID"],
-                    反制气功名 = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+					反制气功名 = dBToDataTable.Rows[i]["FLD_NAME"].ToString(),
+					反制气功显示名 = GetLocalizedText("PublicDB", "TBL_XWWL_FZQG", dBToDataTable.Rows[i]["FLD_PID"], "FLD_NAME", dBToDataTable.Rows[i]["FLD_NAME"].ToString()),
                     反制气功位置 = (int)dBToDataTable.Rows[i]["FLD_INDEX"],
                     FLD_每点加成比率值 = (double)dBToDataTable.Rows[i]["FLD_每点加成比率值1"]
                 };
@@ -8622,7 +8642,8 @@ public class World
                 升天气功总类 升天气功总类2 = new 升天气功总类
                 {
                     气功ID = (int)dBToDataTable.Rows[i]["气功ID"],
-                    气功名 = dBToDataTable.Rows[i]["气功名"].ToString(),
+					气功名 = dBToDataTable.Rows[i]["气功名"].ToString(),
+					气功显示名 = GetLocalizedText("PublicDB", "升天气功", dBToDataTable.Rows[i]["气功ID"], "气功名", dBToDataTable.Rows[i]["气功名"].ToString()),
                     物品ID = (int)dBToDataTable.Rows[i]["物品ID"],
                     人物职业1 = (int)dBToDataTable.Rows[i]["人物职业1"],
                     人物职业2 = (int)dBToDataTable.Rows[i]["人物职业2"],

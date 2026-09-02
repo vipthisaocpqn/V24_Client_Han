@@ -1497,6 +1497,12 @@ public class LoaiVatPham : IDisposable
 		return World.Itme.TryGetValue(BitConverter.ToInt32(物品ID, 0), out value) ? value.ItmeNAME : string.Empty;
 	}
 
+	public string 得到物品显示名称()
+	{
+		ItmeClass value;
+		return World.Itme.TryGetValue(BitConverter.ToInt32(物品ID, 0), out value) ? value.ItmeDisplayName : string.Empty;
+	}
+
 	private void 清空物品属性方法()
 	{
 		SucTanCongCuaVatPhamTruoc = 0;

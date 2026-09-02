@@ -6,6 +6,8 @@ public class 升天气功总类
 
 	public string 气功名;
 
+	public string 气功显示名;
+
 	public int 物品ID;
 
 	public int 人物职业1;

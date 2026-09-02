@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using RxjhServer.Network;
 
 namespace RxjhVer23;
 
@@ -120,6 +121,30 @@ internal class PacketDataWriteStream : IDisposable
 			count = bufSize;
 		}
 		Buffer.BlockCopy(bytes, 0, array, 0, count);
+		_memoryStream.Write(array, 0, array.Length);
+	}
+
+	public void WriteGameString(string value, int bufSize)
+	{
+		if (value == null)
+		{
+			value = string.Empty;
+		}
+		byte[] array = new byte[bufSize];
+		byte[] bytes = GameProtocolEncoding.GetBytesTruncated(value, bufSize);
+		Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
+		_memoryStream.Write(array, 0, array.Length);
+	}
+
+	public void WriteDisplayString(string value, int bufSize)
+	{
+		if (value == null)
+		{
+			value = string.Empty;
+		}
+		byte[] array = new byte[bufSize];
+		byte[] bytes = GameProtocolEncoding.GetDisplayBytesTruncated(value, bufSize);
+		Buffer.BlockCopy(bytes, 0, array, 0, bytes.Length);
 		_memoryStream.Write(array, 0, array.Length);
 	}
 

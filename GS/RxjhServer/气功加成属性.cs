@@ -14,6 +14,8 @@ public class 气功加成属性
 
 	private string _FLD_NAME;
 
+	private string _FLD_DISPLAY_NAME;
+
 	public int FLD_PID
 	{
 		get
@@ -59,6 +61,18 @@ public class 气功加成属性
 		set
 		{
 			_FLD_NAME = value;
+		}
+	}
+
+	public string FLD_DISPLAY_NAME
+	{
+		get
+		{
+			return string.IsNullOrEmpty(_FLD_DISPLAY_NAME) ? _FLD_NAME : _FLD_DISPLAY_NAME;
+		}
+		set
+		{
+			_FLD_DISPLAY_NAME = value;
 		}
 	}
 

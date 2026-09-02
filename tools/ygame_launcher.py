@@ -488,11 +488,12 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
         đè port. Frame 0x8064 xuất hiện ở đầu reply LS, không nằm giữa chunk.
         """
         if rewrite_gs_endpoint is None:
-            return buf
+            return buf, False
         new_host, new_port = rewrite_gs_endpoint
         host_bytes = new_host.encode("ascii")
         out = bytearray(buf)
         pos = 0
+        complete = False
         while True:
             idx = out.find(b"\x64\x80", pos)
             if idx < 0 or idx + 8 > len(out):
@@ -502,6 +503,7 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
             if ip_len < 1 or ip_len > 64 or port_off + 2 > len(out):
                 pos = idx + 2
                 continue
+            complete = True
             old_ip = bytes(out[idx + 6:idx + 6 + ip_len]).decode("ascii", "replace")
             old_port = struct.unpack_from("<H", out, port_off)[0]
             if ip_len != len(host_bytes):
@@ -513,7 +515,7 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
             log("[%s] rewrite 0x8064: %s:%d → %s:%d"
                 % (direction_prefix, old_ip, old_port, new_host, new_port))
             pos = port_off + 2
-        return bytes(out)
+        return bytes(out), complete
 
     def handle_session(client, address):
         target = None
@@ -525,8 +527,10 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
             log("[%s] YGOnline socket %s:%s đã nối %s thật"
                 % (direction_prefix, address[0], address[1], direction_prefix))
 
-            # Buffer cho rewrite 0x8064: LS chỉ gửi frame này một lần, đầu stream.
+            # Buffer nhỏ cho rewrite 0x8064. TCP có thể tách marker/header/port
+            # thành nhiều recv; không được forward 0x8064 nửa chừng với port GS thật.
             rewrite_pending = rewrite_gs_endpoint is not None
+            rewrite_stream = bytearray()
 
             def pump(source, destination, direction):
                 nonlocal rewrite_pending
@@ -538,8 +542,33 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                             continue
                         if not data:
                             break
-                        if rewrite_pending and direction.startswith(direction_prefix):
-                            data = rewrite_8064(data)
+                        if rewrite_pending and direction == "%s→C" % direction_prefix:
+                            rewrite_stream.extend(data)
+                            marker = rewrite_stream.find(b"\x64\x80")
+                            if marker < 0:
+                                # Forward everything except a trailing 0x64 that
+                                # may be the first half of the marker.
+                                keep = 1 if rewrite_stream[-1:] == b"\x64" else 0
+                                if len(rewrite_stream) > keep:
+                                    if keep:
+                                        forwarded = bytes(rewrite_stream[:-1])
+                                        del rewrite_stream[:-1]
+                                    else:
+                                        forwarded = bytes(rewrite_stream)
+                                        rewrite_stream.clear()
+                                    _trace_tcp_chunk(direction, forwarded, log, verbose)
+                                    destination.sendall(forwarded)
+                                continue
+                            if marker > 0:
+                                forwarded = bytes(rewrite_stream[:marker])
+                                _trace_tcp_chunk(direction, forwarded, log, verbose)
+                                destination.sendall(forwarded)
+                                del rewrite_stream[:marker]
+                            rewritten, complete = rewrite_8064(bytes(rewrite_stream))
+                            if not complete:
+                                continue
+                            data = rewritten
+                            rewrite_stream.clear()
                             rewrite_pending = False
                         _trace_tcp_chunk(direction, data, log, verbose)
                         destination.sendall(data)
@@ -735,6 +764,13 @@ def main():
         log_index = cli_args.index("--log-file")
         if log_index + 1 < len(cli_args):
             runtime_log_file = os.path.abspath(cli_args[log_index + 1])
+    # Luôn giữ một raw capture trên đĩa. Khi launcher tự nâng quyền qua UAC,
+    # biến môi trường có thể không đi qua; mặc định này bảo đảm phiên native
+    # vẫn có bằng chứng LS/GS thay vì chỉ còn log trong cửa sổ Tk.
+    if not runtime_log_file:
+        runtime_log_file = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "runtime_capture_%s.log" % time.strftime("%Y%m%d_%H%M%S"))
 
     # Client YGOnline.exe có manifest requireAdministrator -> launcher phải elevated
     # để Popen không bắn WinError 740. Tự elevate 1 lần qua UAC.

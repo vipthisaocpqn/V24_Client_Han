@@ -264,4 +264,159 @@ Bài học lớn nhất của giai đoạn này (đã thành quy tắc 7 trong L
   - int.Parse còn lại ~1.604 chỗ (Players 790, RWSXB 103, HPHCreateItem 75...): làm từng pattern,
     mỗi pattern dry-run + build + commit riêng — KHÔNG gộp nhiều pattern một lượt.
 
+## [2026-09-02] Batch C01 — Encoder CP936 có phạm vi cho text game
+
+- SỬA: thêm `RxjhServer.Network/GameProtocolEncoding.cs`; `WriteName` và frame
+  `0x0011` dùng byte CP936, thêm `WriteGameString` cho item web shop. Giữ
+  `WriteString` generic để không đổi các packet chưa được xác định.
+- VERIFY: Debug GS build 0 error; packet `0x0011` runtime dài 3491 byte, chuỗi
+  tên test `B0 A2 BA C0` ở offset 13; client log đã tải map và có 1 nhân vật.
+- GIỚI HẠN: client vẫn ghi `Name = ����`, nên batch chỉ PARTIAL; chưa đổi DB.
+
+## [2026-09-02] Batch C02 — Alias map theo FLD_MID
+
+- SỬA: `MapAliasResolver.cs`, `MapAliases.ini`, hook nạp sau `World.Maplist`,
+  `!move`/`!移动` resolve alias trước logic cũ; project copy INI vào output.
+- VERIFY: query read-only xác nhận đủ 15 FLD_MID; GS log ghi nạp 15 alias; Debug
+  GS build 0 error.
+- GIỚI HẠN: chưa có capture chat chứng minh `!move` teleport; không đổi
+  `TBL_XWWL_MAP.FLD_NAME`.
+
+## [2026-09-02] Batch C03 — Alias lệnh nhanh ASCII
+
+- SỬA: thêm `!info`, `!status`, `!dance`, `!bow`, `!bend`; lệnh Trung Quốc cũ
+  giữ nguyên; `!help` hiển thị nhóm lệnh ASCII.
+- VERIFY: Debug GS build 0 error; kiểm tra tĩnh đúng các nhánh parser.
+- GIỚI HẠN: runtime chat chưa capture được, không tự chạy lệnh xóa item/vàng/
+  nhiệm vụ.
+
+## [2026-09-02] Batch C04 — Công tắc IP loopback chỉ cho test local
+
+- SỬA: `World.cs` thêm `Cho Phép IP Local Khi Test`, source default `0`;
+  `Players.cs` chỉ bỏ khóa IP khi login IP là loopback và key runtime = 1;
+  phép so sánh IP chống null/chuỗi ngắn.
+- VERIFY: LS/GS đã chạy; LS mở 1303/1445, GS mở 1991/9911/9001; client đi tới
+  map. Runtime Debug config test đang để `=1`; Release/production phải để 0.
+- GIỚI HẠN: chưa có dòng `[Security]` của character login hoàn tất, chưa đánh
+  dấu full pass; không sửa FLD_LOCK và không giả packet ổ khóa.
+
+## [2026-09-02] C06 — Kiểm kê item data read-only
+
+- VERIFY: `PublicDB.TBL_XWWL_ITEM` 12.094 dòng, 5 tên và 974 mô tả có `?`;
+  `bbg.ITEMSELL` 165 dòng, 0 tên và 1 mô tả có `?`.
+- KẾT LUẬN: dấu `?` trong SQL là mất dữ liệu, không thể sửa bằng encoding.
+  Chi tiết query và điều kiện phục hồi nằm ở `ITEM_DATA_AUDIT.md`.
+- TRẠNG THÁI: ANALYZED/WAITING-CLEAN-DUMP; chưa ghi DB.
+
+## [2026-09-02] Verification gate — build và output bàn giao
+
+- VERIFY: `GS/RxjhServer.sln` Debug/Release và `LS/loginServer.sln` Debug/Release
+  đều `Build succeeded`, `0 Error`.
+- OUTPUT: Debug/Release GS đều có `RxjhServer.exe` và `MapAliases.ini`; Debug/Release
+  LS đều có `loginServer.exe`.
+- RUNTIME: phiên test đã dừng đúng GS/client/launcher PID do phiên này khởi động;
+  LoginServer không bị dừng. Không có DB write trong verification gate.
+- GIỚI HẠN: build pass không chứng minh C01/C02/C03/C04 đã nghiệm thu UI; C05 đã
+  phân tích nguyên nhân nhưng chưa có fallback UI; C06 cần clean dump. Không đánh
+  dấu các hạng mục này FULL PASS.
+
+## [2026-09-02] C07 — Native capture buffer và trace đầy đủ
+
+- SỬA: `tools/ygame_launcher.py` giữ buffer theo session quanh marker `0x8064`,
+  xử lý TCP split, trace cả phần byte forward trước marker và rewrite port GS proxy.
+- VERIFY: `python -m py_compile tools\\ygame_launcher.py` PASS; run4 ghi đủ
+  `[native LS→C] 0x8001` và `0x8017` vào `runtime_capture_20260902_run4.log`.
+- GIỚI HẠN: chưa tạo được `0x800C` trong run4 vì click tự động bị giới hạn bởi
+  integrity của client; cần người dùng bấm server/kênh. Chưa gọi C07 FULL PASS.
+
+## [2026-09-02] C07 verification follow-up — native capture đạt PASS
+
+- VERIFY: `runtime_capture_20260902_run4.log` có đủ `0x8001`, `0x8017`, `0x800C`,
+  rewrite `0x8064` từ `127.0.0.1:1991` sang `127.0.0.1:13140`, kết nối GS proxy,
+  client `0x1606` và server frame `0x0011` dài 3491 byte.
+- KẾT QUẢ: C07 PASS theo tiêu chí capture. Không còn thiếu đường GS trong phiên
+  native; giới hạn click của client integrity được tách riêng khỏi capture.
+
+## [2026-09-02] Runtime gameplay verification — client đã vào map thật
+
+- PHIÊN ĐÃ KIỂM TRA: client PID `100452`; LS PID `443104`; GS PID `386588`;
+  launcher PID `361688`. Các tiến trình còn sống/phản hồi khi kết thúc phiên.
+- CHUỖI THỰC TẾ: client nhận server list, gửi `0x800C`, nhận `0x8064` đã được
+  rewrite từ `127.0.0.1:1991` sang `127.0.0.1:13140`, nối GS proxy, nhận frame
+  `0x0011` 3491 byte, chọn nhân vật và tải thành công map `26100`.
+- GS log xác nhận `人物登陆[001100]-[阿豪]`; raw capture có lưu lượng gameplay
+  hai chiều tiếp tục sau handshake, gồm các nhóm lệnh `0x00B0`, `0x0211`,
+  `0x0512`, `0x0069`, `0x0076` và các frame liên quan. Đây là bằng chứng
+  network/game session đã hoạt động, không chỉ là kết nối TCP.
+- CLIENT SIDE C01: vẫn PARTIAL. `log_100452.txt` ghi `Char_Count = 1` nhưng tên
+  là `����`; sau khi tải map có `Index not found` và `safe_sprintf` index `2076`.
+  Cần điều tra bảng string/resource và cách client đọc code page; chưa được
+  quy lỗi cho packet login hoặc sửa DB mù.
+- QUICK COMMAND C02/C03: đường chat đã được xác nhận. Client gửi 3 frame `0x0008`
+  có text ASCII quan sát được (`al acb`, `ajfjfj` và một chuỗi test), GS trả
+  các frame `0x0066` tương ứng. Không thấy prefix lệnh hỗ trợ trong payload hex,
+  nên chat đã hoạt động nhưng từng lệnh nhanh vẫn chưa nghiệm thu.
+- LOCK/ITEM C05/C06: C05 đã xác định mismatch UI nhưng chưa bắt được đường mở
+  khóa thay thế; item C06 có `?` trong DB vẫn phải coi là mất dữ liệu cho tới khi
+  có clean dump cùng version.
+- LỖI GS MỚI C08: `错误日志_2026_09_02.log` ghi khoảng 940 lần lỗi
+  `Invalid object name 'TBL_ADDCASH'` với câu truy vấn cộng Cash theo account.
+  Nguồn gọi là `RxjhServer/World.cs`; đây là lỗi schema Cash/VIP độc lập với
+  việc login/map. Chưa tạo bảng vì chưa có schema chuẩn để tránh phá tương thích.
+- C05 đã xác định nguyên nhân UI: tại `Players.cs:37824`, nhánh IP đăng nhập
+  khác IP đăng ký đặt `DatabaseBiKhoaDoHack=true` và gửi thông báo yêu cầu
+  “点击百宝阁红色锁图标解锁” (bấm biểu tượng khóa đỏ trong Bách Bảo Các). Client
+  đang dùng không có nút này trên HUD/màn hình hiện tại. Đây là mismatch giữa
+  server message và client UI, không phải người dùng bấm sai.
+- Cần phân biệt với `FLD_LOCK` của tài khoản và opcode `222 (0x00DE)` của khóa
+  trang bị. Runtime Debug hiện có `Cho Phép IP Local Khi Test=1`, nên nhánh local
+  đã đặt `DatabaseBiKhoaDoHack=false`; không cần tạo packet giả để hiện ổ khóa.
+- KẾT LUẬN PHIÊN: đường login và vào game đã PASS thực tế; các lỗi còn lại là
+  hiển thị tên/resource, nghiệm thu command/lock/item, và schema Cash.
+- BẰNG CHỨNG: `tools/runtime_capture_20260902_run4.log`,
+  `D:\V24 cu\YulgangOnline\Client\log_100452.txt`, log login/error của GS ngày
+  `2026_09_02`.
+
+## [2026-09-02] C05 implementation — fallback mã an toàn cho client không có ổ khóa
+
+- ĐÃ SỬA: `GS/RxjhServer/Players.cs`, hàm `其他()` quanh `Players.cs:37824`.
+  Hai nhánh phát hiện IP bất thường không còn hướng người chơi tới ổ khóa đỏ
+  trong Bách Bảo Các; chúng gọi dialog mã an toàn hiện hữu bằng
+  `发送安全码消息(13)`.
+- BẢO TOÀN AN TOÀN: không tắt kiểm tra IP và không xóa `DatabaseBiKhoaDoHack`
+  trước khi xác thực. Với mã đúng, handler operation 13 hiện có sẽ xóa trạng
+  thái khóa; với mã sai hoặc chưa nhập, tài khoản vẫn bị giữ ở trạng thái bảo vệ.
+- BUILD: sau khi dừng GS cũ đang khóa file, Debug build PASS `0 Error`; Release
+  build trước đó cũng PASS `0 Error`. GS mới đã chạy bằng
+  `GS/bin/Debug/net461/RxjhServer.exe`, PID `171900`, port `1991` listen.
+- GIỚI HẠN XÁC MINH: chưa cố tình tắt `Cho Phép IP Local Khi Test=1` để giả lập
+  lệch IP trong phiên đang chạy. Vì vậy code path fallback đã được build và nạp,
+  nhưng chưa đánh dấu FULL PASS cho tới khi có một phiên capture nhánh lệch IP
+  và mã an toàn đúng/sai.
+- KHÔNG ĐỤNG: DB, `FLD_LOCK`, packet khóa trang bị `0x00DE`, client binary và
+  schema `TBL_ADDCASH` chưa bị thay đổi trong batch này.
+
+## [2026-09-02] C01/C03 follow-up — tên nhân vật và lệnh Việt hóa
+
+- DB AUDIT: `rxjhgame.dbo.TBL_XWWL_Char.FLD_NAME` là `varchar(50)`. Account
+  `001100` chỉ có bản ghi `index 0`, tên cũ `阿豪`, dài 4 byte và không chứa `?`.
+  Đã đổi có điều kiện đúng bản ghi này thành `AnhHao`, dài 6 byte. Không sửa
+  bất kỳ trường nào đã chứa `?`.
+- RUNTIME PASS cho trường tên test: capture
+  `tools/runtime_capture_20260902_093501.log` ghi GS→client `0x0011` dài 3491
+  byte với `41 6e 68 48 61 6f`; `Client/log_319156.txt` ghi
+  `Char_Count = 1, Name = AnhHao`; client tiếp tục tải map `26100`.
+- KẾT LUẬN ENCODING: cột `varchar` không phải nguyên nhân duy nhất; với dữ liệu
+  Chinese còn nguyên, encoder CP936 hiện gửi đúng. Các dòng `?` trong
+  `PublicDB.dbo.TBL_XWWL_ITEM` vẫn được giữ nguyên; kiểm kê hiện có 5 tên và
+  974 mô tả chứa `?`, còn 12089 tên không chứa `?` cần capture packet shop/item
+  riêng trước khi dịch hoặc sửa tiếp.
+- COMMAND LOCALIZATION: `Players.cs` thêm lớp alias lệnh Việt không dấu, giữ
+  lệnh Trung cũ để tương thích. Đã bao phủ help/thông tin/trạng thái, chuyển map,
+  chuyển nghề, đổi giới tính/chính-tà, điểm danh, cửa hàng, dọn đồ, biểu cảm,
+  đổi kênh, oẳn tù tì và đặt cược; có chuyển đổi tham số về giá trị nội bộ cũ.
+  `!thongtin` và `!trangthai` trả nhãn ASCII tiếng Việt.
+- BUILD: Debug/Release `0 Error`, 133 warning legacy; `python -m py_compile`
+  PASS. Runtime từng alias lệnh chưa FULL PASS vì chưa gửi từng lệnh trong game.
+
 

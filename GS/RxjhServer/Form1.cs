@@ -1761,9 +1761,10 @@ public class Form1 : Form
             world.SetConfig();
             world.SetConfig2();
             天魔神宫.读取天魔神宫占领数据();
-            if (World.检查数据库配置())
-            {
-                world.SetMonSter();
+			if (World.检查数据库配置())
+			{
+				GameTextLocalization.Load();
+				world.SetMonSter();
                 world.SetNpc();
                 world.SetDrop();
                 world.Set_GSDrop();
@@ -2150,9 +2151,10 @@ public class Form1 : Form
         new FormUser组队().ShowDialog();
     }
 
-    private void menuItem7_Click(object sender, EventArgs e)
-    {
-        world.SetDrop();
+	private void menuItem7_Click(object sender, EventArgs e)
+	{
+		GameTextLocalization.Load();
+		world.SetDrop();
         world.Set_GSDrop();
         world.SetBossDrop();
         world.SetOpen();
@@ -2973,9 +2975,10 @@ public class Form1 : Form
         world.Set制作物品();
     }
 
-    private void menuItem43_Click(object sender, EventArgs e)
-    {
-        world.SetBbgItem();
+	private void menuItem43_Click(object sender, EventArgs e)
+	{
+		GameTextLocalization.Load();
+		world.SetBbgItem();
     }
 
     private void menuItem44_Click(object sender, EventArgs e)
@@ -3009,9 +3012,10 @@ public class Form1 : Form
         world.Set任务数据新();
     }
 
-    private void menuItem46_Click(object sender, EventArgs e)
-    {
-        world.SetQG();
+	private void menuItem46_Click(object sender, EventArgs e)
+	{
+		GameTextLocalization.Load();
+		world.SetQG();
         world.Set升天气功();
         world.Set反制气功();
     }

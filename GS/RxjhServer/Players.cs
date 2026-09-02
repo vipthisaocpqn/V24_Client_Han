@@ -53395,7 +53395,7 @@ catch (Exception exLog)
 						}
 						num = 2;
 						bool flag = false;
-						int num7 = GetInventoryEmptySlot(this);
+						int num7 = GetUsableInventoryEmptySlot();
 						if (num7 == -1)
 						{
 							购买物品提示(14);
@@ -53412,7 +53412,7 @@ catch (Exception exLog)
 								num4 = 800000001;
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53420,7 +53420,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int num10 = 0; num10 < num5 - 1; num10++)
 									{
-										int 位置7 = GetInventoryEmptySlot(this);
+										int 位置7 = GetUsableInventoryEmptySlot();
 										int value8 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置7, 1, value8, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53431,7 +53431,7 @@ catch (Exception exLog)
 								num4 = 800000002;
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53439,7 +53439,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int m = 0; m < num5 - 1; m++)
 									{
-										int 位置5 = GetInventoryEmptySlot(this);
+										int 位置5 = GetUsableInventoryEmptySlot();
 										int value6 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置5, 1, value6, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53452,7 +53452,7 @@ catch (Exception exLog)
 							case 800000002:
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53460,7 +53460,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int k = 0; k < num5 - 1; k++)
 									{
-										int 位置3 = GetInventoryEmptySlot(this);
+										int 位置3 = GetUsableInventoryEmptySlot();
 										int value4 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置3, 1, value4, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53470,7 +53470,7 @@ catch (Exception exLog)
 							case 800000001:
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53478,7 +53478,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int n = 0; n < num5 - 1; n++)
 									{
-										int 位置6 = GetInventoryEmptySlot(this);
+										int 位置6 = GetUsableInventoryEmptySlot();
 										int value7 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置6, 1, value7, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53488,7 +53488,7 @@ catch (Exception exLog)
 							case 800000061:
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53496,7 +53496,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int num12 = 0; num12 < num5 - 1; num12++)
 									{
-										int 位置9 = GetInventoryEmptySlot(this);
+										int 位置9 = GetUsableInventoryEmptySlot();
 										int value10 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置9, 1, value10, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53506,7 +53506,7 @@ catch (Exception exLog)
 							case 800000023:
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53514,7 +53514,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int num13 = 0; num13 < num5 - 1; num13++)
 									{
-										int 位置10 = GetInventoryEmptySlot(this);
+										int 位置10 = GetUsableInventoryEmptySlot();
 										int value11 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置10, 1, value11, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53524,7 +53524,7 @@ catch (Exception exLog)
 							case 800000024:
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53532,7 +53532,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int l = 0; l < num5 - 1; l++)
 									{
-										int 位置4 = GetInventoryEmptySlot(this);
+										int 位置4 = GetUsableInventoryEmptySlot();
 										int value5 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置4, 1, value5, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53543,7 +53543,7 @@ catch (Exception exLog)
 								num4 = 800000001;
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53551,7 +53551,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int num11 = 0; num11 < num5 - 1; num11++)
 									{
-										int 位置8 = GetInventoryEmptySlot(this);
+										int 位置8 = GetUsableInventoryEmptySlot();
 										int value9 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置8, 1, value9, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53562,7 +53562,7 @@ catch (Exception exLog)
 								num4 = 800000001;
 								if (num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53570,7 +53570,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int j = 0; j < num5 - 1; j++)
 									{
-										int 位置2 = GetInventoryEmptySlot(this);
+										int 位置2 = GetUsableInventoryEmptySlot();
 										int value3 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置2, 1, value3, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53616,7 +53616,7 @@ catch (Exception exLog)
 							case 800000062:
 								if ((num4 == 800000001 || num4 == 800000002 || num4 == 800000011 || num4 == 800000012 || num4 == 800000023 || num4 == 800000024 || num4 == 800000025 || num4 == 800000026 || num4 == 800000061 || num4 == 800000062) && num5 > 1)
 								{
-									if (num5 > GetInventoryEmptySlotCount())
+									if (num5 > GetUsableInventoryEmptySlotCount())
 									{
 										购买物品提示(14);
 										return;
@@ -53624,7 +53624,7 @@ catch (Exception exLog)
 									flag = true;
 									for (int i = 0; i < num5 - 1; i++)
 									{
-										int 位置 = GetInventoryEmptySlot(this);
+										int 位置 = GetUsableInventoryEmptySlot();
 										int value2 = World.GetValue(num4, 1);
 										AddItemWithAttributes(num4, 位置, 1, value2, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 									}
@@ -53733,7 +53733,7 @@ catch (Exception exLog)
 						if (flag)
 						{
 							num5 = 1;
-							num7 = GetInventoryEmptySlot(this);
+							num7 = GetUsableInventoryEmptySlot();
 						}
 						买卖物品(num7, num2, bytes2, BitConverter.GetBytes(num5), bytes, BitConverter.GetBytes(num4), array);
 						if (num14 != 0)

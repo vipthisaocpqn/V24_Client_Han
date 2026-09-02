@@ -22251,6 +22251,49 @@ public class PlayersBes : 气功属性
 		return -1;
 	}
 
+	/// <summary>
+	/// BUG-C FIX 2026-09-02: ô trống trong phạm vi NPC shop ĐƯỢC PHÉP dùng.
+	/// Khi config Hành Trang Giới Hạn Thời Gian=1 và hành nang state 1 (hết hạn),
+	/// server cấm di chuyển item vào slot 36..95 (xem handler di chuyển item),
+	/// nhưng GetInventoryEmptySlot quét mù 0..95 → item mua NPC rơi vào vùng
+	/// không hiển thị được (slot 53 trong lần test 900200010).
+	/// Helper này tôn trọng giới hạn: state 1 → chỉ quét 0..35.
+	/// </summary>
+	public int GetUsableInventoryEmptySlot()
+	{
+		int limit = 96;
+		if (World.HanhTrangGioiHanThoiGian == 1 && CoMangTheoTuiDoHayKhong == 1)
+		{
+			limit = 36;
+		}
+		for (int i = 0; i < limit; i++)
+		{
+			if (BitConverter.ToInt32(TuiOTrangBi[i].物品ID, 0) == 0)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	public int GetUsableInventoryEmptySlotCount()
+	{
+		int limit = 96;
+		if (World.HanhTrangGioiHanThoiGian == 1 && CoMangTheoTuiDoHayKhong == 1)
+		{
+			limit = 36;
+		}
+		int count = 0;
+		for (int i = 0; i < limit; i++)
+		{
+			if (BitConverter.ToInt32(TuiOTrangBi[i].物品ID, 0) == 0)
+			{
+				count++;
+			}
+		}
+		return count;
+	}
+
 	public int 得到包裹空位(Players Playe)
 	{
 		return GetInventoryEmptySlot(Playe);

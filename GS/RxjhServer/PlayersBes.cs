@@ -21576,6 +21576,8 @@ public class PlayersBes : 气功属性
 				发包类.Write4(0);
 			}
 			发包类.Write4(0);
+			// BUG FIX 2026-09-02: thuốc dùng xong không mất sau relog — phải lưu DB ngay
+			LuuDuLieuNhanVat();
 			if (Client != null)
 			{
 				Client.SendPak(发包类, 15104, ID_ToanServerCuaNhanVat);
@@ -21663,6 +21665,8 @@ public class PlayersBes : 气功属性
 				Buffer.BlockCopy(BitConverter.GetBytes(num + 2010000000), 0, array, 30, 4);
 			}
 			Buffer.BlockCopy(BitConverter.GetBytes(ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			// BUG FIX 2026-09-02: 雪参 dùng xong không mất sau relog — lưu DB
+			LuuDuLieuNhanVat();
 			if (Client != null)
 			{
 				Client.Send(array, array.Length);
@@ -21712,6 +21716,8 @@ public class PlayersBes : 气功属性
 				Buffer.BlockCopy(BitConverter.GetBytes(num + 1100000000), 0, array, 30, 4);
 			}
 			Buffer.BlockCopy(BitConverter.GetBytes(ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			// BUG FIX 2026-09-02: item dùng xong phải lưu DB để tránh relog thấy cũ
+			LuuDuLieuNhanVat();
 			if (Client != null)
 			{
 				Client.Send(array, array.Length);
@@ -21761,6 +21767,8 @@ public class PlayersBes : 气功属性
 				Buffer.BlockCopy(BitConverter.GetBytes(num + 1110000000), 0, array, 30, 4);
 			}
 			Buffer.BlockCopy(BitConverter.GetBytes(ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			// BUG FIX 2026-09-02: item dùng xong phải lưu DB để tránh relog thấy cũ
+			LuuDuLieuNhanVat();
 			if (Client != null)
 			{
 				Client.Send(array, array.Length);

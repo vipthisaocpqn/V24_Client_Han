@@ -53940,25 +53940,11 @@ catch (Exception exLog)
 				Buffer.BlockCopy(BitConverter.GetBytes((int)num), 0, array, 26, 4);
 				Buffer.BlockCopy(物品数量, 0, array, 57, 4);
 				TuiOTrangBi[位置].物品_byte = array2;
-				// BUG-C FIX 2026-09-02: NPC-buy FLD_SIDE==0 — packet 0x0047 legacy
-				// không đủ để client render item mới; gửi thêm packet 0x0088 (136B)
-				// giống 增加物品带属性 dùng để client biết item vừa vào ô nào.
-				using (发包类 发包类2 = new 发包类())
-				{
-					发包类2.Write1(1);
-					发包类2.Write1((byte)位置);
-					发包类2.Write2(0);
-					发包类2.Write8(BitConverter.ToInt64(物品全局ID, 0));
-					发包类2.Write4(BitConverter.ToInt32(物品ID, 0));
-					发包类2.Write4(1);
-					发包类2.Write4(0);
-					发包类2.Write4(BitConverter.ToInt32(物品数量, 0));
-					发包类2.Write4(0);
-					if (base.Client != null)
-					{
-						base.Client.SendPak(发包类2, 15104, ID_ToanServerCuaNhanVat);
-					}
-				}
+				// BUG-C FIX 2026-09-02: packet 15104 (0x003B) thử nghiệm trước đây sai vai trò —
+				// đó là họ packet item-use/update, không phải notify item mới. Client chỉ hiện
+				// slot 0. Thay bằng GuiVatPhamMoiVaoTui(): serializer 120B canonical của
+				// 增加物品带属性() (slot WORD tại +40), không tự tạo item nên không duplicate.
+				GuiVatPhamMoiVaoTui(位置);
 				// Cập nhật DB ngay để tránh relog mất item (đồng bộ với BUG-A fix)
 				LuuDuLieuNhanVat();
 			}
@@ -56808,6 +56794,51 @@ catch (Exception exLog)
 	public void AddItemWithAttributes(int itemId, int position, int quantity, int attribute0, int attribute1, int attribute2, int attribute3, int attribute4, int primarySoul, int secondarySoul, int evolution, int isBound, int usageDays)
 	{
 		增加物品带属性(itemId, position, quantity, attribute0, attribute1, attribute2, attribute3, attribute4, primarySoul, secondarySoul, evolution, isBound, usageDays);
+	}
+
+	// BUG-C FIX 2026-09-02: serializer add-item 120B tách từ 增加物品带属性() —
+	// gửi lại đúng packet canonical mà client vốn dùng để render item mới vào ô N,
+	// thay cho packet 15104 (0x003B) thử nghiệm trước đây (họ item-use/update).
+	// Không tạo item, không đụng TuiOTrangBi — chỉ serialize + send.
+	public void GuiVatPhamMoiVaoTui(int viTri)
+	{
+		try
+		{
+			if (viTri < 0 || viTri >= TuiOTrangBi.Length)
+			{
+				return;
+			}
+			LoaiVatPham loaiVatPham = TuiOTrangBi[viTri];
+			if (loaiVatPham == null || loaiVatPham.物品_byte == null || BitConverter.ToInt32(loaiVatPham.物品_byte, 8) == 0)
+			{
+				return;
+			}
+			byte[] array = Converter.hexStringToByte("AA55720088040D006C0001000000AD20A92C252D410645CD9A3B000000000100000000000000010B02140002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000055AA");
+			byte[] array2 = loaiVatPham.物品_byte;
+			if (World.Itme.TryGetValue(BitConverter.ToInt32(array2, 8), out var value) && value.FLD_NJ > 0 && (value.FLD_RESIDE2 == 1 || value.FLD_RESIDE2 == 2 || value.FLD_RESIDE2 == 5 || value.FLD_RESIDE2 == 4 || value.FLD_RESIDE2 == 6))
+			{
+				Buffer.BlockCopy(BitConverter.GetBytes(1000), 0, array2, 60, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes(1000), 0, array, 90, 2);
+			}
+			Buffer.BlockCopy(BitConverter.GetBytes(viTri), 0, array, 40, 2);
+			Buffer.BlockCopy(array2, 0, array, 14, 12);
+			Buffer.BlockCopy(array2, 12, array, 30, 4);
+			Buffer.BlockCopy(array2, 16, array, 46, 60);
+			if (array2.Length > 76 && array2[76] != 0)
+			{
+				Buffer.BlockCopy(BitConverter.GetBytes(BitConverter.ToInt32(array2, 8) + 20000), 0, array, 22, 4);
+			}
+			Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			if (base.Client != null)
+			{
+				base.Client.Send(array, array.Length);
+			}
+			Form1.WriteLine(6, "[ITEM-CREATE-TX] slot=" + viTri + " id=" + BitConverter.ToInt32(array2, 8) + " gid=" + BitConverter.ToInt64(array2, 0) + " count=" + BitConverter.ToInt32(array2, 12) + " pkt120B offset40=" + BitConverter.ToInt16(array, 40));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "GuiVatPhamMoiVaoTui出错[" + base.Userid + "][" + base.UserName + "]  位置[" + viTri + "]  " + ex.Message);
+		}
 	}
 
 	public void 增加物品带属性(int 物品ID, int 位置, int 数量, int 物品属性0, int 物品属性1, int 物品属性2, int 物品属性3, int 物品属性4, int 初级附魂, int 中级附魂, int 进化, int 绑定, int 使用天数)

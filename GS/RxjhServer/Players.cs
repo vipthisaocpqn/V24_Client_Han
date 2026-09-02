@@ -53325,18 +53325,22 @@ catch (Exception exLog)
 				byte[] array = new byte[60];
 				if (World.Itme.TryGetValue(num4, out var value))
 				{
+					Form1.WriteLine(6, "[NPC-buy] Itme OK pid=" + num4 + " questitem=" + value.FLD_QUESTITEM + " side=" + value.FLD_SIDE);
 					if (value.FLD_QUESTITEM == 1)
 					{
+						Form1.WriteLine(6, "[NPC-buy] BLOCK: QUESTITEM=1");
 						return;
 					}
 					if (num2 == 1)
 					{
 						if (num5 < 1 || num5 > 9999)
 						{
+							Form1.WriteLine(6, "[NPC-buy] BLOCK: num5 out of range " + num5);
 							return;
 						}
 						if (DateTime.Now.Subtract(使用商店time).TotalSeconds < (double)World.ThoiGianMuaDoTaiCuaHang && !value.ItmeDES.Contains("不延迟"))
 						{
+							Form1.WriteLine(6, "[NPC-buy] BLOCK: mua qua nhanh " + World.ThoiGianMuaDoTaiCuaHang + "s");
 							系统提示("商店买卖速度过快，超过" + World.ThoiGianMuaDoTaiCuaHang + "秒");
 							return;
 						}
@@ -53344,9 +53348,11 @@ catch (Exception exLog)
 						ShopClass shopClass = ShopClass.Getwp(base.NPC_DangThaoTac, num4);
 						if (shopClass == null)
 						{
+							Form1.WriteLine(6, "[NPC-buy] BLOCK: shopClass null — NPC=" + base.NPC_DangThaoTac + " pid=" + num4 + " không bán tại NPC này");
 							系统提示("要购买的物品在商店没有出售");
 							return;
 						}
+						Form1.WriteLine(6, "[NPC-buy] shopClass OK price=" + shopClass.FLD_MONEY + " → proceeds");
 						long num6 = shopClass.FLD_MONEY * num5;
 						if (num6 < 0)
 						{

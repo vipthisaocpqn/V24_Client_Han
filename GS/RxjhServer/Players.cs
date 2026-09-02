@@ -53899,8 +53899,20 @@ catch (Exception exLog)
 					LoaiVatPham 物品类2 = 得到人物物品类型(BitConverter.ToInt32(物品ID, 0), BitConverter.ToInt32(array3, 0));
 					if (物品类2 != null)
 					{
+						// DEBUG BUG-C 2026-09-02: stack-merge vào ô cũ — log để đối chiếu client
+						Form1.WriteLine(6, "[NPC-buy] stack-merge id=" + BitConverter.ToInt32(物品ID, 0)
+							+ " magic0=" + BitConverter.ToInt32(array3, 0)
+							+ " vào ô=" + 物品类2.物品位置 + " (count cũ=" + BitConverter.ToInt32(物品类2.物品数量, 0) + "+"
+							+ num + ")");
 						位置 = 物品类2.物品位置;
 						物品数量 = BitConverter.GetBytes(num + BitConverter.ToInt32(物品类2.物品数量, 0));
+					}
+					else
+					{
+						// DEBUG BUG-C 2026-09-02: tạo ô mới tại 位置 (num7 từ GetInventoryEmptySlot)
+						Form1.WriteLine(6, "[NPC-buy] new-slot id=" + BitConverter.ToInt32(物品ID, 0)
+							+ " magic0=" + BitConverter.ToInt32(array3, 0)
+							+ " ô trống=" + 位置 + " count=" + num);
 					}
 				}
 				else

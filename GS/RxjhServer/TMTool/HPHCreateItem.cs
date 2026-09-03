@@ -877,9 +877,24 @@ namespace ToolGM
             }
 
             string strChTT = "0";
+            // cường hóa pad D2 dùng chung cho encode thuộc tính nguyên tố phía dưới
+            string strchPad = int.Parse(tbCuongHoa.Text).ToString("D2");
             if (thuoctinh > 0)
             {
-                strChTT = "100000" + thuoctinh + (int.Parse(tbThuocTinh.Text) - 1) + "00";
+                // TOOL FIX 2026-09-03 (thuộc tính nguyên tố KHÔNG CÔNG khi add):
+                // Công thức cũ "100000"+tt+value+"00" tạo ra chuỗi mà chữ số idx2 (强类型) = '0'
+                // → 得到强化 case 10 break ở cả 2 nhánh (强类型 phải là 1=vũ khí hoặc 2=giáp) → 0 stat.
+                // Format chuẩn lấy từ item thật trong DB (slot16 vũ khí Hỏa stage10 CH12 = 1010001912):
+                // "10" + 强类型(1 vk / 2 giáp) + "000" + nguyên tố(tt) + (stage-1) + cường hóa(D2).
+                // 强类型 lấy theo FLD_RESIDE2 của item: 4=vũ khí → 1; 1=giáp → 2; mặc định 1.
+                // Đối chiếu parser 10-digit 得到强化: 强类型@idx2, nguyên tố@idx6, stage-1@idx7, 强@idx8-9.
+                int qType = 1;
+                ItmeClass ttItem = ItmeClass.GetItmeID(IdItem);
+                if (ttItem != null && ttItem.FLD_RESIDE2 == 1)
+                {
+                    qType = 2;
+                }
+                strChTT = "10" + qType + "000" + thuoctinh + (int.Parse(tbThuocTinh.Text) - 1) + strchPad;
             }
             var strch = int.Parse(tbCuongHoa.Text).ToString("D2");
             switch (this.cbType.SelectedIndex)
@@ -895,12 +910,15 @@ namespace ToolGM
                     }
                 case 1:
                     {
-                        cuonghoa = int.Parse("100000" + strch);
+                        // TOOL FIX 2026-09-03: khi chọn thuộc tính nguyên tố, magic0 phải là
+                        // combined 10-digit (strChTT đã chứa cả 强=strchPad) — không được CỘNG
+                        // 2 format (8-digit + 10-digit sẽ ra số sai type).
+                        cuonghoa = (thuoctinh > 0) ? int.Parse(strChTT) : int.Parse("100000" + strch);
                         break;
                     }
                 case 2:
                     {
-                        cuonghoa = int.Parse("200000" + strch);
+                        cuonghoa = (thuoctinh > 0) ? int.Parse(strChTT) : int.Parse("200000" + strch);
                         break;
                     }
                 case 3:
@@ -1115,8 +1133,14 @@ namespace ToolGM
             else
             {
                 //var magic_op0 = thuoctinh + cuonghoa + (Valuestt >= 10 ? Valuestt = 9 : Valuestt) * 100;
-                cuonghoa += int.Parse(strChTT);
-                if (strch.Equals("00"))
+                // TOOL FIX 2026-09-03: strChTT giờ là combined 10-digit chuẩn (chứa cả 强=strchPad)
+                // — phải REPLACE chứ không CỘNG (cộng 2 format ra số sai type). Nếu không chọn
+                // nguyên tố (strChTT="0") thì giữ nguyên cuonghoa của cbType.
+                if (thuoctinh > 0)
+                {
+                    cuonghoa = int.Parse(strChTT);
+                }
+                if (strch.Equals("00") && thuoctinh <= 0)
                 {
                     cuonghoa = 0;
                 }
@@ -2228,9 +2252,12 @@ namespace ToolGM
             else
             {
                 index -= 100;
-                if (GetItemID(index, 1) != 0)
+                // TOOL FIX 2026-09-03 (crash IndexOutOfRange khi bấm ô túi từ ô 15):
+                // Tag túi chính/phụ = i+100 → index 0..95, nhưng trước đây gọi type 1
+                // (TrangBiOHoTro — 15 ô) → crash từ ô 15. Type 11 = TuiOTrangBi (96 ô).
+                if (GetItemID(index, 11) != 0)
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, 1), GetItemID(index, 1).ToString(), GetItemPhamChat(index, 1), GetItemCuongHoa(index, 1), GetItemLevel(index, 1), GetItemTheLuc(index, 1), GetItemOptionType(index, 1, 1), GetItemOptionLevel(index, 1, 1), GetItemOptionType(index, 2, 1), GetItemOptionLevel(index, 2, 1), GetItemOptionType(index, 3, 1), GetItemOptionLevel(index, 3, 1), GetItemOptionType(index, 4, 1), GetItemOptionLevel(index, 4, 1), GetThuocTinh(index, 1), GetThuocTinhLevel(index, 1), GetTinhNgo(index, 1), GetTrungCap(index, 1), GetKhoa(index, 1), 1, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, 11), GetItemID(index, 11).ToString(), GetItemPhamChat(index, 11), GetItemCuongHoa(index, 11), GetItemLevel(index, 11), GetItemTheLuc(index, 11), GetItemOptionType(index, 1, 11), GetItemOptionLevel(index, 1, 11), GetItemOptionType(index, 2, 11), GetItemOptionLevel(index, 2, 11), GetItemOptionType(index, 3, 11), GetItemOptionLevel(index, 3, 11), GetItemOptionType(index, 4, 11), GetItemOptionLevel(index, 4, 11), GetThuocTinh(index, 11), GetThuocTinhLevel(index, 11), GetTinhNgo(index, 11), GetTrungCap(index, 11), GetKhoa(index, 11), 11, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2652,6 +2679,8 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].FLD_FJ_进化;
             }
+            else if (type == 11)
+            return HKplayer.TuiOTrangBi[index].FLD_FJ_进化;
             else
             {
                 return HKplayer.TuiOTrangBi[index].FLD_FJ_进化;
@@ -2707,6 +2736,8 @@ namespace ToolGM
                     return HKplayer.TuiOTrangBi[index].FLD_MAGIC0;
 
                 }
+                else if (type == 11)
+                return HKplayer.TuiOTrangBi[index].FLD_强化数量;
                 else
                 {
                     return HKplayer.TuiOTrangBi[index].FLD_强化数量;
@@ -2759,7 +2790,7 @@ namespace ToolGM
             }
             else
             {
-                ITEM = ItmeClass.GetItmeID(GetItemID(index, 3));
+                ITEM = ItmeClass.GetItmeID(GetItemID(index, 11));
             }
             return ITEM.FLD_LEVEL;
         }
@@ -2806,6 +2837,8 @@ namespace ToolGM
             {
                 return Convert.ToInt32(HKplayer.TrangBiONgoc[index].Get物品ID);
             }
+            else if (type == 11)
+            return Convert.ToInt32(HKplayer.TuiOTrangBi[index].Get物品ID);
             else
             {
                 return Convert.ToInt32(HKplayer.TuiOTrangBi[index].Get物品ID);
@@ -2881,7 +2914,7 @@ namespace ToolGM
             }
             else
             {
-                ITEM = ItmeClass.GetItmeID(GetItemID(index, 3));
+                ITEM = ItmeClass.GetItmeID(GetItemID(index, 11));
             }
             return ITEM.FLD_ZX;
         }
@@ -3335,6 +3368,8 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].物品属性阶段类型;
             }
+            else if (type == 11)
+            return HKplayer.TuiOTrangBi[index].物品属性阶段类型;
             else
             {
                 return HKplayer.TuiOTrangBi[index].物品属性阶段类型;
@@ -3429,6 +3464,8 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].FLD_FJ_觉醒;
             }
+            else if (type == 11)
+            return HKplayer.TuiOTrangBi[index].FLD_FJ_觉醒;
             else
             {
                 return HKplayer.TuiOTrangBi[index].FLD_FJ_觉醒;
@@ -3478,6 +3515,8 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].FLD_FJ_中级附魂;
             }
+            else if (type == 11)
+            return HKplayer.TuiOTrangBi[index].FLD_FJ_中级附魂;
             else
             {
                 return HKplayer.TuiOTrangBi[index].FLD_FJ_中级附魂;
@@ -3571,6 +3610,10 @@ namespace ToolGM
             else if (type == 10)
             {
                 isKhoa = HKplayer.TrangBiONgoc[index].物品绑定;
+            }
+            else if (type == 11)
+            {
+                isKhoa = HKplayer.TuiOTrangBi[index].物品绑定;
             }
             else
             {

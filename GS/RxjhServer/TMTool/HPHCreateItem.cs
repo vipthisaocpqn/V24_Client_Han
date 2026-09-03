@@ -151,9 +151,9 @@ namespace ToolGM
             List<ItemOp> ListOp = new List<ItemOp>()
             {
                 new ItemOp() { IdOp = 0, NameOp = "NONE" },
-                new ItemOp() { IdOp = 100000, NameOp = "Nhẫn" },
-                new ItemOp() { IdOp = 200000, NameOp = "Dây chuyền" },
-                new ItemOp() { IdOp = 300000, NameOp = "Khuyên" }
+                new ItemOp() { IdOp = 100000, NameOp = "Nhẫn (tấn công)" },
+                new ItemOp() { IdOp = 200000, NameOp = "Dây chuyền (phòng ngự)" },
+                new ItemOp() { IdOp = 200000, NameOp = "Khuyên tai (phòng ngự)" }
             };
             return ListOp;
         }
@@ -970,7 +970,7 @@ namespace ToolGM
                 }
                 else if (soluong == 1)
                 {
-                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, 0, 0, 0, vintLock, hsd, TuLinh);
+                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, 0, 0, 0, TuLinh, vintLock, hsd);
                 }
                 RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
             }
@@ -988,12 +988,12 @@ namespace ToolGM
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, Items.FLD_MAGIC0, testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, vintLock, hsd, TuLinh);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, Items.FLD_MAGIC0, testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, TuLinh, vintLock, hsd);
                         }
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, Items.FLD_MAGIC0, testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, vintLock, hsd, TuLinh);//IncreaseItemWithAttributes
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, Items.FLD_MAGIC0, testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, TuLinh, vintLock, hsd);//IncreaseItemWithAttributes
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }
@@ -1019,7 +1019,7 @@ namespace ToolGM
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, Items.FLD_MAGIC0, testmagic1, 0, 0, 0, 0, 0, 0, vintLock, hsd, TuLinh);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, Items.FLD_MAGIC0, testmagic1, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }
@@ -1043,12 +1043,12 @@ namespace ToolGM
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, testmagic1, 0, 0, 0, 0, 0, 0, 0, vintLock, hsd, TuLinh);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, testmagic1, 0, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                         }
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, testmagic1, 0, 0, 0, 0, 0, 0, 0, vintLock, hsd, TuLinh);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, testmagic1, 0, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }
@@ -1067,7 +1067,7 @@ namespace ToolGM
                 }
                 for (int i = 0; i < soluong; i++)
                 {
-                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, magic0NHT, 0, 0, 0, 0, 0, 0, 0, vintLock, hsd, TuLinh);
+                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, magic0NHT, 0, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                 }
                 RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
             }
@@ -1076,7 +1076,7 @@ namespace ToolGM
              //var souldTrung = int.Parse(cbTTSoulTrung.SelectedValue.ToString()/*txtTTSoulTrung.Text*/);
                 for (int i = 0; i < soluong; i++)
                 {
-                    player.增加物品带属性(int.Parse(cboSoulTrung.SelectedValue.ToString()), player.GetUsableInventoryEmptySlot(), 1, souldTrung, 0, 0, 0, 0, 0, 0, 0, vintLock, hsd, TuLinh);
+                    player.增加物品带属性(int.Parse(cboSoulTrung.SelectedValue.ToString()), player.GetUsableInventoryEmptySlot(), 1, souldTrung, 0, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                 }
                 RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
             }
@@ -1095,12 +1095,12 @@ namespace ToolGM
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, int.Parse(strTSUpgrade), testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, vintLock, hsd, TuLinh);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, int.Parse(strTSUpgrade), testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, TuLinh, vintLock, hsd);
                         }
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, int.Parse(strTSUpgrade), testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, vintLock, hsd, TuLinh);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, int.Parse(strTSUpgrade), testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, TuLinh, vintLock, hsd);
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }
@@ -1116,12 +1116,12 @@ namespace ToolGM
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, 0, 0, TuLinh);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, vintLock, hsd);
                         }
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, 0, 0);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, vintLock, hsd);
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }
@@ -1142,7 +1142,7 @@ namespace ToolGM
                 }
                 else if (soluong == 1)
                 {
-                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, souldTrung, PhamChat, vintLock, hsd, TuLinh);
+                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, souldTrung, PhamChat, TuLinh, vintLock, hsd);
                 }
                 RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
             }
@@ -1164,12 +1164,12 @@ namespace ToolGM
                 {
                     for (int i = 0; i < soluong; i++)
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, 0, 0, vintLock, hsd, TuLinh);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, 0, 0, TuLinh, vintLock, hsd);
                     }
                 }
                 else if (soluong == 1)
                 {
-                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, souldTrung, PhamChat, vintLock, hsd, TuLinh);
+                    player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, souldTrung, PhamChat, TuLinh, vintLock, hsd);
                 }
                 RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 //string textlog = DateTime.Now.ToString("dd/MM/yyyy hh:mm:ss") + "Tool Create Item: ";

@@ -40,6 +40,9 @@
             this.lblZx = new System.Windows.Forms.Label();
             this.lblLevel = new System.Windows.Forms.Label();
             this.lblItem = new System.Windows.Forms.Label();
+            this.lblIDCaption = new System.Windows.Forms.Label();
+            this.txtItemID = new System.Windows.Forms.TextBox();
+            this.btnCopyID = new System.Windows.Forms.Button();
             this.btnDelete = new System.Windows.Forms.Button();
             this.btnKhoa = new System.Windows.Forms.Button();
             this.btnClone = new System.Windows.Forms.Button();
@@ -214,6 +217,35 @@
             this.lblLevel.TabIndex = 21;
             this.lblLevel.Text = "Đẳng cấp: 140";
             this.lblLevel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // lblIDCaption
+            // 
+            this.lblIDCaption.AutoSize = true;
+            this.lblIDCaption.Location = new System.Drawing.Point(10, 407);
+            this.lblIDCaption.Name = "lblIDCaption";
+            this.lblIDCaption.Size = new System.Drawing.Size(24, 13);
+            this.lblIDCaption.TabIndex = 60;
+            this.lblIDCaption.Text = "ID:";
+            // 
+            // txtItemID
+            // 
+            this.txtItemID.BackColor = System.Drawing.SystemColors.Window;
+            this.txtItemID.Font = new System.Drawing.Font("Consolas", 9F);
+            this.txtItemID.Location = new System.Drawing.Point(38, 403);
+            this.txtItemID.Name = "txtItemID";
+            this.txtItemID.ReadOnly = true;
+            this.txtItemID.Size = new System.Drawing.Size(234, 21);
+            this.txtItemID.TabIndex = 61;
+            // 
+            // btnCopyID
+            // 
+            this.btnCopyID.Location = new System.Drawing.Point(278, 401);
+            this.btnCopyID.Name = "btnCopyID";
+            this.btnCopyID.Size = new System.Drawing.Size(50, 23);
+            this.btnCopyID.TabIndex = 62;
+            this.btnCopyID.Text = "Copy";
+            this.btnCopyID.UseVisualStyleBackColor = true;
+            this.btnCopyID.Click += new System.EventHandler(this.BtnCopyID_Click);
             // 
             // lblItem
             // 
@@ -433,7 +465,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
-            this.ClientSize = new System.Drawing.Size(334, 405);
+            this.ClientSize = new System.Drawing.Size(334, 430);
             this.Controls.Add(this.pnlEdit);
             this.Controls.Add(this.btnApply);
             this.Controls.Add(this.btnDelete);
@@ -441,6 +473,9 @@
             this.Controls.Add(this.btnClone);
             this.Controls.Add(this.btnDong);
             this.Controls.Add(this.lblKhoa);
+            this.Controls.Add(this.lblIDCaption);
+            this.Controls.Add(this.txtItemID);
+            this.Controls.Add(this.btnCopyID);
             this.Controls.Add(this.lblTrungCap);
             this.Controls.Add(this.lblTinhNgo);
             this.Controls.Add(this.lblThuocTinh);
@@ -492,6 +527,9 @@
         private System.Windows.Forms.Label lblZx;
         private System.Windows.Forms.Label lblLevel;
         private System.Windows.Forms.Label lblItem;
+        private System.Windows.Forms.Label lblIDCaption;
+        private System.Windows.Forms.TextBox txtItemID;
+        private System.Windows.Forms.Button btnCopyID;
         private System.Windows.Forms.Button btnDelete;
     }
 }

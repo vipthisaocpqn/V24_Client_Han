@@ -49,6 +49,7 @@ namespace RxjhServer
 
             this.ItemID = ItemID;
             this.ItemName = ItemName;
+            txtItemID.Text = ItemID.ToString();
             this.PhamChat = PhamChat;
             this.CuongHoa = CuongHoa;
             this.DangCap = DangCap;
@@ -86,6 +87,21 @@ namespace RxjhServer
             HienThiThuocTinh();
             HienThiTinhNgo();
             HienThiTrungCap();
+        }
+
+
+        private void BtnCopyID_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText(txtItemID.Text);
+                txtItemID.SelectAll();
+                txtItemID.Focus();
+            }
+            catch (Exception ex)
+            {
+                Form1.WriteLine(1, "[Tool GM] CopyID erro: " + ex.Message);
+            }
         }
 
         private void HienThiTen()

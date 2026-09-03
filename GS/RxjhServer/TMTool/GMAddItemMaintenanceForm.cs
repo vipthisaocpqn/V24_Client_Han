@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using RxjhServer;
@@ -92,7 +92,12 @@ namespace ToolGM
             player.UpdateExperienceAndTraining();
             player.UpdateSkillsAndStatus();
             player.更新人物数据(player);
-            player.更新广播人物数据();
+            // 广播 chỉ chạy khi client còn kết nối — player offline sẽ throw
+            // làm cả thao tác báo thất bại dù dữ liệu đã lưu.
+            if (player.Client != null)
+            {
+                player.更新广播人物数据();
+            }
             player.更新装备效果();
             player.CalculateCharacterEquipmentData();
             player.更新HP_MP_SP();
@@ -101,8 +106,22 @@ namespace ToolGM
 
         private void ClearInventory()
         {
+            // 清理背包 GIỮ lại theo thiết kế server gốc: item đã khóa, item VIP,
+            // vũ khí hệ thống Anh Hùng. Đếm số ô còn item sau khi dọn để GM biết
+            // những gì còn lại là item được bảo vệ chứ không phải lỗi.
             player.清理背包();
             RefreshCharacter();
+            int conLai = 0;
+            for (int i = 0; i < 36; i++)
+            {
+                if (player.TuiOTrangBi[i].Get物品ID > 0)
+                {
+                    conLai++;
+                }
+            }
+            MessageBox.Show("Đã dọn túi đồ xong. Vùng 36 ô chính còn " + conLai +
+                " ô có item (item khóa/VIP được 清理背包 bảo vệ theo thiết kế server).",
+                "Kết quả", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void ClearEquipped()
@@ -133,13 +152,25 @@ namespace ToolGM
 
         private void ClearStatuses()
         {
-            if (player.DanhSachTrangThaiThem != null)
+            // Snapshot danh sách trước khi gọi 时间结束事件() — hàm này có thể tự xóa
+            // trạng thái khỏi dictionary; foreach trực tiếp trên Values sẽ ném
+            // InvalidOperationException (Collection was modified).
+            if (player.DanhSachTrangThaiThem != null && player.DanhSachTrangThaiThem.Count > 0)
             {
-                foreach (LoaiTrangThaiThem status in player.DanhSachTrangThaiThem.Values)
+                LoaiTrangThaiThem[] snapshot = new LoaiTrangThaiThem[player.DanhSachTrangThaiThem.Values.Count];
+                player.DanhSachTrangThaiThem.Values.CopyTo(snapshot, 0);
+                foreach (LoaiTrangThaiThem status in snapshot)
                 {
-                    if (status.FLD_PID != 1008001043 && status.FLD_PID != 1008001042)
+                    try
                     {
-                        status.时间结束事件();
+                        if (status.FLD_PID != 1008001043 && status.FLD_PID != 1008001042)
+                        {
+                            status.时间结束事件();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Form1.WriteLine(1, "[Tool GM] ClearStatus pid=" + status.FLD_PID + " erro: " + ex.Message);
                     }
                 }
             }

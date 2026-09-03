@@ -1,4 +1,4 @@
-# Báo cáo chi tiết — GM Tool Add Item: các việc đã làm và đã fix xong
+﻿# Báo cáo chi tiết — GM Tool Add Item: các việc đã làm và đã fix xong
 
 - Project: V24 China / RxjhServer GS
 - Phạm vi: `HPHCreateItem` (Tool Add Item GM), `ItemInfo`, `ItemStorageResolver`, `GMAddItemMaintenanceForm`, `Players.cs`, `PlayersBes.cs`
@@ -15,6 +15,7 @@
 | 3 | `7c32a802` | 9 nút Designer chưa nối event; mapping kho chuẩn hóa; refresh đúng kho; dọn log |
 | 4 | `efe619b2` | UI: 3 nút xuống dưới túi phụ, grid tìm kiếm cách grid pill 10px; chuẩn hóa chuỗi refresh 11 nút SET |
 | 5 | `c9e95a79` | HSD item (sai thứ tự đối số overload); trang sức 0 stat; Bảo trì nhân vật; copy ID item |
+| 6 | `79c0960a` | Tiền realtime khi +/– vàng; 2 ô tiền kho hiển thị lại; chế độ OFFLINE sửa nhân vật không online |
 
 ---
 
@@ -218,3 +219,29 @@ Dialog cũ chỉ có Label tên item (không chọn text được), form border 
 4. Getter hiển thị vẫn if/else (chưa chuyển hết sang resolver).
 5. MP bền vững chờ quyết định schema (mục 2.11).
 6. Slot 23 hiện còn trong DB là item dính hạn 2 ngày do bug cũ — có thể xóa tay hoặc đợi hết hạn (server tự xóa khi load, thông báo "装备到期提示").
+
+---
+
+## 6. Round 6 — tiền realtime trên UI + chế độ OFFLINE (commit `79c0960a`)
+
+### 6.1 Tiền cập nhật realtime khi +/– vàng
+
+Trả lời câu hỏi "tiền có realtime không": **có, theo 2 cơ chế**.
+
+- Cơ chế sẵn có: sau khi bấm Mở, timer `Reload_Tick_item` chạy mỗi **3 giây** và gọi `LoadUserInfo()` — nạp lại `txtMoney`, `txtVoHuan`, ô @/@X/Coin, ATK/DEF/HP/MP/VH, các ô kho tiền. Timer ngừng khi: tick checkbox STOP SET MEM (đó là đúng ý nghĩa checkbox), hoặc nhân vật thoát game (`KhoaHet`). Nút Reload cũng ép cập nhật ngay.
+- Vấn đề thật tìm thấy: 2 ô tiền kho riêng/kho chung trong `LoadUserInfo` bị **comment từ xưa** và tên field trong comment (`KhoLuuRiengMoney`/`ComprehensiveWarehouseMoney`) không còn tồn tại — property đúng là `SoTienTrongKhoCaNhan`/`SoTienTrongKhoLuuChung`. Hai ô này giờ hiển thị thật (đối chiếu RWSXB case "个人仓库金钱"/"综合仓库金钱").
+- Bổ sung: nút **Vàng** và **Trừ vàng** cập nhật `txtMoney` ngay tại chỗ sau `UpdateMoneyAndWeight`, không chờ chu kỳ 3s.
+
+### 6.2 Chế độ OFFLINE — sửa nhân vật không cần online
+
+Trước đây mọi thao tác đều qua `World.检查玩家name` — chỉ thấy nhân vật online. Nay bấm **Mở** với tên không online:
+
+1. Tra `TBL_XWWL_Char` theo tên (escape quote chống SQL injection tình huống tên lạ).
+2. Tìm thấy → tạo `Players(null)` (không socket) → set Userid/UserName → gọi `读出人物数据()` — đúng đường nạp dữ liệu như lúc login, nên có đủ thông số/tiền.
+3. Đánh dấu `CheDoOffline`; hộp thông báo nói rõ được/không được.
+
+**Được phép offline** (11 nút SET đi qua helper `LayNhanVatDangMo()` — offline thì trả `HKplayer` trực tiếp, online thì `World.检查玩家name` như cũ): Vàng ±, @, @X, Coin, ATK, DEF, HP, MP, VH, Level. `LuuDuLieuCash`/`LuuDuLieuNhanVat` vẫn lưu DB bình thường cho offline player.
+
+**Bị khóa offline** (thao tác item cần Players online thật): add/xóa item, tìm kiếm toàn kho, gọi pet, gỡ pill, chuyển túi — `tbIDItem` và `groupBox_Chuyen_Class` disable, ô trạng thái hiện "OFFLINE", timer reload không chạy. Các handler không liên quan SET (TextChanged, tìm kiếm, xóa pill, LoadData, goi pet, linkLabel) được giữ nguyên `World.检查玩家name` để không mở lối thao tác offline ngoài ý muốn.
+
+**Lưu ý khi dùng offline**: nếu nhân vật đang online mà mở bằng chế độ này thì sửa thông số sẽ không ăn ngay vào phiên đang chơi (đối tượng tách rời); nên dùng offline chỉ cho nhân vật thật sự thoát game.

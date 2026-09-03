@@ -22334,6 +22334,14 @@ public class PlayersBes : 气功属性
 
 	public int 检测背包行囊()
 	{
+		// BUG-TUIPHU FIX 2026-09-03: khi config 'Hành Trang Giới Hạn Thời Gian'=0 (tắt hệ thống
+		// hành nang hết hạn), coi hành nang luôn hợp lệ — trả 2 ngay để mở mọi lệnh chặn
+		// (操作背包栏物品 case1 chặn move vào slot 36+ khi state=1, block trừ 1 triệu tiền).
+		// Không đổi return 0/1 khi config=1 — giữ nguyên hành vi cũ.
+		if (World.HanhTrangGioiHanThoiGian == 0)
+		{
+			return 2;
+		}
 		for (int i = 0; i < 3; i++)
 		{
 			if (BitConverter.ToInt32(TuiBaLo[i].物品ID, 0) == 1600001)

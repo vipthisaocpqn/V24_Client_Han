@@ -18380,7 +18380,7 @@ public class PlayersBes : 气功属性
 					{
 						检查物品系统("凝神珠包裹", ref TuiNgocTinhThan[i]);
 					}
-					发包类.Write(TuiNgocTinhThan[i].GetByte(), 0, World.发包单个物品大小);
+					发包类.Write(TuiNgocTinhThan[i].GetByte(), 0, 92);
 				}
 				if (Client != null)
 				{
@@ -18484,7 +18484,7 @@ public class PlayersBes : 气功属性
 				{
 					检查物品系统("行囊包裹", ref TuiBaLo[i]);
 				}
-				发包类.Write(TuiBaLo[i].GetByte(), 0, World.发包单个物品大小);
+				发包类.Write(TuiBaLo[i].GetByte(), 0, 92);
 			}
 			if (Client != null)
 			{
@@ -18542,7 +18542,7 @@ public class PlayersBes : 气功属性
 			{
 				检查物品系统("灵兽装备栏包裹", ref 人物灵兽.宠物装备栏[i]);
 			}
-			发包类.Write(人物灵兽.宠物装备栏[i].GetByte(), 0, World.发包单个物品大小);
+			发包类.Write(人物灵兽.宠物装备栏[i].GetByte(), 0, 92);
 		}
 		if (Client != null)
 		{

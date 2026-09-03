@@ -511,13 +511,16 @@ catch (Exception exLog)
 {
 	Form1.WriteLine(6, "[Players.删除背包物品] " + exLog.Message);
 }
-		if (num >= 0 && num <= 65)
+		if (num >= 0 && num < TuiOTrangBi.Length)
 		{
 			LoaiVatPham 物品类2 = TuiOTrangBi[num];
 			if (物品类2 != null)
 			{
 				系统提示("【" + 物品类2.得到物品名称() + "】删除成功！", 10, "删除背包物品");
-				RemoveItem(num, 物品类2.Get物品数量);
+				TuiOTrangBi[num].物品_byte = new byte[World.数据库单个物品大小];
+				初始化装备篮包裹();
+				更新人物数据(this);
+				LuuDuLieuNhanVat();
 			}
 		}
 		else
@@ -53297,11 +53300,6 @@ catch (Exception exLog)
 		try
 		{
 			// DEBUG BUG-C 2026-09-02: log toàn bộ packet mua NPC — chốt shop-slot vs inventory-slot
-			Form1.WriteLine(6, "[NPC-buy] RAW packet len=" + 封包大小 + " hex=" + Converter.ToString(封包数据));
-			Form1.WriteLine(6, "[NPC-buy] num2(操作)=" + 封包数据[10]
-				+ " num3(shop-slot@68)=" + 封包数据[68]
-				+ " num4(itemID@18)=" + BitConverter.ToInt32(封包数据, 18)
-				+ " num5(数量@26)=" + BitConverter.ToInt32(封包数据, 26));
 			if ((DateTime.Now - 登陆时间).TotalSeconds < 30.0)
 			{
 				系统提示("人物登陆登" + 30 + "秒后才能使用商店");
@@ -53325,22 +53323,18 @@ catch (Exception exLog)
 				byte[] array = new byte[60];
 				if (World.Itme.TryGetValue(num4, out var value))
 				{
-					Form1.WriteLine(6, "[NPC-buy] Itme OK pid=" + num4 + " questitem=" + value.FLD_QUESTITEM + " side=" + value.FLD_SIDE);
 					if (value.FLD_QUESTITEM == 1)
 					{
-						Form1.WriteLine(6, "[NPC-buy] BLOCK: QUESTITEM=1");
 						return;
 					}
 					if (num2 == 1)
 					{
 						if (num5 < 1 || num5 > 9999)
 						{
-							Form1.WriteLine(6, "[NPC-buy] BLOCK: num5 out of range " + num5);
 							return;
 						}
 						if (DateTime.Now.Subtract(使用商店time).TotalSeconds < (double)World.ThoiGianMuaDoTaiCuaHang && !value.ItmeDES.Contains("不延迟"))
 						{
-							Form1.WriteLine(6, "[NPC-buy] BLOCK: mua qua nhanh " + World.ThoiGianMuaDoTaiCuaHang + "s");
 							系统提示("商店买卖速度过快，超过" + World.ThoiGianMuaDoTaiCuaHang + "秒");
 							return;
 						}
@@ -53348,11 +53342,9 @@ catch (Exception exLog)
 						ShopClass shopClass = ShopClass.Getwp(base.NPC_DangThaoTac, num4);
 						if (shopClass == null)
 						{
-							Form1.WriteLine(6, "[NPC-buy] BLOCK: shopClass null — NPC=" + base.NPC_DangThaoTac + " pid=" + num4 + " không bán tại NPC này");
 							系统提示("要购买的物品在商店没有出售");
 							return;
 						}
-						Form1.WriteLine(6, "[NPC-buy] shopClass OK price=" + shopClass.FLD_MONEY + " → proceeds");
 						long num6 = shopClass.FLD_MONEY * num5;
 						if (num6 < 0)
 						{
@@ -53912,19 +53904,12 @@ catch (Exception exLog)
 					if (物品类2 != null)
 					{
 						// DEBUG BUG-C 2026-09-02: stack-merge vào ô cũ — log để đối chiếu client
-						Form1.WriteLine(6, "[NPC-buy] stack-merge id=" + BitConverter.ToInt32(物品ID, 0)
-							+ " magic0=" + BitConverter.ToInt32(array3, 0)
-							+ " vào ô=" + 物品类2.物品位置 + " (count cũ=" + BitConverter.ToInt32(物品类2.物品数量, 0) + "+"
-							+ num + ")");
 						位置 = 物品类2.物品位置;
 						物品数量 = BitConverter.GetBytes(num + BitConverter.ToInt32(物品类2.物品数量, 0));
 					}
 					else
 					{
 						// DEBUG BUG-C 2026-09-02: tạo ô mới tại 位置 (num7 từ GetInventoryEmptySlot)
-						Form1.WriteLine(6, "[NPC-buy] new-slot id=" + BitConverter.ToInt32(物品ID, 0)
-							+ " magic0=" + BitConverter.ToInt32(array3, 0)
-							+ " ô trống=" + 位置 + " count=" + num);
 					}
 				}
 				else
@@ -57017,7 +57002,6 @@ catch (Exception exLog)
 				int num3 = 封包数据[14];
 				int num4 = 封包数据[16];
 				int num5 = BitConverter.ToInt32(封包数据, 18);
-				Form1.WriteLine(6, "[MOVE-ENTRY] 更换装备 args num=" + num + " num2=" + num2 + " num3=" + num3 + " num4=" + num4 + " num5=" + num5);
 				if (DatabaseBiKhoaDoHack)
 				{
 					系统提示("异常IP登陆已锁定.");
@@ -57208,11 +57192,6 @@ catch (Exception exLog)
 		case 1:
 		{
 			// DEBUG TUIPHU: log mọi nhánh reject để chốt tại sao move vào slot 36+ fail
-			Form1.WriteLine(6, "[MOVE-DBG] case1 num2=" + num2 + " num3=" + num3 + " num4=" + num4 + " num5=" + num5
-				+ " CoMang=" + CoMangTheoTuiDoHayKhong + " cfg=" + World.HanhTrangGioiHanThoiGian
-				+ " srcLock=" + TuiOTrangBi[num2].锁定 + " srcCount=" + TuiOTrangBi[num2].Get物品数量
-				+ " srcIID=" + BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0)
-				+ " dstIID=" + BitConverter.ToInt32(TuiOTrangBi[num4].物品ID, 0));
 			// BUG-TUIPHU FIX 2026-09-03 (root cause cuối): field CoMang=1 bị gán tại load char
 			// (PlayersBes.cs:9745, item 1600001 hết hạn) — đè mọi fix ở 检测背包行囊().
 			// Block move chỉ check CoMang, KHÔNG check config. Theo phân tích protocol:
@@ -57236,7 +57215,6 @@ catch (Exception exLog)
 			}
 			if (!TuiOTrangBi[num2].锁定 && num5 == TuiOTrangBi[num2].Get物品数量 && BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0) != 0 && World.Itme.TryGetValue(BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0), out var value8))
 			{
-				Form1.WriteLine(6, "[MOVE-DBG] pass all checks → moving " + num2 + "→" + num4);
 				ItmeClass value9;
 				if (BitConverter.ToInt32(TuiOTrangBi[num4].物品ID, 0) == 0)
 				{

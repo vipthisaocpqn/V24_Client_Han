@@ -137,7 +137,9 @@ namespace ToolGM
             this.picture_bag_Pet = new System.Windows.Forms.PictureBox();
             this.chkKhoa = new System.Windows.Forms.CheckBox();
             this.txtHSD = new System.Windows.Forms.TextBox();
+            this.chkNoExpiry = new System.Windows.Forms.CheckBox();
             this.btnXoaPill = new System.Windows.Forms.Button();
+            this.btnMaintenance = new System.Windows.Forms.Button();
             this.btnTruVang = new System.Windows.Forms.Button();
             this.txtTimKiem = new System.Windows.Forms.TextBox();
             this.btnTimKiem = new System.Windows.Forms.Button();
@@ -326,6 +328,7 @@ namespace ToolGM
             this.button1.TabIndex = 92;
             this.button1.Text = "Reload";
             this.button1.UseVisualStyleBackColor = false;
+            this.button1.Click += new System.EventHandler(this.Button1_Click_1);
             // 
             // button2
             // 
@@ -336,6 +339,7 @@ namespace ToolGM
             this.button2.TabIndex = 93;
             this.button2.Text = "Kick ra";
             this.button2.UseVisualStyleBackColor = false;
+            this.button2.Click += new System.EventHandler(this.Button2_Click);
             // 
             // button4
             // 
@@ -346,6 +350,7 @@ namespace ToolGM
             this.button4.TabIndex = 131;
             this.button4.Text = "Túi đồ";
             this.button4.UseVisualStyleBackColor = false;
+            this.button4.Click += new System.EventHandler(this.Button4_Click);
             // 
             // button_NhiemVu
             // 
@@ -356,6 +361,7 @@ namespace ToolGM
             this.button_NhiemVu.TabIndex = 130;
             this.button_NhiemVu.Text = "Nhiệm Vụ";
             this.button_NhiemVu.UseVisualStyleBackColor = false;
+            this.button_NhiemVu.Click += new System.EventHandler(this.Button_NhiemVu_Click);
             // 
             // TrangBiDoThan
             // 
@@ -366,6 +372,7 @@ namespace ToolGM
             this.TrangBiDoThan.TabIndex = 129;
             this.TrangBiDoThan.Text = "Thần";
             this.TrangBiDoThan.UseVisualStyleBackColor = false;
+            this.TrangBiDoThan.Click += new System.EventHandler(this.TrangBiDoThan_Click);
             // 
             // TrangBiPhu
             // 
@@ -376,6 +383,7 @@ namespace ToolGM
             this.TrangBiPhu.TabIndex = 128;
             this.TrangBiPhu.Text = "Trang Bị Phụ";
             this.TrangBiPhu.UseVisualStyleBackColor = false;
+            this.TrangBiPhu.Click += new System.EventHandler(this.TrangBiPhu_Click);
             // 
             // cboSoulTrung
             // 
@@ -478,6 +486,7 @@ namespace ToolGM
             this.button3.TabIndex = 94;
             this.button3.Text = "Khóa TK";
             this.button3.UseVisualStyleBackColor = false;
+            this.button3.Click += new System.EventHandler(this.Button3_Click);
             // 
             // TrangBi
             // 
@@ -723,6 +732,7 @@ namespace ToolGM
             this.button_Tai_Lai_Name_User.TabIndex = 133;
             this.button_Tai_Lai_Name_User.Text = "Load";
             this.button_Tai_Lai_Name_User.UseVisualStyleBackColor = false;
+            this.button_Tai_Lai_Name_User.Click += new System.EventHandler(this.Button_Tai_Lai_Name_User_Click);
             // 
             // label16
             // 
@@ -929,6 +939,7 @@ namespace ToolGM
             this.cbType.Name = "cbType";
             this.cbType.Size = new System.Drawing.Size(139, 21);
             this.cbType.TabIndex = 22;
+            this.cbType.SelectedIndexChanged += new System.EventHandler(this.CbType_SelectedIndexChanged);
             // 
             // label41
             // 
@@ -1339,6 +1350,17 @@ namespace ToolGM
             this.txtHSD.Size = new System.Drawing.Size(32, 20);
             this.txtHSD.TabIndex = 25;
             this.txtHSD.Text = "0";
+            // chkNoExpiry
+            this.chkNoExpiry.AutoSize = true;
+            this.chkNoExpiry.Checked = true;
+            this.chkNoExpiry.CheckState = System.Windows.Forms.CheckState.Checked;
+            this.chkNoExpiry.Location = new System.Drawing.Point(46, 121);
+            this.chkNoExpiry.Name = "chkNoExpiry";
+            this.chkNoExpiry.Size = new System.Drawing.Size(62, 17);
+            this.chkNoExpiry.TabIndex = 26;
+            this.chkNoExpiry.Text = "Vĩnh viễn";
+            this.chkNoExpiry.UseVisualStyleBackColor = true;
+            this.chkNoExpiry.CheckedChanged += new System.EventHandler(this.ChkNoExpiry_CheckedChanged);
             // 
             // btnXoaPill
             // 
@@ -1350,6 +1372,15 @@ namespace ToolGM
             this.btnXoaPill.Text = "Gỡ pill đã dùng";
             this.btnXoaPill.UseVisualStyleBackColor = false;
             this.btnXoaPill.Click += new System.EventHandler(this.BtnXoaPill_Click);
+            // btnMaintenance
+            this.btnMaintenance.BackColor = System.Drawing.Color.LightSteelBlue;
+            this.btnMaintenance.Location = new System.Drawing.Point(1158, 520);
+            this.btnMaintenance.Name = "btnMaintenance";
+            this.btnMaintenance.Size = new System.Drawing.Size(130, 25);
+            this.btnMaintenance.TabIndex = 161;
+            this.btnMaintenance.Text = "Bảo trì nhân vật";
+            this.btnMaintenance.UseVisualStyleBackColor = false;
+            this.btnMaintenance.Click += new System.EventHandler(this.BtnMaintenance_Click);
             // 
             // btnTruVang
             // 
@@ -1423,7 +1454,8 @@ namespace ToolGM
             this.grvData.StandardTab = true;
             this.grvData.TabIndex = 135;
             this.grvData.UseWaitCursor = true;
-            this.grvData.VirtualMode = true;
+            this.grvData.AutoGenerateColumns = true;
+            this.grvData.VirtualMode = false;
             // 
             // checkBox_Dung_Loading
             // 
@@ -1602,6 +1634,7 @@ namespace ToolGM
             this.button_CONG_MP.TabIndex = 142;
             this.button_CONG_MP.Text = "MP";
             this.button_CONG_MP.UseVisualStyleBackColor = false;
+            this.button_CONG_MP.Click += new System.EventHandler(this.Button_CONG_MP_Click);
             // 
             // button_add_cash
             // 
@@ -1624,6 +1657,7 @@ namespace ToolGM
             this.button_CONG_HP.TabIndex = 141;
             this.button_CONG_HP.Text = "HP";
             this.button_CONG_HP.UseVisualStyleBackColor = false;
+            this.button_CONG_HP.Click += new System.EventHandler(this.Button_CONG_HP_Click);
             // 
             // button6
             // 
@@ -1645,6 +1679,7 @@ namespace ToolGM
             this.button_CONG_DEF.TabIndex = 140;
             this.button_CONG_DEF.Text = "DEF";
             this.button_CONG_DEF.UseVisualStyleBackColor = false;
+            this.button_CONG_DEF.Click += new System.EventHandler(this.Button_CONG_DEF_Click);
             // 
             // button_CONG_DAME
             // 
@@ -1655,6 +1690,7 @@ namespace ToolGM
             this.button_CONG_DAME.TabIndex = 139;
             this.button_CONG_DAME.Text = "ATK";
             this.button_CONG_DAME.UseVisualStyleBackColor = false;
+            this.button_CONG_DAME.Click += new System.EventHandler(this.Button_CONG_DAME_Click);
             // 
             // textBoxAddLevel
             // 
@@ -1742,6 +1778,7 @@ namespace ToolGM
             this.tabOne.Controls.Add(this.linkLabel2);
             this.tabOne.Controls.Add(this.grvData);
             this.tabOne.Controls.Add(this.btnXoaPill);
+            this.tabOne.Controls.Add(this.btnMaintenance);
             this.tabOne.Controls.Add(this.btnTruVang);
             this.tabOne.Controls.Add(this.txtTimKiem);
             this.tabOne.Controls.Add(this.btnTimKiem);
@@ -2066,6 +2103,7 @@ namespace ToolGM
             this.groupBox1.Controls.Add(this.label11);
             this.groupBox1.Controls.Add(this.chkKhoa);
             this.groupBox1.Controls.Add(this.txtHSD);
+            this.groupBox1.Controls.Add(this.chkNoExpiry);
             this.groupBox1.Controls.Add(this.ptbItem);
             this.groupBox1.Controls.Add(this.label1);
             this.groupBox1.Controls.Add(this.btAdd);
@@ -2594,12 +2632,14 @@ namespace ToolGM
         private System.Windows.Forms.PictureBox picture_bag_Pet;
         private System.Windows.Forms.CheckBox chkKhoa;
         private System.Windows.Forms.TextBox txtHSD;
+        private System.Windows.Forms.CheckBox chkNoExpiry;
         private System.Windows.Forms.PictureBox ptbItem;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.LinkLabel linkLabel2;
         private System.Windows.Forms.DataGridView grvData;
 
         private System.Windows.Forms.Button btnXoaPill;
+        private System.Windows.Forms.Button btnMaintenance;
 
         private System.Windows.Forms.Button btnTruVang;
 

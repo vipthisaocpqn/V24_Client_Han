@@ -464,31 +464,7 @@ namespace RxjhServer
         // Lấy tham chiếu LoaiVatPham của item hiện tại theo loại kho
         private LoaiVatPham LayVatPhamHienTai()
         {
-            try
-            {
-                switch (LoaiKho)
-                {
-                    case 0: return Player.TrangBiDaMacTrongO[index];
-                    case 1: return Player.TuiOTrangBi[index];
-                    case 2:
-                    case 4: return Player.KhoLuuRieng[index];
-                    case 3:
-                    case 5: return Player.KhoLuuChung[index];
-                    case 6: return null; // túi nhiệm vụ dùng LoaiVatPhamNhiemVu
-                    case 8: return (Player.人物灵兽 != null) ? Player.人物灵兽.宠物装备栏[index] : null;
-                    case 9: return Player.灵宠仓库[index];
-                    case 10: return Player.TrangBiONgoc[index];
-                    case 11: return Player.BaLoAoChoang[index];
-                    case 12: return Player.TuiBaLoHangTapHoa[index];
-                    case 13: return Player.TuiNgocTinhThan[index];
-                    case 14: return Player.灵兽仓库[index];
-                    default: return null;
-                }
-            }
-            catch
-            {
-                return null;
-            }
+            return ItemStorageResolver.Get(Player, LoaiKho, index);
         }
 
         // Điền giá trị hiện tại vào các ô nhập của panel sửa thuộc tính
@@ -539,40 +515,8 @@ namespace RxjhServer
                 }
                 vp.物品绑定 = bindMoi;
                 vp.锁定 = bindMoi;
-                switch (LoaiKho)
-                {
-                    case 0:
-                    case 10:
-                        Player.更新装备效果();
-                        break;
-                    case 1:
-                        Player.初始化装备篮包裹();
-                        break;
-                    case 2:
-                    case 4:
-                        Player.初始化个人仓库();
-                        break;
-                    case 3:
-                    case 5:
-                        Player.初始化综合仓库();
-                        break;
-                    case 8:
-                        Player.更新灵兽初始话装备篮包裹();
-                        break;
-                    case 9:
-                        Player.初始化灵宠仓库();
-                        break;
-                    case 11:
-                        Player.初始化披风行囊();
-                        break;
-                    case 12:
-                    case 13:
-                        Player.初始化装备篮包裹();
-                        break;
-                    case 14:
-                        Player.初始化灵兽仓库();
-                        break;
-                }
+                // Refresh theo kho dung mot mapping duy nhat (ItemStorageResolver).
+                ItemStorageResolver.Refresh(Player, LoaiKho);
                 Player.LuuDuLieuNhanVat();
                 logo.GMToolLog("[Tool GM] " + hanhDong + " [" + ItmeClass.得到物品名称(ItemID) + "] cua " + Player.UserName);
                 Player.系统提示(hanhDong + " thành công vật phẩm [" + ItmeClass.得到物品名称(ItemID) + "]", 10, "Hệ thống");
@@ -672,7 +616,25 @@ namespace RxjhServer
                 }
                 // Cường hóa = 2 chữ số cuối của MAGIC0 (giữ prefix loại cường hóa)
                 int magic0Cu = vp.FLD_MAGIC0;
-                int magic0Moi = (magic0Cu > 0) ? ((magic0Cu / 100) * 100 + cuongHoaMoi) : ((cuongHoaMoi > 0) ? (10000000 + cuongHoaMoi) : 0);
+                // Ca 2 dinh dang MAGIC0 deu de cuong hoa o 2 chu so cuoi:
+                //   thuong 8 so:    "100000" + CH (vu khi) / "200000" + CH (giap)
+                //   nguyen to 10 so: "10" + loai + "000" + nguyen to + (stage-1) + CH
+                // nen giu nguyen prefix va chi ghi lai 2 so cuoi. Khi MAGIC0 dang la 0
+                // thi dung format thuong theo FLD_RESIDE2 cua item (1 = giap).
+                int magic0Moi;
+                if (magic0Cu > 0)
+                {
+                    magic0Moi = (magic0Cu / 100) * 100 + cuongHoaMoi;
+                }
+                else if (cuongHoaMoi > 0)
+                {
+                    ItmeClass clsItem = ItmeClass.GetItmeID(ItemID);
+                    magic0Moi = ((clsItem != null && clsItem.FLD_RESIDE2 == 1) ? 20000000 : 10000000) + cuongHoaMoi;
+                }
+                else
+                {
+                    magic0Moi = 0;
+                }
                 vp.FLD_MAGIC0 = magic0Moi;
                 vp.FLD_MAGIC1 = m1;
                 vp.FLD_MAGIC2 = m2;
@@ -680,41 +642,8 @@ namespace RxjhServer
                 vp.FLD_MAGIC4 = m4;
                 vp.FLD_FJ_觉醒 = tinhNgoMoi;
                 vp.FLD_FJ_中级附魂 = trungCapMoi;
-                switch (LoaiKho)
-                {
-                    case 0:
-                    case 10:
-                        Player.更新装备效果();
-                        Player.初始化装备篮包裹();
-                        break;
-                    case 1:
-                        Player.初始化装备篮包裹();
-                        break;
-                    case 2:
-                    case 4:
-                        Player.初始化个人仓库();
-                        break;
-                    case 3:
-                    case 5:
-                        Player.初始化综合仓库();
-                        break;
-                    case 8:
-                        Player.更新灵兽初始话装备篮包裹();
-                        break;
-                    case 9:
-                        Player.初始化灵宠仓库();
-                        break;
-                    case 11:
-                        Player.初始化披风行囊();
-                        break;
-                    case 12:
-                    case 13:
-                        Player.初始化装备篮包裹();
-                        break;
-                    case 14:
-                        Player.初始化灵兽仓库();
-                        break;
-                }
+                // Refresh theo kho dung mot mapping duy nhat (ItemStorageResolver).
+                ItemStorageResolver.Refresh(Player, LoaiKho);
                 Player.更新装备效果();
                 Player.LuuDuLieuNhanVat();
                 logo.GMToolLog("[Tool GM] Ghi de thuoc tinh [" + tenItem + "] cua " + Player.UserName + " (kho " + LoaiKho + " o " + index + "): C+" + cuongHoaMoi + " TN=" + tinhNgoMoi + " TC=" + trungCapMoi + " M1=" + m1 + " M2=" + m2 + " M3=" + m3 + " M4=" + m4);
@@ -737,19 +666,45 @@ namespace RxjhServer
             {
                 try
                 {
+                    if (LoaiKho != ItemStorageResolver.QuestInventory && ItemStorageResolver.Clear(Player, LoaiKho, index))
+                    {
+                        logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] kho " + LoaiKho + " o " + index + " cua " + Player.UserName);
+                        Player.更新人物数据(Player);
+                        Player.更新装备效果();
+                        Player.UpdateMoneyAndWeight();
+                        Player.LuuDuLieuNhanVat();
+                        MessageBox.Show("Xóa item thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        Close();
+                        return;
+                    }
+
                     string tenKho = "";
                     switch (LoaiKho)
                     {
                         case 0: //trang bị trên người
                             tenKho = "trang bị đang mặc";
                             Player.TrangBiDaMacTrongO[index].物品_byte = new byte[World.数据库单个物品大小];
+                            Player.InitializeEquippedItems();
+                            Player.更新装备效果();
                             logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi trang bi dang mac o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa một vật phẩm trên người của bạn .", 10, "Hệ thống");
                             break;
 
-                        case 1: //túi đồ Nhân vật
+                        case 1: //đồ phụ đang trang bị
+                            tenKho = "đồ phụ đang trang bị";
+                            Player.TrangBiOHoTro[index].物品_byte = new byte[World.数据库单个物品大小];
+                            Player.InitializeEquippedItems();
+                            Player.更新装备效果();
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            Player.系统提示("Đã xóa item đồ phụ ở ô thứ " + (index + 1), 10, "Hệ thống");
+                            break;
+
+                        case 3: //túi đồ Nhân vật
                             tenKho = "túi đồ";
-                            Player.制造RemoveItem(index, 1);
+                            Player.TuiOTrangBi[index].物品_byte = new byte[World.数据库单个物品大小];
+                            Player.初始化装备篮包裹();
+                            Player.更新人物数据(Player);
+                            Player.LuuDuLieuNhanVat();
                             logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi đồ của bạn", 10, "Hệ thống");
                             break;
@@ -764,8 +719,7 @@ namespace RxjhServer
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong kho riêng của bạn", 10, "Hệ thống");
                             break;
 
-                        case 3: //kho chung (chuẩn cũ)
-                        case 5: //kho chung (map từ tool HPHaddITEM)
+                        case 5: //kho chung
                             tenKho = "kho chung";
                             Player.KhoLuuChung[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化个人仓库();

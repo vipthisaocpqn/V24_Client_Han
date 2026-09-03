@@ -237,13 +237,26 @@ namespace ToolGM
         }
 
         private static Players HKplayer = null;
+        private DataGridView dgvSearch;
         //Players HKplayer;
 
         public HPHaddITEM()
         {
             InitializeComponent();
+            dgvSearch = new DataGridView
+            {
+                AllowUserToAddRows = false,
+                AutoGenerateColumns = true,
+                BackgroundColor = Color.White,
+                Location = new Point(638, 630),
+                MultiSelect = false,
+                ReadOnly = true,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                Size = new Size(513, 190)
+            };
+            tabOne.Controls.Add(dgvSearch);
             // Click vào dòng kết quả tìm kiếm trong grid -> mở ItemInfo của item đó
-            grvData.CellClick += GrvData_CellClick;
+            dgvSearch.CellClick += GrvData_CellClick;
         }
 
         // Mở chi tiết item khi click vào dòng kết quả tìm kiếm (map loại kho về LoaiKho chuẩn của ItemInfo)
@@ -252,26 +265,13 @@ namespace ToolGM
             try
             {
                 if (e.RowIndex < 0 || HKplayer == null) return;
-                string tenKho = Convert.ToString(grvData.Rows[e.RowIndex].Cells["Kho"].Value);
-                int soO = Convert.ToInt32(grvData.Rows[e.RowIndex].Cells["Ô"].Value);
-                // Map tên kho hiển thị -> LoaiKho chuẩn (ItemInfo): 0=đồ mặc, 1=túi, 4=kho riêng, 5=kho chung, 8=túi pet, 9=kho pet, 10=đồ thần
-                int loaiKho;
-                switch (tenKho)
-                {
-                    case "Đồ đang mặc": loaiKho = 0; break;
-                    case "Đồ phụ": loaiKho = 1; break;
-                    case "Túi đồ": loaiKho = 1; break;
-                    case "Kho riêng": loaiKho = 4; break;
-                    case "Kho chung": loaiKho = 5; break;
-                    case "Kho pet": loaiKho = 9; break;
-                    case "Túi pet": loaiKho = 8; break;
-                    case "Kho灵兽": loaiKho = 9; break;
-                    case "Áo choàng": loaiKho = 1; break;
-                    case "Hợp tổ": loaiKho = 1; break;
-                    case "Ngọc tinh thần": loaiKho = 1; break;
-                    default: return;
-                }
-                int itemId = Convert.ToInt32(grvData.Rows[e.RowIndex].Cells["ItemID"].Value);
+                // Loại kho đi kèm từng dòng kết quả (cột ẩn LoaiKho) — không suy ra từ tên hiển thị
+                // để không lệch mapping giữa lúc quét và lúc mở dialog.
+                object oLoai = dgvSearch.Rows[e.RowIndex].Cells["LoaiKho"].Value;
+                if (oLoai == null || oLoai == DBNull.Value) return;
+                int loaiKho = Convert.ToInt32(oLoai);
+                int soO = Convert.ToInt32(dgvSearch.Rows[e.RowIndex].Cells["Ô"].Value);
+                int itemId = Convert.ToInt32(dgvSearch.Rows[e.RowIndex].Cells["ItemID"].Value);
                 LoaiVatPham vp = LayVatPhamTheoKho(loaiKho, soO);
                 if (vp == null || vp.Get物品ID == 0) return;
                 ItemInfo Info = new ItemInfo(itemId, itemId.ToString(), vp.FLD_FJ_进化, vp.FLD_强化数量, (ItmeClass.GetItmeID(itemId) != null) ? ItmeClass.GetItmeID(itemId).FLD_LEVEL : 0, (ItmeClass.GetItmeID(itemId) != null) ? ItmeClass.GetItmeID(itemId).FLD_ZX : 0, vp.属性1.属性类型, vp.属性1.属性数量, vp.属性2.属性类型, vp.属性2.属性数量, vp.属性3.属性类型, vp.属性3.属性数量, vp.属性4.属性类型, vp.属性4.属性数量, vp.物品属性阶段类型, vp.物品属性阶段数, vp.FLD_FJ_觉醒, vp.FLD_FJ_中级附魂, vp.物品绑定 ? 1 : 0, loaiKho, soO, HKplayer);
@@ -286,28 +286,16 @@ namespace ToolGM
         // Lấy LoaiVatPham theo loại kho + ô (dùng chung cho tìm kiếm)
         private LoaiVatPham LayVatPhamTheoKho(int loaiKho, int soO)
         {
-            try
-            {
-                switch (loaiKho)
-                {
-                    case 0: return HKplayer.TrangBiDaMacTrongO[soO];
-                    case 1: return HKplayer.TuiOTrangBi[soO];
-                    case 4: return HKplayer.KhoLuuRieng[soO];
-                    case 5: return HKplayer.KhoLuuChung[soO];
-                    case 8: return (HKplayer.人物灵兽 != null) ? HKplayer.人物灵兽.宠物装备栏[soO] : null;
-                    case 9: return HKplayer.灵宠仓库[soO];
-                    case 10: return HKplayer.TrangBiONgoc[soO];
-                    default: return null;
-                }
-            }
-            catch
-            {
-                return null;
-            }
+            return ItemStorageResolver.Get(HKplayer, loaiKho, soO);
         }
 
         private void CbType_SelectedIndexChanged(object sender, EventArgs e)
         {
+            // Combo bind từ CreateListType(): 0=NONE, 1=Vũ khí CH, 2=Trang bị CH, 3=Trang bị như DB,
+            // 4=Máu/sâm, 5=Ngọc KC/HNT, 6=Võ công NHT, 7=Kỳ ngọc thạch, 8=CH trang sức,
+            // 9=CH pet Heaven, 10=CH áo choàng.
+            // Ô ID item phải luôn mở vì mọi nhánh add đều đọc tbIDItem (kể cả NONE).
+            tbIDItem.Enabled = true;
             switch (cbType.SelectedIndex)
             {
                 case 1:
@@ -316,7 +304,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = true;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     cbTinhNgo.Enabled = true;
                     cbPhamChat.Enabled = true;
@@ -329,11 +316,20 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = true;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     cbTinhNgo.Enabled = true;
                     cbPhamChat.Enabled = true;
                     cbTuLinh.Enabled = true;
+                    groupHeaven.Enabled = false;
+                    break;
+                case 3:
+                    // Trang bị như trong database: thuộc tính lấy nguyên từ DB nên tắt panel nhập tay.
+                    grpNgoc.Enabled = false;
+                    grbTTCH.Enabled = false;
+                    grbMauSt.Enabled = false;
+                    grbNHT.Enabled = false;
+                    gtbSoulTrung.Enabled = false;
+                    grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = false;
                     break;
                 case 4:
@@ -342,7 +338,6 @@ namespace ToolGM
                     grbMauSt.Enabled = true;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = false;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = false;
                     break;
@@ -352,7 +347,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = false;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = false;
                     break;
@@ -362,7 +356,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = true;
                     gtbSoulTrung.Enabled = false;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = false;
                     break;
@@ -372,7 +365,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = true;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = false;
                     break;
@@ -382,7 +374,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = false;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = true;
                     groupHeaven.Enabled = false;
                     break;
@@ -392,7 +383,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = false;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = true;
                     break;
@@ -402,7 +392,6 @@ namespace ToolGM
                     grbMauSt.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = true;
-                    tbIDItem.Enabled = true;
                     grbCHTrangSuc.Enabled = false;
                     cbTinhNgo.Enabled = true;
                     cbPhamChat.Enabled = true;
@@ -410,15 +399,15 @@ namespace ToolGM
                     groupHeaven.Enabled = false;
                     break;
                 default:
+                    // NONE: item thường, mọi magic bị ép 0 trong SendItems nên tắt panel thuộc tính,
+                    // nhưng KHÔNG khóa tbIDItem và KHÔNG đụng groupAddLevel (do STOP SET MEM quản lý).
                     grbTTCH.Enabled = false;
                     grbMauSt.Enabled = false;
                     grpNgoc.Enabled = false;
                     grbNHT.Enabled = false;
                     gtbSoulTrung.Enabled = false;
-                    tbIDItem.Enabled = false;
                     grbCHTrangSuc.Enabled = false;
                     groupHeaven.Enabled = false;
-                    groupAddLevel.Enabled = false;
                     break;
             }
         }
@@ -535,6 +524,33 @@ namespace ToolGM
 
         private bool ValidateText()
         {
+            if (HKplayer == null || string.IsNullOrWhiteSpace(cbNameNpc.Text))
+            {
+                MessageBox.Show("Hãy chọn một nhân vật đang online.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            if (!int.TryParse(tbIDItem.Text.Trim(), out int itemId) || itemId <= 0 || ItmeClass.GetItmeID(itemId) == null)
+            {
+                MessageBox.Show("ID vật phẩm không tồn tại trong database.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            if (!int.TryParse(txtSL.Text.Trim(), out int quantity) || quantity <= 0)
+            {
+                MessageBox.Show("Số lượng phải lớn hơn 0.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            if ((cbType.SelectedIndex == 1 || cbType.SelectedIndex == 2) &&
+                (!int.TryParse(tbCuongHoa.Text.Trim(), out int enhancement) || enhancement < 0 || enhancement > 99))
+            {
+                MessageBox.Show("Cường hóa phải là số từ 0 đến 99.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            if (!chkNoExpiry.Checked && (!int.TryParse(txtHSD.Text.Trim(), out int durationDays) || durationDays <= 0))
+            {
+                MessageBox.Show("Số ngày sử dụng phải lớn hơn 0, hoặc bật Vĩnh viễn.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
             if (cbType.SelectedIndex != 1 && cbType.SelectedIndex != 3)
             {
                 if (cbNameNpc.Text == "")
@@ -942,7 +958,7 @@ namespace ToolGM
                         break;
                     }
             }
-            var hsd = int.Parse(txtHSD.Text) > 0 ? int.Parse(txtHSD.Text) : -1;
+            var hsd = chkNoExpiry.Checked ? -1 : int.Parse(txtHSD.Text);
             if (cbType.SelectedIndex == 0)//do trang
             {
                 if (soluong > 1)//do khong gop
@@ -1509,7 +1525,8 @@ namespace ToolGM
                                 HamTaoDanhItemTuiPet();//
 
                                 HamTaoKhoMoRong();//
-                                //HamTaoDanhSachPill();//
+                                ReloadPillList();
+                                HamTaoDanhSachPill();
                             }
                             tbIDItem.Enabled = true;
                             Mo_khoa_Reload = true;
@@ -2176,6 +2193,14 @@ namespace ToolGM
 
         private void HamTaoDanhSachPill()
         {
+            if (Pill_List != null)
+            {
+                foreach (PictureBox old in Pill_List)
+                {
+                    Controls.Remove(old);
+                    old.Dispose();
+                }
+            }
             Pill_List = new List<PictureBox>();
             for (int i = 0; i < 50; i++)
             {
@@ -2238,9 +2263,14 @@ namespace ToolGM
         {
             int index = Convert.ToInt32(((PictureBox)sender).Tag);
 
-            // Xác định loại kho theo tab đang hiển thị:
-            // Mo_Trang_bi_SO == 0 -> trang bị chính (type 0), == 1 -> trang bị phụ (type 1), == 2 -> trang bị phụ (dùng chung type 1)
-            int loaiTrangBi = (Mo_Trang_bi_SO == 1 || Mo_Trang_bi_SO == 2) ? 1 : 0;
+            // Ô silhouette: trang 0 = đồ đang mặc, trang 1 = đồ phụ, trang 2 = đồ thần.
+            // Tag >= 100 là ô túi nhân vật (TuiOTrangBi). Mapping phải khớp LoadInventor
+            // để item hiển thị và item mở trong ItemInfo luôn là cùng một ô kho.
+            int loaiTrangBi;
+            if (index >= 100) loaiTrangBi = ItemStorageResolver.Inventory;
+            else if (Mo_Trang_bi_SO == 1) loaiTrangBi = ItemStorageResolver.SupportEquipment;
+            else if (Mo_Trang_bi_SO == 2) loaiTrangBi = ItemStorageResolver.DivineEquipment;
+            else loaiTrangBi = ItemStorageResolver.Equipped;
             if (index < 100)
             {
                 if (GetItemID(index, loaiTrangBi) != 0)
@@ -2252,12 +2282,11 @@ namespace ToolGM
             else
             {
                 index -= 100;
-                // TOOL FIX 2026-09-03 (crash IndexOutOfRange khi bấm ô túi từ ô 15):
-                // Tag túi chính/phụ = i+100 → index 0..95, nhưng trước đây gọi type 1
-                // (TrangBiOHoTro — 15 ô) → crash từ ô 15. Type 11 = TuiOTrangBi (96 ô).
-                if (GetItemID(index, 11) != 0)
+                // Tag ô túi = i+100 → index 0..95 trên TuiOTrangBi (96 ô). Trước đây gọi type 1
+                // (TrangBiOHoTro — 15 ô) nên crash IndexOutOfRange từ ô thứ 15 trở đi.
+                if (GetItemID(index, 3) != 0)
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, 11), GetItemID(index, 11).ToString(), GetItemPhamChat(index, 11), GetItemCuongHoa(index, 11), GetItemLevel(index, 11), GetItemTheLuc(index, 11), GetItemOptionType(index, 1, 11), GetItemOptionLevel(index, 1, 11), GetItemOptionType(index, 2, 11), GetItemOptionLevel(index, 2, 11), GetItemOptionType(index, 3, 11), GetItemOptionLevel(index, 3, 11), GetItemOptionType(index, 4, 11), GetItemOptionLevel(index, 4, 11), GetThuocTinh(index, 11), GetThuocTinhLevel(index, 11), GetTinhNgo(index, 11), GetTrungCap(index, 11), GetKhoa(index, 11), 11, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, 3), GetItemID(index, 3).ToString(), GetItemPhamChat(index, 3), GetItemCuongHoa(index, 3), GetItemLevel(index, 3), GetItemTheLuc(index, 3), GetItemOptionType(index, 1, 3), GetItemOptionLevel(index, 1, 3), GetItemOptionType(index, 2, 3), GetItemOptionLevel(index, 2, 3), GetItemOptionType(index, 3, 3), GetItemOptionLevel(index, 3, 3), GetItemOptionType(index, 4, 3), GetItemOptionLevel(index, 4, 3), GetThuocTinh(index, 3), GetThuocTinhLevel(index, 3), GetTinhNgo(index, 3), GetTrungCap(index, 3), GetKhoa(index, 3), 3, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2679,8 +2708,6 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].FLD_FJ_进化;
             }
-            else if (type == 11)
-            return HKplayer.TuiOTrangBi[index].FLD_FJ_进化;
             else
             {
                 return HKplayer.TuiOTrangBi[index].FLD_FJ_进化;
@@ -2736,8 +2763,6 @@ namespace ToolGM
                     return HKplayer.TuiOTrangBi[index].FLD_MAGIC0;
 
                 }
-                else if (type == 11)
-                return HKplayer.TuiOTrangBi[index].FLD_强化数量;
                 else
                 {
                     return HKplayer.TuiOTrangBi[index].FLD_强化数量;
@@ -2790,9 +2815,9 @@ namespace ToolGM
             }
             else
             {
-                ITEM = ItmeClass.GetItmeID(GetItemID(index, 11));
+                ITEM = ItmeClass.GetItmeID(GetItemID(index, type));
             }
-            return ITEM.FLD_LEVEL;
+            return (ITEM == null) ? 0 : ITEM.FLD_LEVEL;
         }
 
         private int GetItemID(int index, int type)
@@ -2837,8 +2862,6 @@ namespace ToolGM
             {
                 return Convert.ToInt32(HKplayer.TrangBiONgoc[index].Get物品ID);
             }
-            else if (type == 11)
-            return Convert.ToInt32(HKplayer.TuiOTrangBi[index].Get物品ID);
             else
             {
                 return Convert.ToInt32(HKplayer.TuiOTrangBi[index].Get物品ID);
@@ -2914,9 +2937,9 @@ namespace ToolGM
             }
             else
             {
-                ITEM = ItmeClass.GetItmeID(GetItemID(index, 11));
+                ITEM = ItmeClass.GetItmeID(GetItemID(index, type));
             }
-            return ITEM.FLD_ZX;
+            return (ITEM == null) ? 0 : ITEM.FLD_ZX;
         }
         private int GetItemOptionType(int index, int SoDong, int type)
         {
@@ -3368,8 +3391,6 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].物品属性阶段类型;
             }
-            else if (type == 11)
-            return HKplayer.TuiOTrangBi[index].物品属性阶段类型;
             else
             {
                 return HKplayer.TuiOTrangBi[index].物品属性阶段类型;
@@ -3464,8 +3485,6 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].FLD_FJ_觉醒;
             }
-            else if (type == 11)
-            return HKplayer.TuiOTrangBi[index].FLD_FJ_觉醒;
             else
             {
                 return HKplayer.TuiOTrangBi[index].FLD_FJ_觉醒;
@@ -3515,8 +3534,6 @@ namespace ToolGM
             {
                 return HKplayer.TrangBiONgoc[index].FLD_FJ_中级附魂;
             }
-            else if (type == 11)
-            return HKplayer.TuiOTrangBi[index].FLD_FJ_中级附魂;
             else
             {
                 return HKplayer.TuiOTrangBi[index].FLD_FJ_中级附魂;
@@ -3611,13 +3628,11 @@ namespace ToolGM
             {
                 isKhoa = HKplayer.TrangBiONgoc[index].物品绑定;
             }
-            else if (type == 11)
-            {
-                isKhoa = HKplayer.TuiOTrangBi[index].物品绑定;
-            }
             else
             {
-                isKhoa = false;
+                // Kho mở rộng (áo choàng/hợp tổ/ngọc tinh thần/kho linh thú) đi qua resolver.
+                LoaiVatPham vpKhoa = ItemStorageResolver.Get(HKplayer, type, index);
+                isKhoa = (vpKhoa != null) && vpKhoa.物品绑定;
             }
             int Khoa = 0;
             if (isKhoa)
@@ -3794,10 +3809,10 @@ namespace ToolGM
             textBox_addCash.Text = HKplayer.FLD_RXPIONT.ToString();
             textBox_addCashX.Text = HKplayer.FLD_RXPIONTX.ToString();
             textBox_addCoin.Text = HKplayer.FLD_Coin.ToString();
-            //textBox_add_ATK.Text = HKplayer.Cong_kick_trung_sinh.ToString();
-            //textBox_add_DEF.Text = HKplayer.Phong_thu_trung_sinh.ToString();
-            //textBox_add_HP.Text = HKplayer.HP_trung_sinh.ToString();
-            //textBox_add_MP.Text = HKplayer.MP_trung_sinh.ToString();
+            textBox_add_ATK.Text = HKplayer.TanCong_Them_ChuyenSinh.ToString();
+            textBox_add_DEF.Text = HKplayer.PhongNgu_Them_ChuyenSinh.ToString();
+            textBox_add_HP.Text = HKplayer.SinhMenh_Them_ChuyenSinh.ToString();
+            textBox_add_MP.Text = HKplayer.NhanVatThemToiDa_MP.ToString();
             textBox_add_VH.Text = HKplayer.Player_WuXun.ToString("n0");
             //txtJobLv.Text = HKplayer.Player_Job_level.ToString();
             txtJobLv.Text = "TC: " + HKplayer.Player_Job_leve.ToString() + "";
@@ -4111,9 +4126,11 @@ namespace ToolGM
             }
             else if (Mo_Trang_bi_SO == 2)
             {
+                // Trang "Thần": ô silhouette đọc TrangBiONgoc (type 10) — trước đây dùng type 2
+                // (alias TrangBiOHoTro) nên trang này chỉ lặp lại 6 ô đầu của trang "Trang Bị Phụ".
                 for (int i = 0; i < 6; i++)
                 {
-                    LoadItem(i, Mo_Trang_bi_SO);
+                    LoadItem(i, ItemStorageResolver.DivineEquipment);
                 }
                 picDayChuyen.Visible = false;
                 picBongTaiTrai.Visible = false;
@@ -4386,7 +4403,21 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
+            if (HKplayer == null)
+            {
+                MessageBox.Show("Hãy chọn một nhân vật đang online.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             Players players = World.检查玩家name(HKplayer.UserName);
+            if (players == null)
+            {
+                MessageBox.Show("Nhân vật đã thoát game!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (MessageBox.Show("Kick nhân vật [" + players.UserName + "] ra khỏi game?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            {
+                return;
+            }
             if (players.Client != null)
             {
                 players.Client.Dispose();
@@ -4404,7 +4435,21 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
+            if (HKplayer == null)
+            {
+                MessageBox.Show("Hãy chọn một nhân vật đang online.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
             Players players = World.检查玩家name(HKplayer.UserName);
+            if (players == null)
+            {
+                MessageBox.Show("Nhân vật đã thoát game!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (MessageBox.Show("KHÓA tài khoản [" + players.Userid + "] của nhân vật [" + players.UserName + "]?\r\nTài khoản sẽ không đăng nhập được cho tồi khi mở khóa thủ công trong DB.", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            {
+                return;
+            }
             if (players.Client != null || players.CheDoOfflineAutoDanhQuai == 1)
             {
                 DBA.ExeSqlCommand(string.Format("UPDATE TBL_ACCOUNT SET FLD_ZT=9999999 WHERE FLD_ID='{0}'", players.Userid), "rxjhaccount");
@@ -4599,18 +4644,19 @@ namespace ToolGM
 
         private void CheckBox_Dung_Loading_CheckedChanged(object sender, EventArgs e)
         {
-            if (this.Reload.Enabled == true)
+            if (checkBox_Dung_Loading.Checked)
             {
                 groupAddLevel.Enabled = true;
                 Reload.Stop();
-                this.Reload.Enabled = false;
                 //MessageBox.Show("Dừng loading nhân vật!");
             }
             else
             {
                 groupAddLevel.Enabled = false;
-                Reload.Start();
-                this.Reload.Enabled = true;
+                if (Mo_khoa_Reload)
+                {
+                    Reload.Start();
+                }
                 //MessageBox.Show("Mở loading nhân vật!");
             }
         }
@@ -4711,26 +4757,24 @@ namespace ToolGM
 
         private void LinkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            //if (txtName.Text == "")
-            //{
-            //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            //    return;
-            //}
-            if (ListPILL != null || DanhSachPill != null)
+            ReloadPillList();
+            HamTaoDanhSachPill();
+        }
+
+        private void ChkNoExpiry_CheckedChanged(object sender, EventArgs e)
+        {
+            txtHSD.Enabled = !chkNoExpiry.Checked;
+            if (chkNoExpiry.Checked)
             {
-                ListPILL.Clear();
-                DanhSachPill.Clear();
+                txtHSD.Text = "0";
             }
-            LoadData();
-            grvData.DataSource = ListPILL.OrderBy(m => m.ID_PILL).ToList();
-            HamTaoDanhSachPill();//
         }
 
         private void BtnCongVang_Click(object sender, EventArgs e)
         {
             try
             {
-                if (string.IsNullOrEmpty(textBox_addCash.Text.Trim()) || !int.TryParse(textBox_addCash.Text.Trim(), out int soTien) || soTien <= 0)
+                if (string.IsNullOrEmpty(textBoxAddDonate.Text.Trim()) || !int.TryParse(textBoxAddDonate.Text.Trim(), out int soTien) || soTien <= 0)
                 {
                     MessageBox.Show("Nhập số vàng hợp lệ (ô CASH bên cạnh)!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
@@ -4759,7 +4803,7 @@ namespace ToolGM
         {
             try
             {
-                if (string.IsNullOrEmpty(textBox_addCash.Text.Trim()) || !int.TryParse(textBox_addCash.Text.Trim(), out int soTien) || soTien <= 0)
+                if (string.IsNullOrEmpty(textBoxAddDonate.Text.Trim()) || !int.TryParse(textBoxAddDonate.Text.Trim(), out int soTien) || soTien <= 0)
                 {
                     MessageBox.Show("Nhập số vàng hợp lệ (ô CASH bên cạnh)!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
@@ -4805,7 +4849,7 @@ namespace ToolGM
                     MessageBox.Show("Nhập tên item hoặc ID item cần tìm!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                // Danh sách kết quả: [Kho, Ô, ItemID, Tên, SL, Khóa]
+                // Danh sách kết quả: [Kho, Ô, ItemID, Tên, SL, Khóa] + cột ẩn LoaiKho (type chuẩn ItemStorageResolver)
                 DataTable kq = new DataTable();
                 kq.Columns.Add("Kho", typeof(string));
                 kq.Columns.Add("Ô", typeof(int));
@@ -4813,6 +4857,7 @@ namespace ToolGM
                 kq.Columns.Add("Tên item", typeof(string));
                 kq.Columns.Add("SL", typeof(int));
                 kq.Columns.Add("Khóa", typeof(string));
+                kq.Columns.Add("LoaiKho", typeof(int));
                 int soID;
                 bool timTheoID = int.TryParse(tuKhoa, out soID);
                 string tuKhoaLower = tuKhoa.ToLower();
@@ -4827,27 +4872,28 @@ namespace ToolGM
                         int id = (int)vp.Get物品ID;
                         bool match = timTheoID ? (id == soID) : (vp.得到物品名称() ?? "").ToLower().Contains(tuKhoaLower);
                         if (!match) continue;
-                        ItmeClass cls = ItmeClass.GetItmeID(id);
-                        kq.Rows.Add(tenKho, i, id, vp.得到物品名称(), vp.Get物品数量, vp.物品绑定 ? "Đã khóa" : "Không");
+                        kq.Rows.Add(tenKho, i, id, vp.得到物品名称(), vp.Get物品数量, vp.物品绑定 ? "Đã khóa" : "Không", loaiKho);
                         tongTim++;
                     }
                 };
-                quet("Đồ đang mặc", 0, HKplayer.TrangBiDaMacTrongO);
-                quet("Đồ phụ", 1, HKplayer.TrangBiOHoTro);
-                quet("Túi đồ", 1, HKplayer.TuiOTrangBi);
-                quet("Kho riêng", 4, HKplayer.KhoLuuRieng);
-                quet("Kho chung", 5, HKplayer.KhoLuuChung);
-                quet("Kho pet", 9, HKplayer.灵宠仓库);
-                quet("Kho灵兽", 11, HKplayer.灵兽仓库);
-                quet("Áo choàng", 12, HKplayer.BaLoAoChoang);
-                quet("Hợp tổ", 13, HKplayer.TuiBaLoHangTapHoa);
-                quet("Ngọc tinh thần", 14, HKplayer.TuiNgocTinhThan);
-                if (HKplayer.人物灵兽 != null) quet("Túi pet", 8, HKplayer.人物灵兽.宠物装备栏);
-                grvData.DataSource = kq;
-                grvData.UseWaitCursor = false;
+                quet("Đồ đang mặc", ItemStorageResolver.Equipped, HKplayer.TrangBiDaMacTrongO);
+                quet("Đồ phụ", ItemStorageResolver.SupportEquipment, HKplayer.TrangBiOHoTro);
+                quet("Túi đồ", ItemStorageResolver.Inventory, HKplayer.TuiOTrangBi);
+                quet("Kho riêng", ItemStorageResolver.PersonalWarehouse, HKplayer.KhoLuuRieng);
+                quet("Kho chung", ItemStorageResolver.SharedWarehouse, HKplayer.KhoLuuChung);
+                quet("Đồ thần", ItemStorageResolver.DivineEquipment, HKplayer.TrangBiONgoc);
+                quet("Kho pet", ItemStorageResolver.PetWarehouse, HKplayer.灵宠仓库);
+                quet("Kho linh thú", ItemStorageResolver.SpiritWarehouse, HKplayer.灵兽仓库);
+                quet("Áo choàng", ItemStorageResolver.CloakBag, HKplayer.BaLoAoChoang);
+                quet("Hợp tổ", ItemStorageResolver.FusionBag, HKplayer.TuiBaLoHangTapHoa);
+                quet("Ngọc tinh thần", ItemStorageResolver.SpiritGemBag, HKplayer.TuiNgocTinhThan);
+                if (HKplayer.人物灵兽 != null) quet("Túi pet", ItemStorageResolver.PetEquipment, HKplayer.人物灵兽.宠物装备栏);
+                dgvSearch.DataSource = kq;
+                if (dgvSearch.Columns["LoaiKho"] != null) dgvSearch.Columns["LoaiKho"].Visible = false;
+                dgvSearch.UseWaitCursor = false;
                 if (tongTim == 0)
                 {
-                    MessageBox.Show("Không tìm thấy item nào khớp \"" + tuKhoa + "\" trên 10 kho!", "Kết quả", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Không tìm thấy item nào khớp \"" + tuKhoa + "\" trên 12 kho!", "Kết quả", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
@@ -4935,8 +4981,7 @@ namespace ToolGM
                     // Reload danh sách pill
                     ListPILL.Clear();
                     DanhSachPill.Clear();
-                    LoadData();
-                    grvData.DataSource = ListPILL.OrderBy(m => m.ID_PILL).ToList();
+                    ReloadPillList();
                     HamTaoDanhSachPill();
                 }
                 else
@@ -4948,6 +4993,15 @@ namespace ToolGM
             {
                 Form1.WriteLine(1, "[Tool GM] BtnXoaPill Erro [" + HKplayer.UserName + "]: " + ex.Message);
                 MessageBox.Show("Lỗi khi gỡ pill: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void BtnMaintenance_Click(object sender, EventArgs e)
+        {
+            Players player = World.检查玩家name(HKplayer == null ? string.Empty : HKplayer.UserName);
+            using (GMAddItemMaintenanceForm form = new GMAddItemMaintenanceForm(player))
+            {
+                form.ShowDialog(this);
             }
         }
 
@@ -5036,6 +5090,20 @@ namespace ToolGM
             }
         }
 
+        private void ReloadPillList()
+        {
+            ListPILL.Clear();
+            DanhSachPill.Clear();
+            if (HKplayer == null)
+            {
+                grvData.DataSource = null;
+                return;
+            }
+            LoadData();
+            grvData.DataSource = null;
+            grvData.DataSource = ListPILL.OrderBy(m => m.ID_PILL).ToList();
+        }
+
         private void Label15_Click(object sender, EventArgs e)
         {
 
@@ -5051,10 +5119,13 @@ namespace ToolGM
             Players players = World.检查玩家name(HKplayer.UserName);
             if (players != null)
             {
-                players.NapTichLuyThemTanCong = int.Parse(textBox_add_ATK.Text);
+                players.TanCong_Them_ChuyenSinh = int.Parse(textBox_add_ATK.Text);
                 players.初始化装备篮包裹();
+                players.UpdateSkillsAndStatus();
                 players.更新人物数据(players);
-                MessageBox.Show("SET nhân vật " + players.UserName + " điểm Dame:[" + players.NapTichLuyThemTanCong + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                players.更新HP_MP_SP();
+                players.LuuDuLieuNhanVat();
+                MessageBox.Show("SET nhân vật " + players.UserName + " điểm Dame:[" + players.TanCong_Them_ChuyenSinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
             {
@@ -5072,10 +5143,13 @@ namespace ToolGM
             Players players = World.检查玩家name(HKplayer.UserName);
             if (players != null)
             {
-                players.NapTichLuyThemPhongThu = int.Parse(textBox_add_DEF.Text);
+                players.PhongNgu_Them_ChuyenSinh = int.Parse(textBox_add_DEF.Text);
                 players.初始化装备篮包裹();
+                players.UpdateSkillsAndStatus();
                 players.更新人物数据(players);
-                MessageBox.Show("SET nhân vật " + players.UserName + " điểm DEF:[" + players.NapTichLuyThemPhongThu + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                players.更新HP_MP_SP();
+                players.LuuDuLieuNhanVat();
+                MessageBox.Show("SET nhân vật " + players.UserName + " điểm DEF:[" + players.PhongNgu_Them_ChuyenSinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
             {
@@ -5093,10 +5167,13 @@ namespace ToolGM
             Players players = World.检查玩家name(HKplayer.UserName);
             if (players != null)
             {
-                players.TichLuyNapTienThemHP = int.Parse(textBox_add_HP.Text);
+                players.SinhMenh_Them_ChuyenSinh = int.Parse(textBox_add_HP.Text);
                 players.初始化装备篮包裹();
+                players.UpdateSkillsAndStatus();
                 players.更新人物数据(players);
-                MessageBox.Show("SET nhân vật " + players.UserName + " điểm HP:[" + players.TichLuyNapTienThemHP + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                players.更新HP_MP_SP();
+                players.LuuDuLieuNhanVat();
+                MessageBox.Show("SET nhân vật " + players.UserName + " điểm HP:[" + players.SinhMenh_Them_ChuyenSinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
             {
@@ -5106,23 +5183,21 @@ namespace ToolGM
 
         private void Button_CONG_MP_Click(object sender, EventArgs e)
         {
-            //if (txtName.Text == "")
-            //{
-            //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            //    return;
-            //}
-            //Players players = World.检查玩家name(HKplayer.UserName);
-            //if (players != null)
-            //{
-            //    players.MP_trung_sinh = int.Parse(textBox_add_MP.Text);
-            //    players.初始化装备篮包裹();
-            //    players.更新人物数据(players);
-            //    MessageBox.Show("SET nhân vật " + players.UserName + " điểm MP:[" + players.MP_trung_sinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            //}
-            //else
-            //{
-            //    MessageBox.Show("Nhân vật đã thoát game!");
-            //}
+            Players players = World.检查玩家name(HKplayer.UserName);
+            if (players != null)
+            {
+                players.NhanVatThemToiDa_MP = int.Parse(textBox_add_MP.Text);
+                players.初始化装备篮包裹();
+                players.UpdateSkillsAndStatus();
+                players.更新人物数据(players);
+                players.更新HP_MP_SP();
+                players.LuuDuLieuNhanVat();
+                MessageBox.Show("SET MP cho " + players.UserName + " = " + players.NhanVatThemToiDa_MP + " thành công!\r\n\r\nLưu ý: MP dùng field buff nội công trong phiên chơi (cùng field với Tăng/Giảm nội công của GMGJ) nên sẽ mất khi nhân vật relog — DB chưa có cột FLD_ADD_MP như FLD_ADD_AT/DF/HP.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show("Nhân vật đã thoát game!");
+            }
         }
 
         private void button7_Click_1(object sender, EventArgs e)

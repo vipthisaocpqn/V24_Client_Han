@@ -57017,6 +57017,7 @@ catch (Exception exLog)
 				int num3 = 封包数据[14];
 				int num4 = 封包数据[16];
 				int num5 = BitConverter.ToInt32(封包数据, 18);
+				Form1.WriteLine(6, "[MOVE-ENTRY] 更换装备 args num=" + num + " num2=" + num2 + " num3=" + num3 + " num4=" + num4 + " num5=" + num5);
 				if (DatabaseBiKhoaDoHack)
 				{
 					系统提示("异常IP登陆已锁定.");
@@ -57206,7 +57207,18 @@ catch (Exception exLog)
 			break;
 		case 1:
 		{
-			if (CoMangTheoTuiDoHayKhong == 1)
+			// DEBUG TUIPHU: log mọi nhánh reject để chốt tại sao move vào slot 36+ fail
+			Form1.WriteLine(6, "[MOVE-DBG] case1 num2=" + num2 + " num3=" + num3 + " num4=" + num4 + " num5=" + num5
+				+ " CoMang=" + CoMangTheoTuiDoHayKhong + " cfg=" + World.HanhTrangGioiHanThoiGian
+				+ " srcLock=" + TuiOTrangBi[num2].锁定 + " srcCount=" + TuiOTrangBi[num2].Get物品数量
+				+ " srcIID=" + BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0)
+				+ " dstIID=" + BitConverter.ToInt32(TuiOTrangBi[num4].物品ID, 0));
+			// BUG-TUIPHU FIX 2026-09-03 (root cause cuối): field CoMang=1 bị gán tại load char
+			// (PlayersBes.cs:9745, item 1600001 hết hạn) — đè mọi fix ở 检测背包行囊().
+			// Block move chỉ check CoMang, KHÔNG check config. Theo phân tích protocol:
+			// khi config Hành Trang Giới Hạn Thời Gian=0 (tắt hệ thống), restriction phải tắt
+			// hoàn toàn cả packet lẫn gameplay. Đưa config vào điều kiện đây.
+			if (World.HanhTrangGioiHanThoiGian == 1 && CoMangTheoTuiDoHayKhong == 1)
 			{
 				if (num2 >= 36)
 				{
@@ -57224,6 +57236,7 @@ catch (Exception exLog)
 			}
 			if (!TuiOTrangBi[num2].锁定 && num5 == TuiOTrangBi[num2].Get物品数量 && BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0) != 0 && World.Itme.TryGetValue(BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0), out var value8))
 			{
+				Form1.WriteLine(6, "[MOVE-DBG] pass all checks → moving " + num2 + "→" + num4);
 				ItmeClass value9;
 				if (BitConverter.ToInt32(TuiOTrangBi[num4].物品ID, 0) == 0)
 				{

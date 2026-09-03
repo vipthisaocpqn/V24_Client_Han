@@ -2,19 +2,31 @@
 
 - Project: V24 China / RxjhServer GS
 - Phạm vi: `HPHCreateItem` (Tool Add Item GM), `ItemInfo`, `ItemStorageResolver`, `GMAddItemMaintenanceForm`, `Players.cs`, `PlayersBes.cs`
-- Ngày: 2026-09-03
-- Trạng thái: toàn bộ fix dưới đây nằm trong build `GS/bin/Debug/net461/RxjhServer.exe` (commit `7c32a802` đã push GitHub), GS đã chạy bản này.
+- Cập nhật: 2026-09-03 tối — bổ sung round-4 (UI + Stop Set Mem) và round-5 (4 bug runtime test); commit mới nhất `c9e95a79` đã push GitHub, GS đang chạy build này.
+- Fix hệ thống trước đó (stride 92B họ 0x0071, 0x00A0 compact, move túi phụ) nằm ngoài phạm vi báo cáo này — xem `GM_TOOL_ADD_ITEM_ARCHITECTURE.md` mục lịch sử.
+
+---
+
+## 0. Mục lục theo vòng sửa
+
+| Vòng | Commit | Nội dung chính |
+|---|---|---|
+| 1–2 | `0712e71d`, `899ca6dd` | Lưu DB sau add; slot finder đúng vùng túi; crash IndexOutOfRange ô túi; encode nguyên tố chuẩn |
+| 3 | `7c32a802` | 9 nút Designer chưa nối event; mapping kho chuẩn hóa; refresh đúng kho; dọn log |
+| 4 | `efe619b2` | UI: 3 nút xuống dưới túi phụ, grid tìm kiếm cách grid pill 10px; chuẩn hóa chuỗi refresh 11 nút SET |
+| 5 | `c9e95a79` | HSD item (sai thứ tự đối số overload); trang sức 0 stat; Bảo trì nhân vật; copy ID item |
 
 ---
 
 ## 1. Tóm tắt điều hành
 
-Tool Add Item trước đây hỏng vì 4 nhóm lỗi đan xen, khiến triệu chứng trông như ngẫu nhiên ("cái cộng được cái không"):
+Tool Add Item trước đây hỏng vì các nhóm lỗi đan xen, khiến triệu chứng trông như ngẫu nhiên ("cái cộng được cái không"):
 
-1. **Event chưa nối**: 9 nút có handler trong `.cs` nhưng Designer không gắn `Click` → bấm không phản ứng.
-2. **Mapping kho phân tán và sai loại**: mỗi nơi một công thức, kết quả mở/xóa/refresh nhầm kho.
-3. **Chuỗi cập nhật nhân vật thiếu từng đoạn**: cái handler nào gọi đủ `更新人物数据` thì client thấy ngay, handler nào chỉ lưu DB thì phải relog mới thấy.
-4. **Đường nạp pill và grid tìm kiếm dùng chung một DataGridView**.
+1. **Event chưa nối** (round 3): 9 nút có handler trong `.cs` nhưng Designer không gắn `Click` → bấm không phản ứng.
+2. **Mapping kho phân tán và sai loại** (round 3): mỗi nơi một công thức, kết quả mở/xóa/refresh nhầm kho.
+3. **Chuỗi cập nhật nhân vật thiếu từng đoạn** (round 4): handler nào gọi đủ `更新人物数据` thì client thấy ngay, handler nào chỉ lưu DB thì phải relog.
+4. **Đường nạp pill và grid tìm kiếm dùng chung một DataGridView** (round 3).
+5. **Sai thứ tự đối số khi gọi overload nhiều tham số** (round 5): triệu chứng hiện ở field khác hẳn (thời hạn/绑定/四神之力) nên rất khó liên kết.
 
 ---
 
@@ -125,10 +137,84 @@ Bỏ 25 dòng log chẩn đoán đã hết việc trong `Players.cs`: `[MOVE-ENT
 
 ---
 
-## 3. Còn mở
+## 3. Round 4 — UI + Stop Set Mem (commit `efe619b2`)
 
-1. Runtime test 4 nhóm: nút vừa nối; panel option khi chọn Vũ khí/Trang bị; xóa item từng kho + slot biên 35/36/95 + relog; tìm kiếm toàn kho.
-2. `btnVipSetting` chưa có handler; `btnVipDelete` vẫn là stub.
+### 3.1 Di chuyển 3 nút khỏi vùng icon pill
+
+Ba nút Gỡ pill đã dùng / Trừ vàng / Bảo trì nhân vật nằm ở y=490/520 vùng bên phải, đè lên khu icon pill (x 1160-1391, y 516-726). Đã dồn xuống hàng trống dưới vùng túi phụ — y=690, x=262/398/534 — sau khi quét toàn bộ toạ độ tabOne xác nhận vùng đó trống.
+
+### 3.2 Grid tìm kiếm cách danh sách pill 10px
+
+`dgvSearch` hạ từ y=630 xuống y=673 — grid pill (`grvData`) kết thúc y=663, đúng khoảng trống 10px theo yêu cầu; hai grid vẫn cạnh nhau theo chiều ngang, không chồng lấn gì khác.
+
+### 3.3 Chuẩn hóa chuỗi refresh 11 nút SET (Stop Set Mem)
+
+Nguyên nhân "không load ngay, cái được cái không": **mỗi nút gọi một tổ hợp refresh khác nhau** — nút có `更新人物数据` thì client thấy ngay, nút thiếu thì chỉ lưu DB, phải relog. Sửa cụ thể từng nút:
+
+- **ATK/DEF/HP**: sai thứ tự — `更新HP_MP_SP` chạy trước `UpdateSkillsAndStatus`. Chuẩn: set field → `UpdateSkillsAndStatus` → `更新HP_MP_SP` → `更新人物数据` → `LuuDuLieuNhanVat` → `系统提示` (người chơi nhận thông báo trong game).
+- **Võ Huân**: thiếu cả `LuuDuLieuNhanVat` (mất khi relog) lẫn `UpdateSkillsAndStatus` (Võ Huân ảnh hưởng giai đoạn võ công). Bổ sung đủ.
+- **@ / @X / Coin**: gửi thông báo số dư *trước* `更新人物数据` (client có thể nhận số cũ) và thiếu `LuuDuLieuNhanVat`. Sửa: `LuuDuLieuCash` → `更新人物数据` → `LuuDuLieuNhanVat` → rồi mới thông báo.
+- **MP**: bỏ `初始化装备篮包裹` vô nghĩa; giữ chuỗi còn lại.
+- **Level**: `初始化装备篮包裹` bị gọi 2 lần liên tiếp — bỏ 1.
+- **Vàng cộng/trừ**: đã đúng sẵn (`UpdateMoneyAndWeight` + `LuuDuLieuNhanVat`).
+
+---
+
+## 4. Round 5 — 4 bug do runtime test phát hiện (commit `c9e95a79`)
+
+### 4.1 Item có thuộc tính luôn dính hạn sử dụng dù chọn Vĩnh viễn
+
+**Cách tìm ra**: dump từ DB item user vừa add 19:47 (slot 23): `m0=1010001810` (vũ khí nguyên tố CH10), `kssj=19:47:48`, `jssj=19:47:48 + 2 ngày`. User chọn Tứ Linh thứ 2 → hạn đúng 2 ngày → hệ số 1:1, không phải trùng hợp.
+
+**Nguyên nhân gốc**: hàm add có hai overload. Bản 14 tham số chèn `四神之力` vào giữa `进化` và `绑定`:
+
+```
+(..., 初级附魂, 中级附魂, 进化, 四神之力, 绑定, 使用天数)
+```
+
+Tool truyền `(..., vintLock, hsd, TuLinh)` — cả ba chui vào ô sai:
+
+| Tham số server | Nhận được | Hệ quả |
+|---|---|---|
+| 四神之力 | vintLock (cờ khóa) | giá trị Tứ Linh thật bị bỏ |
+| 绑定 (khóa) | hsd (-1 Vĩnh viễn) | tick Vĩnh viễn làm item bị đánh dấu khóa |
+| 使用天数 (HSD) | **TuLinh** | chọn Tứ Linh N → item hạn N ngày |
+
+Vì C# không bắt lỗi (cùng kiểu int), triệu chứng hiện ở field khác hẳn vị trí code. Đây cũng là lý do "chỉ cường hóa thì không dính hạn" — nhánh đó TuLinh=0.
+
+**Fix**: đổi 13 call thành `(..., TuLinh, vintLock, hsd)`; 2 call nhánh pet Heaven (case 9) sai kiểu khác (dùng 13 tham số, mất vintLock/hsd) cũng sửa về đúng overload 13 tham số `(..., vintLock, hsd)`.
+
+**Cách phòng tránh sau này**: khi gọi hàm server có nhiều tham số int liên tiếp, đối chiếu từng vị trí với signature; item thật trong DB (slot + m0 + kssj/jssj) là bằng chứng chốt nhanh nhất.
+
+### 4.2 Cường hóa trang sức không cộng thuộc tính
+
+**Cách tìm ra**: combo "Khuyên" dùng mã `300000` → mã hóa thành 强类型=3. Đọc parser `得到强化` 8-chữ-số: chỉ có case 1 (trang sức tấn công theo cấp độ item; loại khác đi `计算武器属性`) và case 2 (phòng ngự, `switch RESIDE2` đủ case 1-11). 强类型=3 không tồn tại → 0 stat. Đối chiếu DB thật: nhẫn RESIDE2=10, tai RESIDE2=8, dây chuyền RESIDE2=7 — cả ba đều được cộng bằng 强1 hoặc 强2.
+
+**Fix**: Nhẫn = 100000 (cường hóa tấn công), Dây chuyền / Khuyên = 200000 (cường hóa phòng ngự); bỏ mã 300000 chết; tên option ghi rõ ý nghĩa để GM khỏi đoán.
+
+### 4.3 Nút Bảo trì nhân vật "không tác dụng"
+
+Ba lỗi thật bên trong:
+
+1. **Dọn trạng thái bổ sung**: foreach trực tiếp trên `Dictionary.Values` rồi gọi `时间结束事件()` — hàm này tự xóa trạng thái khỏi dictionary → `InvalidOperationException (Collection was modified)` → toàn bộ thao tác báo thất bại dù dữ liệu đã lưu. Fix: snapshot ra mảng trước, try/catch từng trạng thái.
+2. **Broadcast khi offline**: refresh gọi `更新广播人物数据` cần client đang kết nối; nhân vật thoát game là throw. Fix: guard `Client != null`.
+3. **"Dọn túi không sạch"**: `清理背包` theo thiết kế server gốc **cố tình giữ** item đã khóa, item VIP, vũ khí hệ thống Anh Hùng. Fix: MessageBox báo rõ "còn N ô có item được bảo vệ" — phân biệt với lỗi.
+
+### 4.4 ItemInfo không copy được ID item
+
+Dialog cũ chỉ có Label tên item (không chọn text được), form border = None nên cũng không copy từ title bar. Fix: thêm một hàng dưới đáy — `ID: [textbox readonly, bôi đen được] [Copy]`; nút Copy ghi clipboard + SelectAll. Form cao thêm 25px (405→430).
+
+### 4.5 Kiểm tra log hoạt động tool (bài 1 round 5)
+
+`GMTool_2026_09_03.log` ghi đủ 30 dòng hoạt động: add item (slot 0-23), xóa item từng kho, clone, cộng/trừ vàng, gỡ pill — tool chạy đúng luồng; các triệu chứng đều nằm ở dữ liệu item sinh ra (mục 4.1/4.2), không phải tool không chạy.
+
+---
+
+## 5. Còn mở
+
+1. Runtime test các fix round 4-5: Tứ Linh tác dụng đúng chỉ số; tick Vĩnh viễn không còn khóa item; trang sức Nhẫn/Dây chuyền/Khuyên cường hóa +10 tăng stat; Bảo trì nhân vật từng chức năng; copy ID hoạt động.
+2. `btnVipSetting` chưa có handler; `btnVipDelete` vẫn là stub — chờ yêu cầu nghiệp vụ.
 3. `ItemInfo.btnApply_Click` chưa có encoder riêng cho nguyên tố (đổi nguyên tố/stage vẫn phải xóa + tạo lại).
 4. Getter hiển thị vẫn if/else (chưa chuyển hết sang resolver).
 5. MP bền vững chờ quyết định schema (mục 2.11).
+6. Slot 23 hiện còn trong DB là item dính hạn 2 ngày do bug cũ — có thể xóa tay hoặc đợi hết hạn (server tự xóa khi load, thông báo "装备到期提示").

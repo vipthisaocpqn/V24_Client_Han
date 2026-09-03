@@ -18561,6 +18561,12 @@ public class PlayersBes : 气功属性
 		发包类.Write(2);
 		发包类.Write(0);
 		发包类.Write2(0);
+		// BUG-C ROOT CAUSE FIX 2026-09-03: YGOnline.exe handler 0x0071 (VA 0x009486B0,
+		// verified trên binary thật) parse 96 slot với stride 0x5C = 92 byte/record
+		// (loop 0x949212-0x949230: add ecx,0x5C; esi 0x53C→0x6BC = 96 vòng).
+		// Server gốc KR gửi đúng 96×92 (sublen 0x2285=8837=5+96×92). GS V24 gửi 96×96
+		// (GetByte=96B) → từ slot 1 trở đi lệch 4 byte/slot → client không render.
+		// Fix: ghi 92B/record — cắt đúng 4 byte pad cuối (2×u32 zero @offset 92-95).
 		for (int i = 0; i < 96; i++)
 		{
 			if (BitConverter.ToInt32(TuiOTrangBi[i].物品数量, 0) == 0)
@@ -18575,7 +18581,7 @@ public class PlayersBes : 气功属性
 			{
 				TuiOTrangBi[i].物品_中级附魂_追加_觉醒 = TuiOTrangBi[i].FLD_FJ_中级附魂 - 20;
 			}
-			发包类.Write(TuiOTrangBi[i].GetByte(), 0, 96);
+			发包类.Write(TuiOTrangBi[i].GetByte(), 0, 92);
 		}
 		if (Client != null)
 		{

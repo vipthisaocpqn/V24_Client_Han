@@ -20,6 +20,7 @@ namespace ToolGM
         private bool Mo_khoa_Reload;
 
         private int Mo_Trang_bi_SO = 0;
+        private bool CheDoOffline = false;
 
         public readonly Dictionary<int, string> _listCuonghoa = new Dictionary<int, string>();
 
@@ -832,6 +833,17 @@ namespace ToolGM
 
         }
 
+        // Ở chế độ OFFLINE, HKplayer là đối tượng nạp từ DB (không có trong World).
+        // Các nút SET dùng helper này thay vì World.检查玩家name.
+        private Players LayNhanVatDangMo()
+        {
+            if (CheDoOffline)
+            {
+                return HKplayer;
+            }
+            return World.检查玩家name(HKplayer.UserName);
+        }
+
         private void SendItems(Players player)
         {
             int num = player.GetUsableInventoryEmptySlot();
@@ -1534,7 +1546,44 @@ namespace ToolGM
                         }
                         else
                         {
-                            MessageBox.Show("Tên nhân vật không đúng hoặc nhân vật không online!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            // KHÔNG online -> chế độ OFFLINE: nạp thẳng từ DB theo tên.
+                            // Chỉ cho phép xem/sửa thông số và tiền; thao tác item/túi
+                            // cần Players online nên bị khóa ở chế độ này.
+                            try
+                            {
+                                DataTable dtChar = DBA.GetDBToDataTable(string.Format(
+                                    "SELECT TOP 1 FLD_ID, FLD_NAME FROM TBL_XWWL_Char WHERE FLD_NAME='{0}'",
+                                    cbNameNpc.Text.Trim().Replace("'", "''")), "GameServer");
+                                if (dtChar.Rows.Count == 0)
+                                {
+                                    MessageBox.Show("Tên nhân vật không đúng hoặc không có trong DB!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                    return;
+                                }
+                                Players offlinePlayer = new Players(null);
+                                offlinePlayer.Userid = Convert.ToString(dtChar.Rows[0]["FLD_ID"]);
+                                offlinePlayer.UserName = cbNameNpc.Text.Trim();
+                                offlinePlayer.读出人物数据();
+                                HKplayer = offlinePlayer;
+                                CheDoOffline = true;
+                                cbNameNpc.Enabled = false;
+                                btnSubmit.Text = "Mở khóa";
+                                LoadUserInfo();
+                                LoadCharInfo();
+                                ReloadPillList();
+                                HamTaoDanhSachPill();
+                                tbIDItem.Enabled = false;      // thao tác item cần online
+                                groupBox_Chuyen_Class.Enabled = false;
+                                textOnAndOFF.Text = "OFFLINE";
+                                Mo_khoa_Reload = false;        // timer KHÔNG chạy offline
+                                groupAddLevel.Enabled = true;  // cho phép sửa thông số
+                                MessageBox.Show("Đã nạp nhân vật [" + HKplayer.UserName + "] ở CHẾ ĐỘ OFFLINE từ DB.\r\n\r\n- Được: xem + sửa tiền (@/@X/Coin/vàng), ATK/DEF/HP/MP/VH, level.\r\n- Không được: add/xóa item, thao tác túi/kho — nhân vật phải online.",
+                                    "Chế độ offline", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            }
+                            catch (Exception ex)
+                            {
+                                Form1.WriteLine(1, "[Tool GM] Mo offline erro: " + ex.Message);
+                                MessageBox.Show("Lỗi nạp nhân vật offline: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
                         }
                     }
                 }
@@ -1545,6 +1594,7 @@ namespace ToolGM
                 Reload.Stop();
                 Reload.Enabled = false;
                 KhoaHet();
+                CheDoOffline = false;
             }
         }
 
@@ -3819,8 +3869,8 @@ namespace ToolGM
             txtMoney.Text = HKplayer.Player_Money.ToString("n0");//D3//N3
             txtVoHuan.Text = HKplayer.Player_WuXun.ToString("n0");//D3//N3
             //txtCash.Text = HKplayer.FLD_RXPIONT.ToString();
-            //txtMoney_kho_rieng.Text = HKplayer.KhoLuuRiengMoney.ToString("n0");// kho rieng N3
-            //txtMoney_kho_chung.Text = HKplayer.ComprehensiveWarehouseMoney.ToString("n0"); // kho chung
+            txtMoney_kho_rieng.Text = HKplayer.SoTienTrongKhoCaNhan.ToString("n0");
+            txtMoney_kho_chung.Text = HKplayer.SoTienTrongKhoLuuChung.ToString("n0");
             LoadInventor();
             LoadInventor_NTC();
         }
@@ -4610,7 +4660,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.Player_Level = int.Parse(textBoxAddLevel.Text);
@@ -4778,7 +4828,7 @@ namespace ToolGM
                     MessageBox.Show("Nhập số vàng hợp lệ (ô CASH bên cạnh)!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
                 if (players == null)
                 {
                     MessageBox.Show("Nhân vật đã thoát game!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -4787,6 +4837,7 @@ namespace ToolGM
                 players.Player_Money += soTien;
                 players.UpdateMoneyAndWeight();
                 players.LuuDuLieuNhanVat();
+                txtMoney.Text = players.Player_Money.ToString("n0");
                 players.系统提示("获得游戏币" + soTien + "个", 50, "");
                 logo.GMToolLog("[Tool GM] Cong " + soTien + " vang cho " + players.UserName + " (tong: " + players.Player_Money + ")");
                 MessageBox.Show("Đã cộng " + soTien.ToString("n0") + " vàng cho " + players.UserName + "!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -4807,7 +4858,7 @@ namespace ToolGM
                     MessageBox.Show("Nhập số vàng hợp lệ (ô CASH bên cạnh)!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
                 if (players == null)
                 {
                     MessageBox.Show("Nhân vật đã thoát game!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -4821,6 +4872,7 @@ namespace ToolGM
                 players.Player_Money -= soTien;
                 players.UpdateMoneyAndWeight();
                 players.LuuDuLieuNhanVat();
+                txtMoney.Text = players.Player_Money.ToString("n0");
                 players.系统提示("被系统扣除" + soTien + "游戏币", 50, "");
                 logo.GMToolLog("[Tool GM] Tru " + soTien + " vang cua " + players.UserName + " (con: " + players.Player_Money + ")");
                 MessageBox.Show("Đã trừ " + soTien.ToString("n0") + " vàng của " + players.UserName + "!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -4912,7 +4964,7 @@ namespace ToolGM
                     return;
                 }
                 int selectedID = Convert.ToInt32(grvData.SelectedRows[0].Cells["ID_PILL"].Value);
-                Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = World.检查玩家name(HKplayer.UserName);
                 if (players == null)
                 {
                     MessageBox.Show("Nhân vật đã thoát game!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -5011,7 +5063,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.FLD_RXPIONT = int.Parse(textBox_addCash.Text);
@@ -5114,7 +5166,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.TanCong_Them_ChuyenSinh = int.Parse(textBox_add_ATK.Text);
@@ -5138,7 +5190,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.PhongNgu_Them_ChuyenSinh = int.Parse(textBox_add_DEF.Text);
@@ -5162,7 +5214,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.SinhMenh_Them_ChuyenSinh = int.Parse(textBox_add_HP.Text);
@@ -5181,7 +5233,7 @@ namespace ToolGM
 
         private void Button_CONG_MP_Click(object sender, EventArgs e)
         {
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.NhanVatThemToiDa_MP = int.Parse(textBox_add_MP.Text);
@@ -5204,7 +5256,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.FLD_RXPIONTX = int.Parse(textBox_addCashX.Text);
@@ -5228,7 +5280,7 @@ namespace ToolGM
             //    MessageBox.Show("Bạn phải nhập tên nhân vật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             //    return;
             //}
-            //Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = World.检查玩家name(HKplayer.UserName);
             //if (players != null)
             //{
             //    long ID_PET = BitConverter.ToInt64(players.TrangBiDaMacTrongO[14].物品ID, 0);
@@ -5355,7 +5407,7 @@ namespace ToolGM
 
         private void button8_Click_2(object sender, EventArgs e)
         {
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.FLD_Coin = int.Parse(textBox_addCoin.Text);
@@ -5374,7 +5426,7 @@ namespace ToolGM
 
         private void button_CONG_VH_Click(object sender, EventArgs e)
         {
-            Players players = World.检查玩家name(HKplayer.UserName);
+            Players players = LayNhanVatDangMo();
             if (players != null)
             {
                 players.Player_WuXun = int.Parse(textBox_add_VH.Text.Replace(",", ""));

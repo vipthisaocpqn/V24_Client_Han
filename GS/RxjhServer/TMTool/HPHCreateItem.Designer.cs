@@ -1365,7 +1365,7 @@ namespace ToolGM
             // btnXoaPill
             // 
             this.btnXoaPill.BackColor = System.Drawing.Color.Tomato;
-            this.btnXoaPill.Location = new System.Drawing.Point(1158, 490);
+            this.btnXoaPill.Location = new System.Drawing.Point(262, 690);
             this.btnXoaPill.Name = "btnXoaPill";
             this.btnXoaPill.Size = new System.Drawing.Size(130, 25);
             this.btnXoaPill.TabIndex = 160;
@@ -1374,7 +1374,7 @@ namespace ToolGM
             this.btnXoaPill.Click += new System.EventHandler(this.BtnXoaPill_Click);
             // btnMaintenance
             this.btnMaintenance.BackColor = System.Drawing.Color.LightSteelBlue;
-            this.btnMaintenance.Location = new System.Drawing.Point(1158, 520);
+            this.btnMaintenance.Location = new System.Drawing.Point(534, 690);
             this.btnMaintenance.Name = "btnMaintenance";
             this.btnMaintenance.Size = new System.Drawing.Size(130, 25);
             this.btnMaintenance.TabIndex = 161;
@@ -1385,7 +1385,7 @@ namespace ToolGM
             // btnTruVang
             // 
             this.btnTruVang.BackColor = System.Drawing.Color.Khaki;
-            this.btnTruVang.Location = new System.Drawing.Point(1295, 490);
+            this.btnTruVang.Location = new System.Drawing.Point(398, 690);
             this.btnTruVang.Name = "btnTruVang";
             this.btnTruVang.Size = new System.Drawing.Size(130, 25);
             this.btnTruVang.TabIndex = 161;

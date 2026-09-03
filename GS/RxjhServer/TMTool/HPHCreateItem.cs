@@ -248,7 +248,7 @@ namespace ToolGM
                 AllowUserToAddRows = false,
                 AutoGenerateColumns = true,
                 BackgroundColor = Color.White,
-                Location = new Point(638, 630),
+                Location = new Point(638, 673),
                 MultiSelect = false,
                 ReadOnly = true,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
@@ -4616,7 +4616,6 @@ namespace ToolGM
                 players.Player_Level = int.Parse(textBoxAddLevel.Text);
                 players.KinhNghiemNhanVat = int.Parse(textBoxAddLevel.Text);
                 players.计算人物基本数据();
-                players.初始化装备篮包裹();
                 players.更新HP_MP_SP();
                 players.更新经验和历练();
                 players.初始化装备篮包裹();
@@ -5016,12 +5015,11 @@ namespace ToolGM
             if (players != null)
             {
                 players.FLD_RXPIONT = int.Parse(textBox_addCash.Text);
-                //players.KiemSoatCash_SoLuong(int.Parse(textBox_addCash.Text), 1);
                 players.LuuDuLieuCash();
+                players.更新人物数据(players);
+                players.LuuDuLieuNhanVat();
                 players.ThongBaoHeThong("bạn đang sở hữu: " + players.FLD_RXPIONT + " @CASH", 7, DateTime.Now.ToString("HH:mm"));
                 MessageBox.Show("SET tài khoản " + players.Userid + " số cash :[" + int.Parse(textBox_addCash.Text.Trim()) + "]@ thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                players.初始化装备篮包裹();
-                players.更新人物数据(players);
             }
             else
             {
@@ -5120,11 +5118,11 @@ namespace ToolGM
             if (players != null)
             {
                 players.TanCong_Them_ChuyenSinh = int.Parse(textBox_add_ATK.Text);
-                players.初始化装备篮包裹();
                 players.UpdateSkillsAndStatus();
-                players.更新人物数据(players);
                 players.更新HP_MP_SP();
+                players.更新人物数据(players);
                 players.LuuDuLieuNhanVat();
+                players.系统提示("GM đã đặt lại công kích thêm của bạn!", 10, "Hệ thống");
                 MessageBox.Show("SET nhân vật " + players.UserName + " điểm Dame:[" + players.TanCong_Them_ChuyenSinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
@@ -5144,11 +5142,11 @@ namespace ToolGM
             if (players != null)
             {
                 players.PhongNgu_Them_ChuyenSinh = int.Parse(textBox_add_DEF.Text);
-                players.初始化装备篮包裹();
                 players.UpdateSkillsAndStatus();
-                players.更新人物数据(players);
                 players.更新HP_MP_SP();
+                players.更新人物数据(players);
                 players.LuuDuLieuNhanVat();
+                players.系统提示("GM đã đặt lại phòng ngự thêm của bạn!", 10, "Hệ thống");
                 MessageBox.Show("SET nhân vật " + players.UserName + " điểm DEF:[" + players.PhongNgu_Them_ChuyenSinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
@@ -5168,11 +5166,11 @@ namespace ToolGM
             if (players != null)
             {
                 players.SinhMenh_Them_ChuyenSinh = int.Parse(textBox_add_HP.Text);
-                players.初始化装备篮包裹();
                 players.UpdateSkillsAndStatus();
-                players.更新人物数据(players);
                 players.更新HP_MP_SP();
+                players.更新人物数据(players);
                 players.LuuDuLieuNhanVat();
+                players.系统提示("GM đã đặt lại sinh mệnh thêm của bạn!", 10, "Hệ thống");
                 MessageBox.Show("SET nhân vật " + players.UserName + " điểm HP:[" + players.SinhMenh_Them_ChuyenSinh + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else
@@ -5187,10 +5185,9 @@ namespace ToolGM
             if (players != null)
             {
                 players.NhanVatThemToiDa_MP = int.Parse(textBox_add_MP.Text);
-                players.初始化装备篮包裹();
                 players.UpdateSkillsAndStatus();
-                players.更新人物数据(players);
                 players.更新HP_MP_SP();
+                players.更新人物数据(players);
                 players.LuuDuLieuNhanVat();
                 MessageBox.Show("SET MP cho " + players.UserName + " = " + players.NhanVatThemToiDa_MP + " thành công!\r\n\r\nLưu ý: MP dùng field buff nội công trong phiên chơi (cùng field với Tăng/Giảm nội công của GMGJ) nên sẽ mất khi nhân vật relog — DB chưa có cột FLD_ADD_MP như FLD_ADD_AT/DF/HP.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
@@ -5213,10 +5210,10 @@ namespace ToolGM
                 players.FLD_RXPIONTX = int.Parse(textBox_addCashX.Text);
                 //players.KiemSoatCash_SoLuongX(int.Parse(textBox_addCashX.Text), 1);
                 players.LuuDuLieuCash();
+                players.更新人物数据(players);
+                players.LuuDuLieuNhanVat();
                 players.ThongBaoHeThong("bạn đang sở hữu: " + players.FLD_RXPIONTX + " @CASHX", 7, DateTime.Now.ToString("HH:mm"));
                 MessageBox.Show("SET tài khoản " + players.Userid + " số cashX :[" + int.Parse(textBox_addCashX.Text.Trim()) + "]@X thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                players.初始化装备篮包裹();
-                players.更新人物数据(players);
             }
             else
             {
@@ -5364,10 +5361,10 @@ namespace ToolGM
                 players.FLD_Coin = int.Parse(textBox_addCoin.Text);
                 //players.CheckTheDataOfHuaXiaCoin(int.Parse(textBox_addCoin.Text), 1);
                 players.LuuDuLieuCash();
+                players.更新人物数据(players);
+                players.LuuDuLieuNhanVat();
                 players.ThongBaoHeThong("bạn đang sở hữu: " + players.FLD_Coin + " @Coin", 7, DateTime.Now.ToString("HH:mm"));
                 MessageBox.Show("SET tài khoản " + players.Userid + " số Coin :[" + int.Parse(textBox_addCoin.Text.Trim()) + "] Coin thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                players.初始化装备篮包裹();
-                players.更新人物数据(players);
             }
             else
             {
@@ -5381,8 +5378,10 @@ namespace ToolGM
             if (players != null)
             {
                 players.Player_WuXun = int.Parse(textBox_add_VH.Text.Replace(",", ""));
-                players.初始化装备篮包裹();
+                players.UpdateSkillsAndStatus();
                 players.更新人物数据(players);
+                players.LuuDuLieuNhanVat();
+                players.系统提示("GM đã đặt lại võ huân của bạn!", 10, "Hệ thống");
                 MessageBox.Show("SET nhân vật " + players.UserName + " điểm Võ Huân:[" + players.Player_WuXun + "] thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             else

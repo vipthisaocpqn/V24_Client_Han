@@ -1117,21 +1117,26 @@ namespace ToolGM
                         return;
                     }
                     var strTSUpgrade = tsPrefix.ToString() + (int.Parse(txtTSUpgrade.Text)).ToString("D2");
-                    //var itemamount = Items.FLD_WEIGHT;
-                    var testmagic1 = Items.FLD_MAGIC1;
-                    var testmagic2 = Items.FLD_MAGIC2;
-                    var testmagic3 = Items.FLD_MAGIC3;
-                    var testmagic4 = Items.FLD_MAGIC4;
+                    // ROUND-8 FIX (option + soul trung cho trang suc):
+                    // Doi chung item that cua 5 user khac (ILoveyou丶/呆呆/东离/K/白玉):
+                    // trang suc that mang 2-3 option 8 chu so trong m1-m4 (vd 20000045=Luc PN+45,
+                    // 70000012=Cong luc vo cong+12, 30000150=Sinh menh+150) — dung dung format
+                    // combo cbOption1-4 (IdOp 5 chu so + value D3). Truoc day case 8 chi lay
+                    // FLD_MAGIC1-4 mac dinh DB → GM khong the them option rieng.
+                    // Soul trung: encode = 物品_byte[38-39]=flag 1 + [40-43]=ma (Players.cs 81740);
+                    // combo cbTTSoulTrung da dung ma soul (27/30/33/36/41/46/51/5/10/15/21/22/23)
+                    // — truyen vao o 中级附魂 (tham so thu 11) thay vi 0 nhu truoc.
+                    var tsSoulTrung = (cbTTSoulTrung.SelectedIndex >= 1) ? souldTrung : 0;
                     if (soluong > 1 && Items.FLD_SIDE != 1)//do khong gop
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, int.Parse(strTSUpgrade), testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, TuLinh, vintLock, hsd);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, int.Parse(strTSUpgrade), magic1, magic2, magic3, magic4, 0, tsSoulTrung, 0, TuLinh, vintLock, hsd);
                         }
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, int.Parse(strTSUpgrade), testmagic1, testmagic2, testmagic3, testmagic4, 0, 0, 0, TuLinh, vintLock, hsd);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, int.Parse(strTSUpgrade), magic1, magic2, magic3, magic4, 0, tsSoulTrung, 0, TuLinh, vintLock, hsd);
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }

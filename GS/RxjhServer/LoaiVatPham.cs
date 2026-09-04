@@ -167,6 +167,19 @@ public class LoaiVatPham : IDisposable
 		}
 		set
 		{
+			// BUG-MOKHOA FIX 2026-09-04 (round-8): setter cũ chỉ gán field _物品绑定 chết —
+			// không ghi byte 76 nên nút Khóa/Mở khóa của ItemInfo báo thành công nhưng
+			// byte76 (đọc bởi getter và client) không đổi → KHÔNG BAO GIỜ mở khóa được.
+			// Bằng chứng: quét DB toàn server sau khi user bấm mở khóa — byte76 vẫn =1.
+			// Fix: ghi thẳng byte 76 (1=khóa, 0=mở), giữ _物品绑定 làm cache hiển thị.
+			try
+			{
+				Buffer.BlockCopy(BitConverter.GetBytes(value ? 1 : 0), 0, 物品_byte, 76, 1);
+			}
+			catch (Exception ex)
+			{
+				Form1.WriteLine(1, "物品绑定 Set出错：[" + ex.Message + "]");
+			}
 			_物品绑定 = value;
 		}
 	}

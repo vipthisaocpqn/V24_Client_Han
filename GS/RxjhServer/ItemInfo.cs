@@ -504,6 +504,10 @@ namespace RxjhServer
                 txtEditM2.Text = vp.FLD_MAGIC2.ToString();
                 txtEditM3.Text = vp.FLD_MAGIC3.ToString();
                 txtEditM4.Text = vp.FLD_MAGIC4.ToString();
+                // Round-8: hiển thị hạn sử dụng hiện tại (0 = vĩnh viễn)
+                txtEditHSD.Text = (vp.FLD_JSSJ > 0 && vp.FLD_JSSJ > vp.FLD_KSSJ)
+                    ? Math.Max(1, (int)Math.Ceiling(new DateTime(1970, 1, 1, 8, 0, 0).AddSeconds(vp.FLD_JSSJ).Subtract(DateTime.Now).TotalDays)).ToString()
+                    : "0";
             }
             catch
             {
@@ -543,6 +547,56 @@ namespace RxjhServer
             {
                 Form1.WriteLine(1, "[Tool GM] btnKhoa Erro [" + Player.UserName + "]: " + ex.Message);
                 MessageBox.Show("Lỗi khi khóa/mở khóa: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Round-8: Sửa hạn sử dụng item có sẵn.
+        // Trước đây KHÔNG có cách nào đổi HSD item đã add: overload add chỉ ghi KSSJ/JSSJ
+        // khi 使用天数 > 0, và đường stack ghi đè chỉ chạy lúc add lại cùng item.
+        // Giờ: nhập số ngày > 0 → KSSJ = now, JSSJ = now + N ngày; nhập 0 → xóa (vĩnh viễn).
+        private void btnSuaHSD_Click(object sender, EventArgs e)
+        {
+            LoaiVatPham vp = LayVatPhamHienTai();
+            if (vp == null || vp.Get物品ID == 0)
+            {
+                MessageBox.Show("Không tìm thấy vật phẩm!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!int.TryParse(txtEditHSD.Text.Trim(), out int soNgay) || soNgay < 0 || soNgay > 3650)
+            {
+                MessageBox.Show("Số ngày phải từ 0 (vĩnh viễn) đến 3650!", "Lỗi nhập", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            try
+            {
+                string tenItem = ItmeClass.得到物品名称(ItemID);
+                string moTa = (soNgay == 0) ? "VĨNH VIỄN (xóa hạn sử dụng)" : ("hạn " + soNgay + " ngày kể từ bây giờ");
+                if (MessageBox.Show("Đặt [" + tenItem + "] thành " + moTa + "?", "Xác nhận sửa HSD", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                {
+                    return;
+                }
+                if (soNgay == 0)
+                {
+                    vp.FLD_KSSJ = 0;
+                    vp.FLD_JSSJ = 0;
+                }
+                else
+                {
+                    DateTime epoch = new DateTime(1970, 1, 1, 8, 0, 0);
+                    vp.FLD_KSSJ = (int)DateTime.Now.Subtract(epoch).TotalSeconds;
+                    vp.FLD_JSSJ = (int)DateTime.Now.AddDays(soNgay).Subtract(epoch).TotalSeconds;
+                }
+                ItemStorageResolver.Refresh(Player, LoaiKho);
+                Player.LuuDuLieuNhanVat();
+                logo.GMToolLog("[Tool GM] Sua HSD [" + tenItem + "] cua " + Player.UserName + " (kho " + LoaiKho + " o " + index + "): " + moTa);
+                Player.系统提示("GM đã đặt vật phẩm [" + tenItem + "] thành " + moTa, 10, "Hệ thống");
+                MessageBox.Show("Đã sửa hạn sử dụng thành " + moTa + "!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                NapDuLieuPanelSua();
+            }
+            catch (Exception ex)
+            {
+                Form1.WriteLine(1, "[Tool GM] btnSuaHSD Erro [" + Player.UserName + "]: " + ex.Message);
+                MessageBox.Show("Lỗi khi sửa HSD: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

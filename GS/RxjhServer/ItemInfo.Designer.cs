@@ -46,6 +46,10 @@
             this.btnDelete = new System.Windows.Forms.Button();
             this.btnKhoa = new System.Windows.Forms.Button();
             this.btnClone = new System.Windows.Forms.Button();
+            // Round-8: sửa hạn sử dụng item có sẵn (KSSJ/JSSJ)
+            this.lblEditHSD = new System.Windows.Forms.Label();
+            this.txtEditHSD = new System.Windows.Forms.TextBox();
+            this.btnSuaHSD = new System.Windows.Forms.Button();
             this.pnlEdit = new System.Windows.Forms.Panel();
             this.lblEditCuongHoa = new System.Windows.Forms.Label();
             this.txtEditCuongHoa = new System.Windows.Forms.TextBox();
@@ -231,7 +235,7 @@
             // 
             this.txtItemID.BackColor = System.Drawing.SystemColors.Window;
             this.txtItemID.Font = new System.Drawing.Font("Consolas", 9F);
-            this.txtItemID.Location = new System.Drawing.Point(38, 403);
+            this.txtItemID.Location = new System.Drawing.Point(38, 430);
             this.txtItemID.Name = "txtItemID";
             this.txtItemID.ReadOnly = true;
             this.txtItemID.Size = new System.Drawing.Size(234, 21);
@@ -239,7 +243,7 @@
             // 
             // btnCopyID
             // 
-            this.btnCopyID.Location = new System.Drawing.Point(278, 401);
+            this.btnCopyID.Location = new System.Drawing.Point(278, 428);
             this.btnCopyID.Name = "btnCopyID";
             this.btnCopyID.Size = new System.Drawing.Size(50, 23);
             this.btnCopyID.TabIndex = 62;
@@ -298,6 +302,37 @@
             this.btnClone.TabIndex = 34;
             this.btnClone.Text = "Clone";
             this.btnClone.UseVisualStyleBackColor = false;
+            //
+            // lblEditHSD — Round-8: sửa hạn sử dụng item có sẵn
+            //
+            this.lblEditHSD.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.lblEditHSD.Location = new System.Drawing.Point(168, 401);
+            this.lblEditHSD.Name = "lblEditHSD";
+            this.lblEditHSD.Size = new System.Drawing.Size(60, 16);
+            this.lblEditHSD.TabIndex = 40;
+            this.lblEditHSD.Text = "HSD:";
+            //
+            // txtEditHSD — số ngày; 0 hoặc âm = vĩnh viễn (xóa KSSJ/JSSJ)
+            //
+            this.txtEditHSD.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.txtEditHSD.Location = new System.Drawing.Point(230, 398);
+            this.txtEditHSD.Name = "txtEditHSD";
+            this.txtEditHSD.Size = new System.Drawing.Size(40, 20);
+            this.txtEditHSD.TabIndex = 41;
+            this.txtEditHSD.Text = "0";
+            //
+            // btnSuaHSD — áp dụng hạn sử dụng
+            //
+            this.btnSuaHSD.Anchor = System.Windows.Forms.AnchorStyles.Bottom;
+            this.btnSuaHSD.BackColor = System.Drawing.Color.Khaki;
+            this.btnSuaHSD.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnSuaHSD.Location = new System.Drawing.Point(274, 396);
+            this.btnSuaHSD.Name = "btnSuaHSD";
+            this.btnSuaHSD.Size = new System.Drawing.Size(56, 23);
+            this.btnSuaHSD.TabIndex = 42;
+            this.btnSuaHSD.Text = "Sửa HSD";
+            this.btnSuaHSD.UseVisualStyleBackColor = false;
+            this.btnSuaHSD.Click += new System.EventHandler(this.btnSuaHSD_Click);
             this.btnClone.Click += new System.EventHandler(this.btnClone_Click);
             // 
             // pnlEdit
@@ -465,11 +500,14 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(64)))), ((int)(((byte)(64)))), ((int)(((byte)(64)))));
-            this.ClientSize = new System.Drawing.Size(334, 430);
+            this.ClientSize = new System.Drawing.Size(334, 457);
             this.Controls.Add(this.pnlEdit);
             this.Controls.Add(this.btnApply);
             this.Controls.Add(this.btnDelete);
             this.Controls.Add(this.btnKhoa);
+            this.Controls.Add(this.lblEditHSD);
+            this.Controls.Add(this.txtEditHSD);
+            this.Controls.Add(this.btnSuaHSD);
             this.Controls.Add(this.btnClone);
             this.Controls.Add(this.btnDong);
             this.Controls.Add(this.lblKhoa);
@@ -500,6 +538,9 @@
         private System.Windows.Forms.Button btnDong;
         private System.Windows.Forms.Button btnKhoa;
         private System.Windows.Forms.Button btnClone;
+        private System.Windows.Forms.Label lblEditHSD;
+        private System.Windows.Forms.TextBox txtEditHSD;
+        private System.Windows.Forms.Button btnSuaHSD;
         private System.Windows.Forms.Panel pnlEdit;
         private System.Windows.Forms.Label lblEditCuongHoa;
         private System.Windows.Forms.TextBox txtEditCuongHoa;

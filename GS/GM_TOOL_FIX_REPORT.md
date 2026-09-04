@@ -301,3 +301,35 @@ Mỗi bug đều được chốt bằng **số liệu đối chứng từ DB th�
 - Build `dotnet build -c Debug -p:Platform=x86`: **0 error** (133 warning đều code cũ), exe mới đã copy sang `bin/Debug/net461/`.
 - DB: UPDATE `FLD_ITEM` AnhHao — 2 item khóa oan (slot 4, 12) đã chuyển Tứ Linh về byte71, byte72=0; verify lại = 0 item khóa oan còn lại.
 - Cần runtime test: (1) add item chọn Tứ Linh 1-4 → move/trang bị được ngay, không cần relog; (2) add nhẫn/dây chuyền/khuyên tai cường hóa +10 → thấy stat đúng bảng 7.2; (3) mở tool → mặc/cởi đồ, kéo item giữa túi ↔ người, di chuyển trong 4 grid mở rộng → icon cập nhật trong vòng 3s hoặc bấm Reload.
+
+---
+
+## 8. Round 8 — trang sức thêm option + soul trung; mở khóa/HSD item có sẵn (2026-09-04 chiều)
+
+Yêu cầu user: (1) trang sức cần thêm được thuộc tính option như vũ khí/trang bị + thuộc tính đá soul trung; (2) tick khóa / điền ngày phải THẬT SỰ áp dụng — và dùng lại (bỏ khóa, bỏ HSD) phải được; (3) fix xong commit GitHub.
+
+### 8.1 Option + soul trung cho trang sức (cbType=8)
+
+**Đối chứng số liệu**: bóc m1-m4 của 23 trang sức thật đang mặc (ILoveyou丶, K, 白玉, 呆呆, 东离 — không phải item tool add):
+
+- Mỗi item mang 2-3 option cùng lúc: `20000045` (Lực phòng ngự +45), `70000012` (Công lực võ công +12), `60000045` (Né tránh +45), `30000150` (Sinh mệnh +150), `80000004` (Khí công +4).
+- Format 8 chữ số = **chuẩn combo `cbOption1-4` đã có sẵn** (IdOp 5 chữ số + value D3): `int.Parse(IdOp + value.ToString("D3"))` → `20000+"045" = 20000045`. Parser `得到基本属性` case 8 đọc type = 1 chữ đầu, num = 3 chữ cuối → khớp từng bit.
+- Trước đây case 8 lấy cứng `Items.FLD_MAGIC1-4` (option mặc định trong DB item) → GM không chọn được option riêng.
+
+**Fix**: case 8 giờ truyền `magic1-magic4` (giá trị từ combo Option 1-4 + ô số) — cùng đường như vũ khí/trang bị. Soul trung: encode chuẩn = `物品_byte[38-39]=flag 1 + [40-43]=mã soul` (Players.cs 81740, setter FLD_FJ_中级附魂 LoaiVatPham.cs:1121); combo `cbTTSoulTrung` đã đúng mã soul — giờ được truyền vào ô 中级附魂 (tham số 11) thay vì 0; bỏ trống (index 0) = không gắn soul.
+
+### 8.2 Mở khóa / sửa HSD item ĐÃ CÓ — "bỏ khóa... thì không được"
+
+**Cách tìm ra — đọc setter + quét DB**: nút Khóa/Mở khóa của dialog ItemInfo gọi `vp.物品绑定 = bindMoi` — nhưng **setter của `物品绑定` chỉ gán field cache `_物品绑定`, KHÔNG ghi byte 76** (LoaiVatPham.cs:168 cũ). Getter lại đọc byte 76 → sau khi "Mở khóa thành công!", byte76 vẫn =1 → item vẫn khóa, client vẫn khóa, DB không đổi. Đó là chiều "muốn bỏ khóa thì không được".
+
+Với HSD: tool không hề có chức năng sửa HSD item đã có — overload add chỉ ghi KSSJ/JSSI khi `使用天数 > 0`, item đã tồn tại (không stack, SIDE=0) không bao giờ bị ảnh hưởng bởi lần add sau.
+
+**Fix**:
+1. Setter `物品绑定` giờ ghi thẳng byte 76 (`1/0`), giữ cache. Audit an toàn 15 call site còn lại (RWSXB, 全服叠加数, Players.装备加解锁): tất cả đều "set → 增加物品带绑定 ghi lại byte76 cùng giá trị" → ghi 2 lần vô hại; không call site nào lệch giá trị.
+2. Dialog ItemInfo thêm hàng **HSD: [số ngày] [Sửa HSD]** — nhập N>0: KSSJ=now, JSSJ=now+N ngày; nhập 0: xóa cả hai = vĩnh viễn. Ô tự hiển thị số ngày còn lại của item. Kèm log GMTool + thông báo người chơi. Form cao 430→457 để tránh đè hàng copy ID (đã đẩy hàng ID xuống y=428).
+
+### 8.3 Build + kiến trúc
+
+- `dotnet build x86 Debug`: 0 error, đã deploy `bin/Debug/net461/`.
+- Sửa file: `LoaiVatPham.cs` (setter), `ItemInfo.cs` + `ItemInfo.Designer.cs` (hàng HSD + handler), `HPHCreateItem.cs` (case 8 option + soul).
+- Runtime test: (1) add nhẫn + option 1-2 + soul trung → mặc lên người kiểm tra stat + hiệu ứng soul; (2) bấm ô item → Khóa → Mở khóa → kéo item được ngay; (3) Sửa HSD 30 ngày rồi Sửa HSD 0 → item hết hạn/không hết hạn đúng.

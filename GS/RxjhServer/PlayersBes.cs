@@ -18058,7 +18058,8 @@ public class PlayersBes : 气功属性
 			}
 			发包类.Write4(Player_WuXun);
 			发包类.Write4(NhanVatChinhTa);
-			发包类.Write4(Player_Job);
+			// ROUND-15: job 14 server-only — client chỉ render 1-13, map hiển thị về 11 (MLC)
+			发包类.Write4(Player_Job == 14 ? 11 : Player_Job);
 			发包类.Write4(FLD_TocDoTanCong);
 			发包类.Write2(1);
 			num = 8;
@@ -20284,7 +20285,8 @@ public class PlayersBes : 气功属性
 			发包类.Write(Play.Player_Zx);
 			发包类.Write(Play.Player_Level);
 			发包类.Write(Play.Player_Job_leve);
-			发包类.Write(Play.Player_Job);
+			// ROUND-15: job 14 server-only — client chỉ render 1-13, map hiển thị về 11 (MLC)
+			发包类.Write(Play.Player_Job == 14 ? 11 : Play.Player_Job);
 			发包类.Write(0);
 			发包类.Write2(Play.New人物模版.发色);
 			发包类.Write2(Play.New人物模版.发型);

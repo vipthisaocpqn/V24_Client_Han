@@ -36148,7 +36148,17 @@ catch (Exception exLog)
 						byte[] bytes2 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_ZX"]);
 						byte[] bytes3 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_LEVEL"]);
 						byte[] bytes4 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_JOB_LEVEL"]);
-						byte[] bytes5 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_JOB"]);
+						// ROUND-15 fix crash client: client render màn chọn nhân vật chỉ xử lý job 1-13 —
+						// nhận job 14 (0x0E) trong packet 0x0011 là crash ngay (bằng chứng: packet log
+						// 5/9 6:27:12 gửi NhanVat14 job=0x0E → 6 giây sau client ngắt kết nối).
+						// Giải pháp "mở khóa": DB giữ FLD_JOB=14 (logic server riêng), packet hiển thị
+						// map về job client hợp lệ (11 = Mai Liễu Chân) cho tới khi RE bảng job client.
+						int jobGuiClient = (int)dBToDataTable.Rows[i]["FLD_JOB"];
+						if (jobGuiClient == 14)
+						{
+							jobGuiClient = 11;
+						}
+						byte[] bytes5 = BitConverter.GetBytes(jobGuiClient);
 						byte[] bytes6 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_HP"] / 10);
 						byte[] bytes7 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_MP"] / 10);
 						BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_SP"]);

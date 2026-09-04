@@ -662,6 +662,63 @@ public class ItmeClass
 		return null;
 	}
 
+	// ROUND-10 (đổi tên DB sang tiếng Việt): chuyển chức 梅柳真 (Mai Liêu Chân) cũ
+	// tra item bằng ghép chuỗi tên ('X（梅柳真）' / 'X-魔（梅柳真）') — gãy khi FLD_NAME
+	// đổi sang tiếng Việt. Thay bằng mapping PID gốc ↔ PID MLC sinh từ tên Trung lúc
+	// trước UPDATE (279 cặp; 84 cặp bản gốc không tồn tại giữ nguyên hành vi cũ:
+	// tra null → server từ chối chuyển). Mapping file: mlc_pid_mapping.json (commit kèm).
+	private static System.Collections.Generic.Dictionary<int, int> _mlcToBase;
+	private static System.Collections.Generic.Dictionary<int, int> _baseToMlc;
+
+	private static void LoadMlcMapping()
+	{
+		if (_mlcToBase != null)
+		{
+			return;
+		}
+		_mlcToBase = new System.Collections.Generic.Dictionary<int, int>();
+		_baseToMlc = new System.Collections.Generic.Dictionary<int, int>();
+		try
+		{
+			string path = System.IO.Path.Combine(System.AppDomain.CurrentDomain.BaseDirectory, "mlc_pid_mapping.txt");
+			if (System.IO.File.Exists(path))
+			{
+				foreach (string line in System.IO.File.ReadAllLines(path))
+				{
+					string[] parts = line.Split(',');
+					if (parts.Length == 2 && int.TryParse(parts[0], out int mlcPid) && int.TryParse(parts[1], out int basePid))
+					{
+						_mlcToBase[mlcPid] = basePid;
+						_baseToMlc[basePid] = mlcPid;
+					}
+				}
+			}
+		}
+		catch (System.Exception ex)
+		{
+			Form1.WriteLine(1, "LoadMlcMapping lỗi: " + ex.Message);
+		}
+	}
+
+	// Từ PID hiện tại trả PID đối tác chuyển chức: item MLC → PID bản gốc; item gốc → PID bản MLC.
+	// Trả 0 nếu không có cặp (server từ chối chuyển — đúng hành vi cũ khi GetItme() null).
+	public static int GetPidChuyenChucMaiLieuChan(int pidHienTai)
+	{
+		LoadMlcMapping();
+		if (_mlcToBase != null)
+		{
+			if (_mlcToBase.TryGetValue(pidHienTai, out int basePid))
+			{
+				return basePid;
+			}
+			if (_baseToMlc.TryGetValue(pidHienTai, out int mlcPid))
+			{
+				return mlcPid;
+			}
+		}
+		return 0;
+	}
+
 	public static string 得到物品名称(int id)
 	{
 		ItmeClass value;

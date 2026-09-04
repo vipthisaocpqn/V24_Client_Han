@@ -459,3 +459,45 @@ Không nạp được phần còn lại vì 2 nhóm:
 - **Bước 1 (an toàn nhất)**: duyệt 10.629 tên đã có → GM Tool hiển thị tiếng Việt ngay, không đụng client.
 - **Bước 2 (tùy chọn)**: append 1.465 item server-only vào YBi.cfg bằng pipeline đã POC — cần **test client thật** (backup YBi.cfg, thay file, mở game xem item 16900007 có hiển thị đúng tên không). File YBiNew.cfg POC đã nằm sẵn trong thư mục GS để test.
 - **Bước 3 (tùy chọn)**: sinh DB record cho các item trong `client_only_items.csv` muốn đưa vào game (dùng thông số YBi kèm trong CSV + mượn MAGIC/SIDE từ item tương đương).
+
+---
+
+## 11. Round 10 — Đổi tên item trong DB sang tiếng Việt + chuyển chức MLC theo mapping PID (2026-09-04 tối)
+
+Quyết định của GM: đổi luôn `TBL_XWWL_ITEM.FLD_NAME` sang tiếng Việt (hệ này phục vụ người chơi Việt; mọi hệ thống đều tham chiếu theo PID). Trước khi UPDATE đã quét lại 100% bề mặt phụ thuộc tên.
+
+### 11.1 Quét diện rộng lần cuối — chỉ 1 cụm phụ thuộc tên
+
+| Bề mặt | Kết quả quét |
+|---|---|
+| Toàn code: thao tác chuỗi trên ItmeNAME (Replace/Contains/+/==/SQL WHERE tên) | **chỉ 6 chỗ + 4 ghép — toàn bộ là cụm chuyển chức 梅柳真 Players.cs:26223-26343** |
+| `GetItme(tên)` | chỉ được gọi bởi chính cụm đó (8 call) |
+| Lua script (3.634 lệnh trao item) | toàn theo PID, 0 file dùng tên |
+| 17 bảng cấu hình DB (chế tạo/đổi/recycle/quest/ITEMSELL...) | toàn tham chiếu PID; cột 物品名 chỉ hiển thị |
+| SQL WHERE FLD_NAME='tên Trung' | 0 chỗ |
+
+### 11.2 Fix chuyển chức Mai Liêu Chân theo mapping PID
+
+- **Xây mapping trước khi mất tên Trung**: quét 363 item tên chứa 梅柳真, ghép cặp theo quy tắc tên cũ → **279 cặp PID MLC↔gốc** (`mlc_pid_mapping.txt`). 84 cặp bản gốc không tồn tại trong DB (server chỉ giữ bản MLC) — code cũ với 84 này cũng trả null → từ chối; mapping giữ đúng hành vi (không có cặp = return/提示).
+- **Code mới** (`ItmeClass.GetPidChuyenChucMaiLieuChan(pid)`): nạp mapping từ `mlc_pid_mapping.txt` cạnh exe; trả PID đối tác (MLC↔gốc), 0 nếu không có cặp. Cả 2 block ghép chuỗi trong Players.cs (26223, 26322) thay bằng 1 call — hành vi khi "không tìm thấy" giữ nguyên (return / 合成提示).
+
+### 11.3 Đổi tên DB — 2 lần thử, bài học quan trọng về encoding
+
+- **Lần 1 (hỏng, rollback sạch)**: encode tên theo cp1258 rồi ghi vào `varchar(500) COLLATE Chinese_PRC` — cột varchar diễn giải byte theo **codepage 936 (GBK)** → byte Việt (0xEA=ê, 0xF2=nặng...) thành `?`/mồi GBK. Peek dữ liệu uncommitted phát hiện `'Ho?a Long ?ao'` → **kill process giữa chừng, transaction tự rollback, DB nguyên vẹn** (verify: tên Trung không đổi).
+- **Lần 2 (thành công)**: cột `FLD_NAME` **ALTER sang NVARCHAR(500)** (Unicode UTF-16). Kiểm tra an toàn trước: cột không nằm trong index (PK chỉ trên FLD_PID), không trigger/constraint, toàn code đọc qua ADO.NET string (không byte-raw), **client không đọc cột này** (client render tên từ YBi.cfg) → cp1258 chỉ cần khi ghi YBi.cfg, DB dùng Unicode thuần.
+- UPDATE batch 1 lệnh JOIN GAME_TEXT_VI: **10.629 item đổi tên Unicode đầy đủ dấu** (`Hỏa Long Đao`, `Khuyên Ngân Nhĩ (Mai Liêu Chân)`); 1.465 giữ tên Trung (không có bản dịch client).
+- **Backup tên gốc**: `GS/item_name_backup_cn.txt` (12.094 dòng PID→tên Trung) — khôi phục được bất cứ lúc nào.
+
+### 11.4 Kết quả
+
+- Build 0 error; GS restart (PID 234412), 3 port LISTENING, nạp đủ bảng, không lỗi.
+- **Mọi tool GM giờ tự hết tiếng Trung** (RWSXB, Form2 NPC shop, SendItem, GMGJ, shop web...) vì chúng đọc `FLD_NAME` — không cần sửa 137 chỗ hiển thị từng cái nữa.
+- `GAME_TEXT_VI` giờ trùng lặp nội dung với FLD_NAME (ItmeDisplayName fallback về ItmeNAME = tiếng Việt) — giữ bảng dịch làm lịch sử/tra cứu Origin.
+- Người chơi gõ lệnh theo tên item giờ dùng **tên tiếng Việt**; quy ước chuyển chức mới cho người chơi = mapping PID (đã test logic cặp 1↔101).
+
+### 11.5 Cần runtime test
+
+1. Mở các tool GM cũ (Quản lý nhân vật/cửa hàng NPC/shop web) → tên item tiếng Việt.
+2. Chuyển chức Mai Liêu Chân: mặc khuyên thường → chuyển → ra bản `(... (Mai Liêu Chân))` và ngược lại (279 cặp).
+3. In-game: NPC shop, chế tạo, đổi vật phẩm vẫn chạy (tham chiếu PID — lý thuyết không đổi; test cho chắc).
+4. Lưu ý: 1.465 item server-only vẫn tên Trung — đây là nhóm append YBi.cfg (POC round trước) nếu muốn hiển thị tiếng Việt trong game.

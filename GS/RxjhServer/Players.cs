@@ -26219,41 +26219,15 @@ catch (Exception exLog)
 							{
 								goto IL_2356e;
 							}
-							int fLD_PID2;
-							if (value5.ItmeNAME.Contains("梅柳真"))
-							{
-								ItmeClass itme5 = ItmeClass.GetItme(value5.ItmeNAME.Replace("（梅柳真）", ""));
-								ItmeClass itme6 = ItmeClass.GetItme(value5.ItmeNAME.Replace("-魔（梅柳真）", ""));
-								if (itme5 != null)
-								{
-									fLD_PID2 = itme5.FLD_PID;
-								}
-								else
-								{
-									if (itme6 == null)
-									{
-										return;
-									}
-									fLD_PID2 = itme6.FLD_PID;
-								}
-							}
-							else
-							{
-								ItmeClass itme7 = ItmeClass.GetItme(value5.ItmeNAME + "（梅柳真）");
-								ItmeClass itme8 = ItmeClass.GetItme(value5.ItmeNAME + "-魔（梅柳真）");
-								if (itme7 != null)
-								{
-									fLD_PID2 = itme7.FLD_PID;
-								}
-								else
-								{
-									if (itme8 == null)
-									{
-										return;
-									}
-									fLD_PID2 = itme8.FLD_PID;
-								}
-							}
+						int fLD_PID2;
+						// ROUND-10: chuyển chức MLC qua mapping PID (tên DB đã đổi sang tiếng Việt,
+						// ghép chuỗi "（梅柳真）" cũ không còn khớp). Trả 0 = không có cặp → return,
+						// đúng hành vi cũ khi cả 2 GetItme đều null.
+						fLD_PID2 = ItmeClass.GetPidChuyenChucMaiLieuChan(value5.FLD_PID);
+						if (fLD_PID2 == 0)
+						{
+							return;
+						}
 							int fLD_MAGIC6 = TuiOTrangBi[hcItimesClass4.位置].FLD_MAGIC0;
 							int fLD_MAGIC7 = TuiOTrangBi[hcItimesClass4.位置].FLD_MAGIC1;
 							int fLD_MAGIC8 = TuiOTrangBi[hcItimesClass4.位置].FLD_MAGIC2;
@@ -26317,44 +26291,16 @@ catch (Exception exLog)
 							{
 								goto IL_239d4;
 							}
-							BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0);
-							int fLD_PID;
-							if (value4.ItmeNAME.Contains("梅柳真"))
-							{
-								ItmeClass itme = ItmeClass.GetItme(value4.ItmeNAME.Replace("（梅柳真）", ""));
-								ItmeClass itme2 = ItmeClass.GetItme(value4.ItmeNAME.Replace("-魔（梅柳真）", ""));
-								if (itme != null)
-								{
-									fLD_PID = itme.FLD_PID;
-								}
-								else
-								{
-									if (itme2 == null)
-									{
-										合成提示(num, 2, 0, TuiOTrangBi[num2]);
-										return;
-									}
-									fLD_PID = itme2.FLD_PID;
-								}
-							}
-							else
-							{
-								ItmeClass itme3 = ItmeClass.GetItme(value4.ItmeNAME + "（梅柳真）");
-								ItmeClass itme4 = ItmeClass.GetItme(value4.ItmeNAME + "-魔（梅柳真）");
-								if (itme3 != null)
-								{
-									fLD_PID = itme3.FLD_PID;
-								}
-								else
-								{
-									if (itme4 == null)
-									{
-										合成提示(num, 2, 0, TuiOTrangBi[num2]);
-										return;
-									}
-									fLD_PID = itme4.FLD_PID;
-								}
-							}
+						BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0);
+						int fLD_PID;
+						// ROUND-10: chuyển chức MLC qua mapping PID (tên DB đã đổi sang tiếng Việt).
+						// Trả 0 = không có cặp → 合成提示 + return, đúng hành vi cũ khi cả 2 GetItme null.
+						fLD_PID = ItmeClass.GetPidChuyenChucMaiLieuChan(value4.FLD_PID);
+						if (fLD_PID == 0)
+						{
+							合成提示(num, 2, 0, TuiOTrangBi[num2]);
+							return;
+						}
 							HcItimesClass hcItimesClass3 = new HcItimesClass();
 							hcItimesClass3.位置 = num2;
 							hcItimesClass3.物品 = TuiOTrangBi[num2].物品_byte;

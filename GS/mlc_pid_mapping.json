@@ -1,0 +1,1955 @@
+[
+ {
+  "mlc_pid": 101,
+  "mlc_name": "银耳环（梅柳真）",
+  "base_pid": 1,
+  "base_name": "银耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 102,
+  "mlc_name": "白玉耳环（梅柳真）",
+  "base_pid": 2,
+  "base_name": "白玉耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 103,
+  "mlc_name": "金耳环（梅柳真）",
+  "base_pid": 3,
+  "base_name": "金耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 104,
+  "mlc_name": "天灵耳环（梅柳真）",
+  "base_pid": 4,
+  "base_name": "天灵耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 105,
+  "mlc_name": "紫焰耳环（梅柳真）",
+  "base_pid": 5,
+  "base_name": "紫焰耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 106,
+  "mlc_name": "玄天耳环（梅柳真）",
+  "base_pid": 6,
+  "base_name": "玄天耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 107,
+  "mlc_name": "圣炎耳环（梅柳真）",
+  "base_pid": 7,
+  "base_name": "圣炎耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 108,
+  "mlc_name": "磐龙耳环（梅柳真）",
+  "base_pid": 8,
+  "base_name": "磐龙耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 109,
+  "mlc_name": "青玉珠环（梅柳真）",
+  "base_pid": 9,
+  "base_name": "青玉珠环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 110,
+  "mlc_name": "金魄珠环（梅柳真）",
+  "base_pid": 10,
+  "base_name": "金魄珠环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 112,
+  "mlc_name": "鬼眼灵珠（梅柳真）",
+  "base_pid": 12,
+  "base_name": "鬼眼灵珠",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 113,
+  "mlc_name": "互易丸（梅柳真）",
+  "base_pid": 13,
+  "base_name": "互易丸",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 117,
+  "mlc_name": "玉麟耳环（梅柳真）",
+  "base_pid": 17,
+  "base_name": "玉麟耳环",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 119,
+  "mlc_name": "血红耳环-碎（梅柳真）",
+  "base_pid": 19,
+  "base_name": "血红耳环-碎",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 120,
+  "mlc_name": "狱魔耳环-碎（梅柳真）",
+  "base_pid": 20,
+  "base_name": "狱魔耳环-碎",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 121,
+  "mlc_name": "傲天耳环-碎（梅柳真）",
+  "base_pid": 21,
+  "base_name": "傲天耳环-碎",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 122,
+  "mlc_name": "星辰耳环-碎（梅柳真）",
+  "base_pid": 22,
+  "base_name": "星辰耳环-碎",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 123,
+  "mlc_name": "绯蓝耳环-(魔)（梅柳真）",
+  "base_pid": 23,
+  "base_name": "绯蓝耳环-(魔)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 124,
+  "mlc_name": "绯蓝耳环-(碎)（梅柳真）",
+  "base_pid": 24,
+  "base_name": "绯蓝耳环-(碎)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 127,
+  "mlc_name": "黑月耳环碎片-(魔)(梅柳真)",
+  "base_pid": 127,
+  "base_name": "黑月耳环碎片-(魔)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 128,
+  "mlc_name": "黑月耳环碎片-(碎)(梅柳真)",
+  "base_pid": 128,
+  "base_name": "黑月耳环碎片-(碎)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 129,
+  "mlc_name": "黑月耳环-(魔)(梅柳真)",
+  "base_pid": 129,
+  "base_name": "黑月耳环-(魔)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 130,
+  "mlc_name": "黑月耳环-(碎)(梅柳真)",
+  "base_pid": 130,
+  "base_name": "黑月耳环-(碎)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 131,
+  "mlc_name": "青玄耳环-(魔)(梅柳真)",
+  "base_pid": 131,
+  "base_name": "青玄耳环-(魔)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 132,
+  "mlc_name": "青玄耳环-(碎)(梅柳真)",
+  "base_pid": 132,
+  "base_name": "青玄耳环-(碎)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 133,
+  "mlc_name": "鸿轩耳环-(魔)(梅柳真)",
+  "base_pid": 133,
+  "base_name": "鸿轩耳环-(魔)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 134,
+  "mlc_name": "鸿轩耳环-(碎)(梅柳真)",
+  "base_pid": 134,
+  "base_name": "鸿轩耳环-(碎)(梅柳真)",
+  "reside2": 8
+ },
+ {
+  "mlc_pid": 100101,
+  "mlc_name": "灵兽项链（梅柳真）",
+  "base_pid": 100001,
+  "base_name": "灵兽项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100102,
+  "mlc_name": "幻身项链（梅柳真）",
+  "base_pid": 100002,
+  "base_name": "幻身项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100103,
+  "mlc_name": "玉影项链（梅柳真）",
+  "base_pid": 100003,
+  "base_name": "玉影项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100104,
+  "mlc_name": "五毒链（梅柳真）",
+  "base_pid": 100004,
+  "base_name": "五毒链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100105,
+  "mlc_name": "灵心链（梅柳真）",
+  "base_pid": 100005,
+  "base_name": "灵心链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100106,
+  "mlc_name": "碧血护符（梅柳真）",
+  "base_pid": 100006,
+  "base_name": "碧血护符",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100107,
+  "mlc_name": "金罡护符（梅柳真）",
+  "base_pid": 100007,
+  "base_name": "金罡护符",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100108,
+  "mlc_name": "金灵护符（梅柳真）",
+  "base_pid": 100008,
+  "base_name": "金灵护符",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100109,
+  "mlc_name": "圣光项链（梅柳真）",
+  "base_pid": 100009,
+  "base_name": "圣光项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100110,
+  "mlc_name": "天神护符（梅柳真）",
+  "base_pid": 100010,
+  "base_name": "天神护符",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100111,
+  "mlc_name": "金义灵珠（梅柳真）",
+  "base_pid": 100011,
+  "base_name": "金义灵珠",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100112,
+  "mlc_name": "混元灵珠（梅柳真）",
+  "base_pid": 100012,
+  "base_name": "混元灵珠",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100113,
+  "mlc_name": "至尊灵珠（梅柳真）",
+  "base_pid": 100013,
+  "base_name": "至尊灵珠",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100114,
+  "mlc_name": "暗之链（梅柳真）",
+  "base_pid": 100014,
+  "base_name": "暗之链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100115,
+  "mlc_name": "影之链（梅柳真）",
+  "base_pid": 100015,
+  "base_name": "影之链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100116,
+  "mlc_name": "浴血魔链（梅柳真）",
+  "base_pid": 100016,
+  "base_name": "浴血魔链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100117,
+  "mlc_name": "血红项链（梅柳真）",
+  "base_pid": 100018,
+  "base_name": "血红项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100118,
+  "mlc_name": "狱魔项链（梅柳真）",
+  "base_pid": 100020,
+  "base_name": "狱魔项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100119,
+  "mlc_name": "傲天项链（梅柳真）",
+  "base_pid": 100021,
+  "base_name": "傲天项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100120,
+  "mlc_name": "玉麟项链（梅柳真）",
+  "base_pid": 100022,
+  "base_name": "玉麟项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100124,
+  "mlc_name": "星辰项链（梅柳真）",
+  "base_pid": 100026,
+  "base_name": "星辰项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100125,
+  "mlc_name": "绯蓝项链（梅柳真）",
+  "base_pid": 100028,
+  "base_name": "绯蓝项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100128,
+  "mlc_name": "皎月项链（梅柳真）",
+  "base_pid": 100031,
+  "base_name": "皎月项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100129,
+  "mlc_name": "黑月项链（梅柳真）",
+  "base_pid": 100032,
+  "base_name": "黑月项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100133,
+  "mlc_name": "青玄项链(梅柳真)",
+  "base_pid": 100133,
+  "base_name": "青玄项链(梅柳真)",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100134,
+  "mlc_name": "鸿轩项链(梅柳真)",
+  "base_pid": 100134,
+  "base_name": "鸿轩项链(梅柳真)",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 100802,
+  "mlc_name": "暗影项链（梅柳真）",
+  "base_pid": 100801,
+  "base_name": "暗影项链",
+  "reside2": 7
+ },
+ {
+  "mlc_pid": 400101,
+  "mlc_name": "兽皮甲（梅柳真）",
+  "base_pid": 400001,
+  "base_name": "兽皮甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400102,
+  "mlc_name": "铁锁甲（梅柳真）",
+  "base_pid": 400002,
+  "base_name": "铁锁甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400103,
+  "mlc_name": "金丝甲（梅柳真）",
+  "base_pid": 400003,
+  "base_name": "金丝甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400104,
+  "mlc_name": "软猬甲（梅柳真）",
+  "base_pid": 400004,
+  "base_name": "软猬甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400105,
+  "mlc_name": "玄武战衣（梅柳真）",
+  "base_pid": 400005,
+  "base_name": "玄武战衣",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400106,
+  "mlc_name": "天蚕宝甲（梅柳真）",
+  "base_pid": 400006,
+  "base_name": "天蚕宝甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400107,
+  "mlc_name": "裂魂玄甲（梅柳真）",
+  "base_pid": 400007,
+  "base_name": "裂魂玄甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400108,
+  "mlc_name": "混元神甲（梅柳真）",
+  "base_pid": 400008,
+  "base_name": "混元神甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400109,
+  "mlc_name": "乾坤鬼面甲（梅柳真）",
+  "base_pid": 400009,
+  "base_name": "乾坤鬼面甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400110,
+  "mlc_name": "百灵战甲（梅柳真）",
+  "base_pid": 400010,
+  "base_name": "百灵战甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400111,
+  "mlc_name": "紫云甲（梅柳真）",
+  "base_pid": 400011,
+  "base_name": "紫云甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400112,
+  "mlc_name": "炽烈精甲（梅柳真）",
+  "base_pid": 400012,
+  "base_name": "炽烈精甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400113,
+  "mlc_name": "胜玄甲（梅柳真）",
+  "base_pid": 400013,
+  "base_name": "胜玄甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400114,
+  "mlc_name": "胜魂甲（梅柳真）",
+  "base_pid": 400014,
+  "base_name": "胜魂甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400115,
+  "mlc_name": "苍魇裂魂甲（梅柳真）",
+  "base_pid": 400015,
+  "base_name": "苍魇裂魂甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400116,
+  "mlc_name": "天秀启贤甲（梅柳真）",
+  "base_pid": 400016,
+  "base_name": "天秀启贤甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400117,
+  "mlc_name": "赤金吞云甲（梅柳真）",
+  "base_pid": 400017,
+  "base_name": "赤金吞云甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400118,
+  "mlc_name": "天玄甲（梅柳真）",
+  "base_pid": 400018,
+  "base_name": "天玄甲",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400119,
+  "mlc_name": "柳玄甲(梅柳真)",
+  "base_pid": 400119,
+  "base_name": "柳玄甲(梅柳真)",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400120,
+  "mlc_name": "狂玄甲(梅柳真)",
+  "base_pid": 400120,
+  "base_name": "狂玄甲(梅柳真)",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 500101,
+  "mlc_name": "皮护手（梅柳真）",
+  "base_pid": 500001,
+  "base_name": "皮护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500102,
+  "mlc_name": "青铜护手（梅柳真）",
+  "base_pid": 500002,
+  "base_name": "青铜护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500103,
+  "mlc_name": "精炼护手（梅柳真）",
+  "base_pid": 500003,
+  "base_name": "精炼护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500104,
+  "mlc_name": "罗汉护手（梅柳真）",
+  "base_pid": 500004,
+  "base_name": "罗汉护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500105,
+  "mlc_name": "龙虎护手（梅柳真）",
+  "base_pid": 501005,
+  "base_name": "龙虎护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500106,
+  "mlc_name": "封神护手（梅柳真）",
+  "base_pid": 501006,
+  "base_name": "封神护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500107,
+  "mlc_name": "昊天护手（梅柳真）",
+  "base_pid": 501007,
+  "base_name": "昊天护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500108,
+  "mlc_name": "追月护手（梅柳真）",
+  "base_pid": 501008,
+  "base_name": "追月护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500109,
+  "mlc_name": "月神护手（梅柳真）",
+  "base_pid": 501009,
+  "base_name": "月神护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500110,
+  "mlc_name": "天灵护手（梅柳真）",
+  "base_pid": 501010,
+  "base_name": "天灵护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500111,
+  "mlc_name": "龙腾护手（梅柳真）",
+  "base_pid": 501011,
+  "base_name": "龙腾护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500112,
+  "mlc_name": "武皇护手（梅柳真）",
+  "base_pid": 501012,
+  "base_name": "武皇护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500113,
+  "mlc_name": "天授护手（梅柳真）",
+  "base_pid": 501013,
+  "base_name": "天授护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500114,
+  "mlc_name": "天尊护手（梅柳真）",
+  "base_pid": 501014,
+  "base_name": "天尊护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500115,
+  "mlc_name": "天元护手（梅柳真）",
+  "base_pid": 501015,
+  "base_name": "天元护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500116,
+  "mlc_name": "真-天元护手（梅柳真）",
+  "base_pid": 501016,
+  "base_name": "真-天元护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500117,
+  "mlc_name": "轩舞护手（梅柳真）",
+  "base_pid": 501017,
+  "base_name": "轩舞护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500118,
+  "mlc_name": "真-轩舞护手（梅柳真）",
+  "base_pid": 501018,
+  "base_name": "真-轩舞护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500119,
+  "mlc_name": "浩天护手(梅柳真)",
+  "base_pid": 500119,
+  "base_name": "浩天护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500120,
+  "mlc_name": "真-浩天护手(梅柳真)",
+  "base_pid": 500120,
+  "base_name": "真-浩天护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500121,
+  "mlc_name": "神海护手(梅柳真)",
+  "base_pid": 500121,
+  "base_name": "神海护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500122,
+  "mlc_name": "真-神海护手(梅柳真)",
+  "base_pid": 500122,
+  "base_name": "真-神海护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500123,
+  "mlc_name": "神皇护手(梅柳真)",
+  "base_pid": 500123,
+  "base_name": "神皇护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 500124,
+  "mlc_name": "真-神皇护手(梅柳真)",
+  "base_pid": 500124,
+  "base_name": "真-神皇护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502105,
+  "mlc_name": "破天护手（梅柳真）",
+  "base_pid": 502005,
+  "base_name": "破天护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502106,
+  "mlc_name": "赤龙护手（梅柳真）",
+  "base_pid": 502006,
+  "base_name": "赤龙护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502107,
+  "mlc_name": "雪天护手（梅柳真）",
+  "base_pid": 502007,
+  "base_name": "雪天护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502108,
+  "mlc_name": "凌鹰护手（梅柳真）",
+  "base_pid": 502008,
+  "base_name": "凌鹰护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502109,
+  "mlc_name": "凝血护手（梅柳真）",
+  "base_pid": 502009,
+  "base_name": "凝血护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502110,
+  "mlc_name": "魔灵护手（梅柳真）",
+  "base_pid": 502010,
+  "base_name": "魔灵护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502111,
+  "mlc_name": "炎魔护手（梅柳真）",
+  "base_pid": 502011,
+  "base_name": "炎魔护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502112,
+  "mlc_name": "霸皇护手（梅柳真）",
+  "base_pid": 502012,
+  "base_name": "霸皇护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502113,
+  "mlc_name": "焚天护手（梅柳真）",
+  "base_pid": 502013,
+  "base_name": "焚天护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502114,
+  "mlc_name": "邪尊护手（梅柳真）",
+  "base_pid": 502014,
+  "base_name": "邪尊护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502115,
+  "mlc_name": "邪元护手（梅柳真）",
+  "base_pid": 502015,
+  "base_name": "邪元护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502116,
+  "mlc_name": "真-邪元护手（梅柳真）",
+  "base_pid": 502016,
+  "base_name": "真-邪元护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502117,
+  "mlc_name": "赤夜护手（梅柳真）",
+  "base_pid": 502017,
+  "base_name": "赤夜护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502118,
+  "mlc_name": "真-赤夜护手（梅柳真）",
+  "base_pid": 502018,
+  "base_name": "真-赤夜护手",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502119,
+  "mlc_name": "魔渊护手(梅柳真)",
+  "base_pid": 502119,
+  "base_name": "魔渊护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502120,
+  "mlc_name": "真-魔渊护手(梅柳真)",
+  "base_pid": 502120,
+  "base_name": "真-魔渊护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502121,
+  "mlc_name": "魔焰护手(梅柳真)",
+  "base_pid": 502121,
+  "base_name": "魔焰护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502122,
+  "mlc_name": "真-魔焰护手(梅柳真)",
+  "base_pid": 502122,
+  "base_name": "真-魔焰护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502123,
+  "mlc_name": "魔帝护手(梅柳真)",
+  "base_pid": 502123,
+  "base_name": "魔帝护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 502124,
+  "mlc_name": "真-魔帝护手(梅柳真)",
+  "base_pid": 502124,
+  "base_name": "真-魔帝护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 700101,
+  "mlc_name": "银戒指（梅柳真）",
+  "base_pid": 700001,
+  "base_name": "银戒指",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700102,
+  "mlc_name": "白金戒指（梅柳真）",
+  "base_pid": 700002,
+  "base_name": "白金戒指",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700103,
+  "mlc_name": "紫玉戒指（梅柳真）",
+  "base_pid": 700003,
+  "base_name": "紫玉戒指",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700104,
+  "mlc_name": "出尘戒（梅柳真）",
+  "base_pid": 700004,
+  "base_name": "出尘戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700105,
+  "mlc_name": "地灵戒（梅柳真）",
+  "base_pid": 700005,
+  "base_name": "地灵戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700106,
+  "mlc_name": "万寿戒（梅柳真）",
+  "base_pid": 700006,
+  "base_name": "万寿戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700107,
+  "mlc_name": "麒麟指环（梅柳真）",
+  "base_pid": 700007,
+  "base_name": "麒麟指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700108,
+  "mlc_name": "权智指环（梅柳真）",
+  "base_pid": 700008,
+  "base_name": "权智指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700109,
+  "mlc_name": "圣冠指环（梅柳真）",
+  "base_pid": 700009,
+  "base_name": "圣冠指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700110,
+  "mlc_name": "磬华指环（梅柳真）",
+  "base_pid": 700010,
+  "base_name": "磬华指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700111,
+  "mlc_name": "元始指环（梅柳真）",
+  "base_pid": 700011,
+  "base_name": "元始指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700112,
+  "mlc_name": "玉弹指环（梅柳真）",
+  "base_pid": 700012,
+  "base_name": "玉弹指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700113,
+  "mlc_name": "太极指环（梅柳真）",
+  "base_pid": 700013,
+  "base_name": "太极指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700114,
+  "mlc_name": "潜能之戒（梅柳真）",
+  "base_pid": 700014,
+  "base_name": "潜能之戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700115,
+  "mlc_name": "天战之戒（梅柳真）",
+  "base_pid": 700015,
+  "base_name": "天战之戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700116,
+  "mlc_name": "墨灵环（梅柳真）",
+  "base_pid": 700016,
+  "base_name": "墨灵环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700117,
+  "mlc_name": "神力之环（梅柳真）",
+  "base_pid": 700017,
+  "base_name": "神力之环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700118,
+  "mlc_name": "死灵之环（梅柳真）",
+  "base_pid": 700018,
+  "base_name": "死灵之环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700119,
+  "mlc_name": "神指环（梅柳真）",
+  "base_pid": 700019,
+  "base_name": "神指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700123,
+  "mlc_name": "玉麟指环（梅柳真）",
+  "base_pid": 700023,
+  "base_name": "玉麟指环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700124,
+  "mlc_name": "血红戒指-碎（梅柳真）",
+  "base_pid": 700024,
+  "base_name": "血红戒指-碎",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700125,
+  "mlc_name": "狱魔戒指-碎（梅柳真）",
+  "base_pid": 700025,
+  "base_name": "狱魔戒指-碎",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700126,
+  "mlc_name": "傲天戒指-碎（梅柳真）",
+  "base_pid": 700026,
+  "base_name": "傲天戒指-碎",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700127,
+  "mlc_name": "星辰戒指-碎（梅柳真）",
+  "base_pid": 700027,
+  "base_name": "星辰戒指-碎",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700129,
+  "mlc_name": "绯蓝戒指-(碎)（梅柳真）",
+  "base_pid": 700029,
+  "base_name": "绯蓝戒指-(碎)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700133,
+  "mlc_name": "黑月戒指碎片-(碎)(梅柳真)",
+  "base_pid": 700133,
+  "base_name": "黑月戒指碎片-(碎)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700134,
+  "mlc_name": "黑月戒指-(魔)(梅柳真)",
+  "base_pid": 700134,
+  "base_name": "黑月戒指-(魔)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700135,
+  "mlc_name": "黑月戒指-(碎)(梅柳真)",
+  "base_pid": 700135,
+  "base_name": "黑月戒指-(碎)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700136,
+  "mlc_name": "青玄戒指-(魔)(梅柳真)",
+  "base_pid": 700136,
+  "base_name": "青玄戒指-(魔)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700137,
+  "mlc_name": "青玄戒指-(碎)(梅柳真)",
+  "base_pid": 700137,
+  "base_name": "青玄戒指-(碎)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700138,
+  "mlc_name": "鸿轩戒指-(魔)(梅柳真)",
+  "base_pid": 700138,
+  "base_name": "鸿轩戒指-(魔)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700139,
+  "mlc_name": "鸿轩戒指-(碎)(梅柳真)",
+  "base_pid": 700139,
+  "base_name": "鸿轩戒指-(碎)(梅柳真)",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700802,
+  "mlc_name": "素心环（梅柳真）",
+  "base_pid": 700801,
+  "base_name": "素心环",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700902,
+  "mlc_name": "乾坤戒（梅柳真）",
+  "base_pid": 700900,
+  "base_name": "乾坤戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700922,
+  "mlc_name": "10周年出尘戒（梅柳真） - 红",
+  "base_pid": 700912,
+  "base_name": "10周年出尘戒 - 红",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700923,
+  "mlc_name": "10周年出尘戒（梅柳真） - 绿",
+  "base_pid": 700913,
+  "base_name": "10周年出尘戒 - 绿",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700924,
+  "mlc_name": "10周年出尘戒（梅柳真） - 黑",
+  "base_pid": 700914,
+  "base_name": "10周年出尘戒 - 黑",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700925,
+  "mlc_name": "10周年出尘戒（梅柳真） - 银",
+  "base_pid": 700915,
+  "base_name": "10周年出尘戒 - 银",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700926,
+  "mlc_name": "10周年出尘戒（梅柳真） - 金",
+  "base_pid": 700916,
+  "base_name": "10周年出尘戒 - 金",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 700927,
+  "mlc_name": "玄冰之戒（梅柳真）",
+  "base_pid": 700907,
+  "base_name": "玄冰之戒",
+  "reside2": 10
+ },
+ {
+  "mlc_pid": 800101,
+  "mlc_name": "无名短靴（梅柳真）",
+  "base_pid": 800001,
+  "base_name": "无名短靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800102,
+  "mlc_name": "青衣短靴（梅柳真）",
+  "base_pid": 800002,
+  "base_name": "青衣短靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800103,
+  "mlc_name": "皮短靴（梅柳真）",
+  "base_pid": 800003,
+  "base_name": "皮短靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800104,
+  "mlc_name": "无名长靴（梅柳真）",
+  "base_pid": 800004,
+  "base_name": "无名长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800105,
+  "mlc_name": "皮长靴（梅柳真）",
+  "base_pid": 800005,
+  "base_name": "皮长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800106,
+  "mlc_name": "龙虎长靴（梅柳真）",
+  "base_pid": 801006,
+  "base_name": "龙虎长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800107,
+  "mlc_name": "封神长靴（梅柳真）",
+  "base_pid": 801007,
+  "base_name": "封神长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800108,
+  "mlc_name": "昊天长靴（梅柳真）",
+  "base_pid": 801008,
+  "base_name": "昊天长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800109,
+  "mlc_name": "御风神靴（梅柳真）",
+  "base_pid": 801009,
+  "base_name": "御风神靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800110,
+  "mlc_name": "月神长靴（梅柳真）",
+  "base_pid": 801010,
+  "base_name": "月神长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800111,
+  "mlc_name": "天灵长靴（梅柳真）",
+  "base_pid": 801011,
+  "base_name": "天灵长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800112,
+  "mlc_name": "龙腾长靴（梅柳真）",
+  "base_pid": 801012,
+  "base_name": "龙腾长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800113,
+  "mlc_name": "武皇长靴（梅柳真）",
+  "base_pid": 801013,
+  "base_name": "武皇长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800114,
+  "mlc_name": "天授战靴（梅柳真）",
+  "base_pid": 801014,
+  "base_name": "天授战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800115,
+  "mlc_name": "天尊战靴（梅柳真）",
+  "base_pid": 801015,
+  "base_name": "天尊战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800116,
+  "mlc_name": "天元战靴（梅柳真）",
+  "base_pid": 801016,
+  "base_name": "天元战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800117,
+  "mlc_name": "真-天元战靴（梅柳真）",
+  "base_pid": 801017,
+  "base_name": "真-天元战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800118,
+  "mlc_name": "轩舞长靴（梅柳真）",
+  "base_pid": 801018,
+  "base_name": "轩舞长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800119,
+  "mlc_name": "真-轩舞长靴（梅柳真）",
+  "base_pid": 801019,
+  "base_name": "真-轩舞长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800120,
+  "mlc_name": "浩天靴子(梅柳真)",
+  "base_pid": 800120,
+  "base_name": "浩天靴子(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800121,
+  "mlc_name": "真-浩天靴子(梅柳真)",
+  "base_pid": 800121,
+  "base_name": "真-浩天靴子(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800122,
+  "mlc_name": "神海长靴(梅柳真)",
+  "base_pid": 800122,
+  "base_name": "神海长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800123,
+  "mlc_name": "真-神海长靴(梅柳真)",
+  "base_pid": 800123,
+  "base_name": "真-神海长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800124,
+  "mlc_name": "神皇长靴(梅柳真)",
+  "base_pid": 800124,
+  "base_name": "神皇长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 800125,
+  "mlc_name": "真-神皇长靴(梅柳真)",
+  "base_pid": 800125,
+  "base_name": "真-神皇长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802106,
+  "mlc_name": "破天长靴（梅柳真）",
+  "base_pid": 802006,
+  "base_name": "破天长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802107,
+  "mlc_name": "赤龙长靴（梅柳真）",
+  "base_pid": 802007,
+  "base_name": "赤龙长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802108,
+  "mlc_name": "雪天长靴（梅柳真）",
+  "base_pid": 802008,
+  "base_name": "雪天长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802109,
+  "mlc_name": "地藏冥靴（梅柳真）",
+  "base_pid": 802009,
+  "base_name": "地藏冥靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802110,
+  "mlc_name": "凝血长靴（梅柳真）",
+  "base_pid": 802010,
+  "base_name": "凝血长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802111,
+  "mlc_name": "魔灵长靴（梅柳真）",
+  "base_pid": 802011,
+  "base_name": "魔灵长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802112,
+  "mlc_name": "炎魔长靴（梅柳真）",
+  "base_pid": 802012,
+  "base_name": "炎魔长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802114,
+  "mlc_name": "焚天战靴（梅柳真）",
+  "base_pid": 802014,
+  "base_name": "焚天战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802115,
+  "mlc_name": "邪尊战靴（梅柳真）",
+  "base_pid": 802015,
+  "base_name": "邪尊战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802116,
+  "mlc_name": "邪元战靴（梅柳真）",
+  "base_pid": 802016,
+  "base_name": "邪元战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802117,
+  "mlc_name": "真-邪元战靴（梅柳真）",
+  "base_pid": 802017,
+  "base_name": "真-邪元战靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802118,
+  "mlc_name": "赤夜长靴（梅柳真）",
+  "base_pid": 802018,
+  "base_name": "赤夜长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802119,
+  "mlc_name": "真-赤夜长靴（梅柳真）",
+  "base_pid": 802019,
+  "base_name": "真-赤夜长靴",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802120,
+  "mlc_name": "魔渊靴子(梅柳真)",
+  "base_pid": 802120,
+  "base_name": "魔渊靴子(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802121,
+  "mlc_name": "真-魔渊靴子(梅柳真)",
+  "base_pid": 802121,
+  "base_name": "真-魔渊靴子(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802122,
+  "mlc_name": "魔焰长靴(梅柳真)",
+  "base_pid": 802122,
+  "base_name": "魔焰长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802123,
+  "mlc_name": "真-魔焰长靴(梅柳真)",
+  "base_pid": 802123,
+  "base_name": "真-魔焰长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802124,
+  "mlc_name": "魔帝长靴(梅柳真)",
+  "base_pid": 802124,
+  "base_name": "魔帝长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 802125,
+  "mlc_name": "真-魔帝长靴(梅柳真)",
+  "base_pid": 802125,
+  "base_name": "真-魔帝长靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 900024,
+  "mlc_name": "梅柳真(活动)",
+  "base_pid": 900024,
+  "base_name": "梅柳真(活动)",
+  "reside2": 12
+ },
+ {
+  "mlc_pid": 1500102,
+  "mlc_name": "青铜护手-恶灵[5]（梅柳真）",
+  "base_pid": 1500002,
+  "base_name": "青铜护手-恶灵[5]",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1500104,
+  "mlc_name": "罗汉护手-恶灵[5]（梅柳真）",
+  "base_pid": 1500004,
+  "base_name": "罗汉护手-恶灵[5]",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1500107,
+  "mlc_name": "昊天护手-恶灵[5]（梅柳真）",
+  "base_pid": 1501007,
+  "base_name": "昊天护手-恶灵[5]",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1500109,
+  "mlc_name": "凝血护手-恶灵[5]（梅柳真）",
+  "base_pid": 1502009,
+  "base_name": "凝血护手-恶灵[5]",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1500111,
+  "mlc_name": "龙腾护手-恶灵[5]（梅柳真）",
+  "base_pid": 1501011,
+  "base_name": "龙腾护手-恶灵[5]",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1500114,
+  "mlc_name": "天尊护手-超越（梅柳真）",
+  "base_pid": 1501014,
+  "base_name": "天尊护手-超越",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1800103,
+  "mlc_name": "皮短靴-恶灵[5]（梅柳真）",
+  "base_pid": 1800003,
+  "base_name": "皮短靴-恶灵[5]",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 1800105,
+  "mlc_name": "皮长靴-恶灵[5]（梅柳真）",
+  "base_pid": 1800005,
+  "base_name": "皮长靴-恶灵[5]",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 1800108,
+  "mlc_name": "昊天长靴-恶灵[5]（梅柳真）",
+  "base_pid": 1801008,
+  "base_name": "昊天长靴-恶灵[5]",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 1800110,
+  "mlc_name": "凝血长靴-恶灵[5]（梅柳真）",
+  "base_pid": 1802010,
+  "base_name": "凝血长靴-恶灵[5]",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 1800112,
+  "mlc_name": "龙腾长靴-恶灵[5]（梅柳真）",
+  "base_pid": 1801012,
+  "base_name": "龙腾长靴-恶灵[5]",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 1800114,
+  "mlc_name": "天授战靴-高手（梅柳真）",
+  "base_pid": 1801014,
+  "base_name": "天授战靴-高手",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 1800115,
+  "mlc_name": "天尊战靴-超越（梅柳真）",
+  "base_pid": 1801015,
+  "base_name": "天尊战靴-超越",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 400200350,
+  "mlc_name": "南天朱雀弓（梅柳真）",
+  "base_pid": 400200310,
+  "base_name": "南天朱雀弓",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200360,
+  "mlc_name": "朱雀覆火（梅柳真）",
+  "base_pid": 400200320,
+  "base_name": "朱雀覆火",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200361,
+  "mlc_name": "真-朱雀覆火（梅柳真）",
+  "base_pid": 400200321,
+  "base_name": "真-朱雀覆火",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200362,
+  "mlc_name": "黑声朱雀弓（梅柳真）",
+  "base_pid": 400200322,
+  "base_name": "黑声朱雀弓",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200363,
+  "mlc_name": "真-黑声朱雀弓（梅柳真）",
+  "base_pid": 400200323,
+  "base_name": "真-黑声朱雀弓",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200365,
+  "mlc_name": "飞流朱雀弓（梅柳真）",
+  "base_pid": 400200325,
+  "base_name": "飞流朱雀弓",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200366,
+  "mlc_name": "真-飞流朱雀弓（梅柳真）",
+  "base_pid": 400200326,
+  "base_name": "真-飞流朱雀弓",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200367,
+  "mlc_name": "天雷朱雀弓(梅柳真)",
+  "base_pid": 400200367,
+  "base_name": "天雷朱雀弓(梅柳真)",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200368,
+  "mlc_name": "真-天雷朱雀弓(梅柳真)",
+  "base_pid": 400200368,
+  "base_name": "真-天雷朱雀弓(梅柳真)",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200369,
+  "mlc_name": "黑炼朱雀弓(梅柳真)",
+  "base_pid": 400200369,
+  "base_name": "黑炼朱雀弓(梅柳真)",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400200370,
+  "mlc_name": "真-黑炼朱雀弓(梅柳真)",
+  "base_pid": 400200370,
+  "base_name": "真-黑炼朱雀弓(梅柳真)",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400204000,
+  "mlc_name": "竹弓（梅柳真）",
+  "base_pid": 400200001,
+  "base_name": "竹弓",
+  "reside2": 4
+ },
+ {
+  "mlc_pid": 400303077,
+  "mlc_name": "敖天御龙铠(梅柳真)",
+  "base_pid": 400303077,
+  "base_name": "敖天御龙铠(梅柳真)",
+  "reside2": 1
+ },
+ {
+  "mlc_pid": 400303078,
+  "mlc_name": "真-敖天御龙铠(梅柳真)",
+  "base_pid": 400303078,
+  "base_name": "真-敖天御龙铠(梅柳真)",
+  "reside2": 1
+ },
+ {
+  "mlc_pid": 400303079,
+  "mlc_name": "敖天古龙铠(梅柳真)",
+  "base_pid": 400303079,
+  "base_name": "敖天古龙铠(梅柳真)",
+  "reside2": 1
+ },
+ {
+  "mlc_pid": 400303080,
+  "mlc_name": "真-敖天古龙铠(梅柳真)",
+  "base_pid": 400303080,
+  "base_name": "真-敖天古龙铠(梅柳真)",
+  "reside2": 1
+ },
+ {
+  "mlc_pid": 400403078,
+  "mlc_name": "御龙甲(梅柳真)",
+  "base_pid": 400403078,
+  "base_name": "御龙甲(梅柳真)",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400403079,
+  "mlc_name": "真-御龙甲(梅柳真)",
+  "base_pid": 400403079,
+  "base_name": "真-御龙甲(梅柳真)",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400403080,
+  "mlc_name": "古龙甲(梅柳真)",
+  "base_pid": 400403080,
+  "base_name": "古龙甲(梅柳真)",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400403081,
+  "mlc_name": "真-古龙甲(梅柳真)",
+  "base_pid": 400403081,
+  "base_name": "真-古龙甲(梅柳真)",
+  "reside2": 6
+ },
+ {
+  "mlc_pid": 400503077,
+  "mlc_name": "御龙护手(梅柳真)",
+  "base_pid": 400503077,
+  "base_name": "御龙护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 400503078,
+  "mlc_name": "真-御龙护手(梅柳真)",
+  "base_pid": 400503078,
+  "base_name": "真-御龙护手(梅柳真)",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 400803077,
+  "mlc_name": "御龙战靴(梅柳真)",
+  "base_pid": 400803077,
+  "base_name": "御龙战靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 400803078,
+  "mlc_name": "真-御龙战靴(梅柳真)",
+  "base_pid": 400803078,
+  "base_name": "真-御龙战靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 400803079,
+  "mlc_name": "古龙战靴(梅柳真)",
+  "base_pid": 400803079,
+  "base_name": "古龙战靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 400803080,
+  "mlc_name": "真-古龙战靴(梅柳真)",
+  "base_pid": 400803080,
+  "base_name": "真-古龙战靴(梅柳真)",
+  "reside2": 5
+ },
+ {
+  "mlc_pid": 605001001,
+  "mlc_name": "精钢环（灵兽专用）（梅柳真）",
+  "base_pid": 605000001,
+  "base_name": "精钢环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001101,
+  "mlc_name": "紫铜环（灵兽专用）（梅柳真）",
+  "base_pid": 605000101,
+  "base_name": "紫铜环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001102,
+  "mlc_name": "冰玉珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000102,
+  "base_name": "冰玉珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001103,
+  "mlc_name": "翡翠珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000103,
+  "base_name": "翡翠珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001104,
+  "mlc_name": "紫玉珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000104,
+  "base_name": "紫玉珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001201,
+  "mlc_name": "琥珀珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000201,
+  "base_name": "琥珀珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001202,
+  "mlc_name": "蓝翎珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000202,
+  "base_name": "蓝翎珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001203,
+  "mlc_name": "铂金珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000203,
+  "base_name": "铂金珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001204,
+  "mlc_name": "紫金珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000204,
+  "base_name": "紫金珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001301,
+  "mlc_name": "黄玉珠环（灵兽专用）（梅柳真）",
+  "base_pid": 605000301,
+  "base_name": "黄玉珠环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001302,
+  "mlc_name": "蓝宝石环（灵兽专用）（梅柳真）",
+  "base_pid": 605000302,
+  "base_name": "蓝宝石环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001303,
+  "mlc_name": "祖母绿环（灵兽专用）（梅柳真）",
+  "base_pid": 605000303,
+  "base_name": "祖母绿环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 605001304,
+  "mlc_name": "红宝石环（灵兽专用）（梅柳真）",
+  "base_pid": 605000304,
+  "base_name": "红宝石环（灵兽专用）",
+  "reside2": 2
+ },
+ {
+  "mlc_pid": 1000001209,
+  "mlc_name": "[梅柳真] 武功秘笈-(升天5式武功)",
+  "base_pid": 1000001209,
+  "base_name": "[梅柳真] 武功秘笈-(升天5式武功)",
+  "reside2": 1792
+ },
+ {
+  "mlc_pid": 1000001221,
+  "mlc_name": "气功秘笈([升天5式]梅柳真-致残",
+  "base_pid": 1000001221,
+  "base_name": "气功秘笈([升天5式]梅柳真-致残",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001234,
+  "mlc_name": "[梅柳真] 气功秘笈书([升天5式]-魔魂复苏)",
+  "base_pid": 1000001234,
+  "base_name": "[梅柳真] 气功秘笈书([升天5式]-魔魂复苏)",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001355,
+  "mlc_name": "气功秘笈([升天6式]梅柳真-化险为夷)",
+  "base_pid": 1000001355,
+  "base_name": "气功秘笈([升天6式]梅柳真-化险为夷)",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001470,
+  "mlc_name": "气功秘笈([升天6式]梅柳真-精金百炼)",
+  "base_pid": 1000001470,
+  "base_name": "气功秘笈([升天6式]梅柳真-精金百炼)",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001483,
+  "mlc_name": "气功秘笈([升天6式]梅柳真-血气方刚)",
+  "base_pid": 1000001483,
+  "base_name": "气功秘笈([升天6式]梅柳真-血气方刚)",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001523,
+  "mlc_name": "气功秘笈（梅柳真-愤怒爆发）",
+  "base_pid": 1000001523,
+  "base_name": "气功秘笈（梅柳真-愤怒爆发）",
+  "reside2": 0
+ },
+ {
+  "mlc_pid": 1000001524,
+  "mlc_name": "气功秘笈（[升天1式]梅柳真-玄武雷电）",
+  "base_pid": 1000001524,
+  "base_name": "气功秘笈（[升天1式]梅柳真-玄武雷电）",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001525,
+  "mlc_name": "气功秘笈（[升天2式]梅柳真-玄武诅咒）",
+  "base_pid": 1000001525,
+  "base_name": "气功秘笈（[升天2式]梅柳真-玄武诅咒）",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001526,
+  "mlc_name": "气功秘笈（[升天3式]梅柳真-杀人鬼）",
+  "base_pid": 1000001526,
+  "base_name": "气功秘笈（[升天3式]梅柳真-杀人鬼）",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001527,
+  "mlc_name": "气功秘笈（[升天4式]梅柳真-烈日炎炎）",
+  "base_pid": 1000001527,
+  "base_name": "气功秘笈（[升天4式]梅柳真-烈日炎炎）",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001528,
+  "mlc_name": "气功秘笈（[升天4式]梅柳真-满月狂风）",
+  "base_pid": 1000001528,
+  "base_name": "气功秘笈（[升天4式]梅柳真-满月狂风）",
+  "reside2": 19
+ },
+ {
+  "mlc_pid": 1000001529,
+  "mlc_name": "武功秘笈（障力恢复七式）（梅柳真/共用/100）",
+  "base_pid": 1000001529,
+  "base_name": "武功秘笈（障力恢复七式）（梅柳真/共用/100）",
+  "reside2": 1792
+ },
+ {
+  "mlc_pid": 1000001530,
+  "mlc_name": "武功秘笈（浴火连矢）（梅柳真/共用/104）",
+  "base_pid": 1000001530,
+  "base_name": "武功秘笈（浴火连矢）（梅柳真/共用/104）",
+  "reside2": 1792
+ },
+ {
+  "mlc_pid": 1000001531,
+  "mlc_name": "武功秘笈（浴火爆裂）（梅柳真/共用/108）",
+  "base_pid": 1000001531,
+  "base_name": "武功秘笈（浴火爆裂）（梅柳真/共用/108）",
+  "reside2": 1792
+ },
+ {
+  "mlc_pid": 1000001536,
+  "mlc_name": "银光箭头（梅柳真）",
+  "base_pid": 1000001641,
+  "base_name": "银光箭头",
+  "reside2": 13
+ },
+ {
+  "mlc_pid": 1000001537,
+  "mlc_name": "金光箭头（梅柳真）",
+  "base_pid": 1000001642,
+  "base_name": "金光箭头",
+  "reside2": 13
+ },
+ {
+  "mlc_pid": 1000001538,
+  "mlc_name": "百花箭头（梅柳真）",
+  "base_pid": 1000001643,
+  "base_name": "百花箭头",
+  "reside2": 13
+ },
+ {
+  "mlc_pid": 1000001539,
+  "mlc_name": "古代箭头（梅柳真）",
+  "base_pid": 1000001644,
+  "base_name": "古代箭头",
+  "reside2": 13
+ },
+ {
+  "mlc_pid": 1000001540,
+  "mlc_name": "玄武羽毛箭头（梅柳真）",
+  "base_pid": 1000001645,
+  "base_name": "玄武羽毛箭头",
+  "reside2": 13
+ },
+ {
+  "mlc_pid": 1008001071,
+  "mlc_name": "幸运符(5%)(梅柳真)",
+  "base_pid": 1008001071,
+  "base_name": "幸运符(5%)(梅柳真)",
+  "reside2": 18
+ },
+ {
+  "mlc_pid": 1008001072,
+  "mlc_name": "幸运符(10%)(梅柳真)",
+  "base_pid": 1008001072,
+  "base_name": "幸运符(10%)(梅柳真)",
+  "reside2": 18
+ },
+ {
+  "mlc_pid": 1008001073,
+  "mlc_name": "幸运符(15%)(梅柳真)",
+  "base_pid": 1008001073,
+  "base_name": "幸运符(15%)(梅柳真)",
+  "reside2": 18
+ },
+ {
+  "mlc_pid": 1008001074,
+  "mlc_name": "幸运符(20%)(梅柳真)",
+  "base_pid": 1008001074,
+  "base_name": "幸运符(20%)(梅柳真)",
+  "reside2": 18
+ }
+]

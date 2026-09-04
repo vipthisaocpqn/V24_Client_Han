@@ -419,3 +419,18 @@ SELECT TOP 20 OriginalText, VietnameseText FROM dbo.GAME_TEXT_VI WHERE SourceTab
 UPDATE dbo.GAME_TEXT_VI SET IsApproved=1 WHERE SourceTable='TBL_XWWL_ITEM' AND IsApproved=0;
 ```
 Sau duyệt chỉ cần restart GS (bảng được nạp lúc启动 qua `GameTextLocalization.Load()`). GM Tool sẽ hiển thị đúng tên client đang thấy trong game — kể cả các tên client "lệch" tên Trung server, vì đó chính là chân trị client hiển thị cho người chơi.
+
+### 10.4 Làm rõ số liệu 13.442 / 12.094 / 10.357 (user hỏi đúng)
+
+3 con số là 3 tập khác nhau:
+
+- **13.442 = tên tiếng Việt có trong YBi.cfg client** (13.366 PID duy nhất — 76 PID client dùng 2 lần cho bản thường/bản đặc biệt).
+- **12.094 = item trong DB server** (TBL_XWWL_ITEM) — tập độc lập, client không biết hết.
+- **Giao 2 tập: 10.629 PID.**
+
+Không nạp được phần còn lại vì 2 nhóm:
+
+1. **2.737 chỉ client có, server không có**: phân tích mẫu cho thấy toàn item bản gốc client server này không dùng — bản khóa (`Khuyên Bá Vương (khóa)`), trang phục 2014/Inuit/trượt băng, hộp hỗ trợ tân thủ, vật phẩm sự kiện. Quét toàn bộ dữ liệu người chơi (túi + trang bị + 3 bảng kho): **0 item nào thuộc nhóm này đang tồn tại** → không có chỗ gắn tên, cũng không ai gặp. Nhận định của GM: đây là các item client bổ sung sẵn — muốn dùng thì server phải tạo record đủ thuộc tính (đã xuất `GS/client_only_items.csv` 2.737 dòng kèm Level/RESIDE1/AT1/DF lấy từ YBi để tham khảo khi cần thêm vào server).
+2. **272 PID trùng nhưng level/không khớp**: kiểm chứng giả thuyết "item giống + điều kiện khóa" **không đúng** — chỉ 1/229 tên có "(khóa)"; phân bố lệch level rải -149→+159 (chủ yếu +1: 85, +5: 79 — server chỉnh cân bằng; nhóm -99: 7 item chuyển chức Ác Linh server hạ level hiển thị về 1). Nhưng điểm mấu chốt: **client render tên theo PID từ YBi bất kể server chỉnh gì** → tên client vẫn là chân trị hiển thị cho người chơi. Đã nạp nốt 272 (đợt 3).
+
+**Tổng cuối: 10.629/12.094 (87,9%) tên chuẩn client trong GAME_TEXT_VI** — bằng đúng toàn bộ giao 2 tập, không mất item nào. 1.465 còn lại là item server tự thêm (client không có YBi record).

@@ -36156,7 +36156,10 @@ catch (Exception exLog)
 						int jobGuiClient = (int)dBToDataTable.Rows[i]["FLD_JOB"];
 						if (jobGuiClient == 14)
 						{
-							jobGuiClient = 11;
+							// ROUND-15c: hiển thị job 15 (Mảnh Lang) — client YBi có đủ võ công
+							// 750100-103 gốc; map sang 11 (MLC) khiến client load UI MLC nhưng
+							// packet võ công Mảnh Lang → crash (bằng chứng packet log 5/9 6:47).
+							jobGuiClient = 15;
 						}
 						byte[] bytes5 = BitConverter.GetBytes(jobGuiClient);
 						byte[] bytes6 = BitConverter.GetBytes((int)dBToDataTable.Rows[i]["FLD_HP"] / 10);

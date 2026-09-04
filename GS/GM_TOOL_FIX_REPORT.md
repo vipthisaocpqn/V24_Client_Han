@@ -333,3 +333,44 @@ Với HSD: tool không hề có chức năng sửa HSD item đã có — overloa
 - `dotnet build x86 Debug`: 0 error, đã deploy `bin/Debug/net461/`.
 - Sửa file: `LoaiVatPham.cs` (setter), `ItemInfo.cs` + `ItemInfo.Designer.cs` (hàng HSD + handler), `HPHCreateItem.cs` (case 8 option + soul).
 - Runtime test: (1) add nhẫn + option 1-2 + soul trung → mặc lên người kiểm tra stat + hiệu ứng soul; (2) bấm ô item → Khóa → Mở khóa → kéo item được ngay; (3) Sửa HSD 30 ngày rồi Sửa HSD 0 → item hết hạn/không hết hạn đúng.
+
+---
+
+## 9. Round 9 — HSD khi add không ăn; tên tiếng Việt trên tool (2026-09-04 chiều)
+
+### 9.1 HSD khi add không tác dụng
+
+**Cách tìm ra — đối chứng DB**: item add lúc 12:23-12:24 (slot 1 khuyên tai CH+10, slot 8) **không có KSSJ/JSSJ** trong `FLD_ITEM`. Log tool chỉ ghi "Slot: N" nên không tra được tham số đã truyền.
+
+**Nguyên nhân gốc (UX, không phải server)**: checkbox **"Vĩnh viễn" (`chkNoExpiry`) mặc định ticked**; công thức `hsd = chkNoExpiry.Checked ? -1 : int.Parse(txtHSD.Text)` — còn tick là hsd luôn = -1 **bất chấp ô ngày có số**. Ô ngày khi đó bị disable (màu xám) nên khó nhận ra là đang bị chặn. User tick "Vật phẩm khóa" + nhập ngày nhưng Vĩnh viễn vẫn tick → item khóa nhưng không bao giờ dính HSD. Đó chính xác là dữ liệu thấy trong DB.
+
+**Fix (3 điểm)**:
+1. `TxtHSD_TextChanged` (đã có sẵn handler rỗng trong Designer từ trước — chỉ cần điền code): **nhập số > 0 vào ô ngày → tự BỎ tick Vĩnh viễn** → hsd theo số ngày ngay.
+2. Nhãn checkbox đổi thành **"Vĩnh viễn (bỏ tick = dùng HSD)"** cho rõ nghĩa.
+3. **Log đầy đủ tham số mỗi lần add**: item, cbType, soluong, m0-m4, soul, TuLinh, khoa, hsd + trạng thái (Vĩnh viễn/có HSD) — lần sau user báo item sai là tra log ngay được.
+
+### 9.2 Tên tiếng Việt trên tool (yêu cầu dùng ybi.cfg)
+
+**Phân tích ybi.cfg**: file nằm ở `D:\V24 cu\YulgangOnline\Client\YBi.cfg` (45MB). Bóc hex: header `h1=4688, h2=151001 (φ 2015-10-01), key 04 08 10 14`; thân file **15.5% byte khác 0 nhưng không có bất kỳ chuỗi UTF-16LE/GBK/ASCII đọc được nào** (quét toàn file bằng regex 3 kiểu encoding) → file được **mã hóa/nén riêng của client**, không bóc trực tiếp được trong khuôn khổ vòng này. Muốn lấy đúng bảng tên client phải dump từ memory client đang chạy hoặc reverse routine giải mã của YGOnline.exe — để dành hướng riêng.
+
+**Phát hiện thay thế tốt hơn**: server **đã có sẵn toàn bộ hạ tầng hiển thị tên tiếng Việt** từ commit `799016c1` (lớp dịch GameTextLocalization):
+- `ItmeClass.ItmeDisplayName` — tên đã dịch, fallback về tên Trung nếu chưa có bản dịch (`World.cs:7626` nạp lúc load item từ bảng `GAME_TEXT_VI` trong PublicDB, cột `IsApproved=1`).
+- `ItmeClass.得到物品显示名称(id)` và `LoaiVatPham.得到物品显示名称()` đã tồn tại — **nhưng GM Tool chưa dùng**.
+
+**Bug thật tìm ra trên đường đi**: dialog ItemInfo **hiện "100204001 (Khá tốt)" — con số ID thay vì tên!** Vì 12 chỗ `new ItemInfo(...)` truyền tham số tên = `itemId.ToString()`.
+
+**Fix**: toàn bộ GM Tool chuyển sang tên hiển thị đã dịch:
+- 12 chỗ `new ItemInfo(...)` — truyền `ItmeClass.得到物品显示名称(...)`.
+- 20 chỗ trong `ItemInfo.cs` (MessageBox xác nhận, log GMTool, thông báo người chơi) — `得到物品名称` → `得到物品显示名称`.
+- 15 chỗ trong `HPHCreateItem.cs` (grid tìm kiếm toàn kho, danh sách pill, log) — tương tự.
+
+**Bộ dịch starter**: seed **39 tên item** đang dùng thật trong game (đối chứng từ túi 2.237 nhân vật — Hỏa Long Đao, khuyên tai/nhẫn/dây chuyền các bộ, pill) vào `GAME_TEXT_VI` với **IsApproved=0** — chờ GM duyệt:
+```sql
+UPDATE dbo.GAME_TEXT_VI SET IsApproved=1 WHERE SourceTable='TBL_XWWL_ITEM' AND IsApproved=0;
+```
+Sau khi duyệt + restart GS: toàn bộ tool hiển thị tiếng Việt. Muốn mở rộng: thêm dòng vào bảng này theo mẫu (SourceDatabase='PublicDB', SourceTable='TBL_XWWL_ITEM', SourceKey=FLD_PID, SourceField='FLD_NAME').
+
+### 9.3 Build + khởi động
+
+- Build 0 error; GS đã restart theo quy trình mới: PID 104140, 3 port 1991/9911/9001 LISTENING, log sạch.
+- Runtime test: (1) nhập số ngày ô HSD → tick Vĩnh viễn tự tắt; add item → trong game thấy dòng giờ hết hạn; (2) GMTool log giờ ghi đầy đủ tham số; (3) bấm ô item → dialog hiện "Hỏa Long Đao (Khá tốt)" thay vì số ID (sau khi duyệt bản dịch).

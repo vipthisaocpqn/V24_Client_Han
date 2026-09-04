@@ -1350,15 +1350,16 @@ namespace ToolGM
             this.txtHSD.Size = new System.Drawing.Size(32, 20);
             this.txtHSD.TabIndex = 25;
             this.txtHSD.Text = "0";
+            this.txtHSD.TextChanged += new System.EventHandler(this.TxtHSD_TextChanged);
             // chkNoExpiry
             this.chkNoExpiry.AutoSize = true;
             this.chkNoExpiry.Checked = true;
             this.chkNoExpiry.CheckState = System.Windows.Forms.CheckState.Checked;
             this.chkNoExpiry.Location = new System.Drawing.Point(46, 121);
             this.chkNoExpiry.Name = "chkNoExpiry";
-            this.chkNoExpiry.Size = new System.Drawing.Size(62, 17);
+            this.chkNoExpiry.Size = new System.Drawing.Size(120, 17);
             this.chkNoExpiry.TabIndex = 26;
-            this.chkNoExpiry.Text = "Vĩnh viễn";
+            this.chkNoExpiry.Text = "Vĩnh viễn (bỏ tick = dùng HSD)";
             this.chkNoExpiry.UseVisualStyleBackColor = true;
             this.chkNoExpiry.CheckedChanged += new System.EventHandler(this.ChkNoExpiry_CheckedChanged);
             // 

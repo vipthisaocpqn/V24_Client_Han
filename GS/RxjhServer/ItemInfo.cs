@@ -529,7 +529,7 @@ namespace RxjhServer
             {
                 bool bindMoi = !vp.物品绑定;
                 string hanhDong = bindMoi ? "KHÓA" : "MỞ KHÓA";
-                if (MessageBox.Show("Bạn có chắc muốn " + hanhDong + " [" + ItmeClass.得到物品名称(ItemID) + "]?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                if (MessageBox.Show("Bạn có chắc muốn " + hanhDong + " [" + ItmeClass.得到物品显示名称(ItemID) + "]?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 {
                     return;
                 }
@@ -538,8 +538,8 @@ namespace RxjhServer
                 // Refresh theo kho dung mot mapping duy nhat (ItemStorageResolver).
                 ItemStorageResolver.Refresh(Player, LoaiKho);
                 Player.LuuDuLieuNhanVat();
-                logo.GMToolLog("[Tool GM] " + hanhDong + " [" + ItmeClass.得到物品名称(ItemID) + "] cua " + Player.UserName);
-                Player.系统提示(hanhDong + " thành công vật phẩm [" + ItmeClass.得到物品名称(ItemID) + "]", 10, "Hệ thống");
+                logo.GMToolLog("[Tool GM] " + hanhDong + " [" + ItmeClass.得到物品显示名称(ItemID) + "] cua " + Player.UserName);
+                Player.系统提示(hanhDong + " thành công vật phẩm [" + ItmeClass.得到物品显示名称(ItemID) + "]", 10, "Hệ thống");
                 MessageBox.Show(hanhDong + " item thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 lblKhoa.Visible = bindMoi;
             }
@@ -569,7 +569,7 @@ namespace RxjhServer
             }
             try
             {
-                string tenItem = ItmeClass.得到物品名称(ItemID);
+                string tenItem = ItmeClass.得到物品显示名称(ItemID);
                 string moTa = (soNgay == 0) ? "VĨNH VIỄN (xóa hạn sử dụng)" : ("hạn " + soNgay + " ngày kể từ bây giờ");
                 if (MessageBox.Show("Đặt [" + tenItem + "] thành " + moTa + "?", "Xác nhận sửa HSD", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 {
@@ -628,7 +628,7 @@ namespace RxjhServer
                     MessageBox.Show("Túi đồ người chơi đã đầy, không thể clone!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                string tenItem = ItmeClass.得到物品名称(itemId);
+                string tenItem = ItmeClass.得到物品显示名称(itemId);
                 if (MessageBox.Show("Sao chép [" + tenItem + "] (M0-M4: " + vp.FLD_MAGIC0 + ", " + vp.FLD_MAGIC1 + ", " + vp.FLD_MAGIC2 + ", " + vp.FLD_MAGIC3 + ", " + vp.FLD_MAGIC4 + ")\nvào ô trống " + slotTrong + " của túi đồ?", "Xác nhận Clone", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 {
                     return;
@@ -679,7 +679,7 @@ namespace RxjhServer
                     MessageBox.Show("Option 1-4 phải là số nguyên!", "Lỗi nhập", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                string tenItem = ItmeClass.得到物品名称(ItemID);
+                string tenItem = ItmeClass.得到物品显示名称(ItemID);
                 if (MessageBox.Show("Ghi đè thuộc tính [" + tenItem + "]?\nCường+: " + cuongHoaMoi + " | Tỉnh ngộ: " + tinhNgoMoi + " | Trung cấp: " + trungCapMoi + "\nM1: " + m1 + " | M2: " + m2 + " | M3: " + m3 + " | M4: " + m4, "Xác nhận ghi đè", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 {
                     return;
@@ -738,7 +738,7 @@ namespace RxjhServer
                 {
                     if (LoaiKho != ItemStorageResolver.QuestInventory && ItemStorageResolver.Clear(Player, LoaiKho, index))
                     {
-                        logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] kho " + LoaiKho + " o " + index + " cua " + Player.UserName);
+                        logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] kho " + LoaiKho + " o " + index + " cua " + Player.UserName);
                         Player.更新人物数据(Player);
                         Player.更新装备效果();
                         Player.UpdateMoneyAndWeight();
@@ -756,7 +756,7 @@ namespace RxjhServer
                             Player.TrangBiDaMacTrongO[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.InitializeEquippedItems();
                             Player.更新装备效果();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi trang bi dang mac o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi trang bi dang mac o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa một vật phẩm trên người của bạn .", 10, "Hệ thống");
                             break;
 
@@ -765,7 +765,7 @@ namespace RxjhServer
                             Player.TrangBiOHoTro[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.InitializeEquippedItems();
                             Player.更新装备效果();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item đồ phụ ở ô thứ " + (index + 1), 10, "Hệ thống");
                             break;
 
@@ -775,7 +775,7 @@ namespace RxjhServer
                             Player.初始化装备篮包裹();
                             Player.更新人物数据(Player);
                             Player.LuuDuLieuNhanVat();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi đồ của bạn", 10, "Hệ thống");
                             break;
 
@@ -785,7 +785,7 @@ namespace RxjhServer
                             Player.KhoLuuRieng[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化个人仓库();
                             Player.初始化综合仓库();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong kho riêng của bạn", 10, "Hệ thống");
                             break;
 
@@ -794,7 +794,7 @@ namespace RxjhServer
                             Player.KhoLuuChung[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化个人仓库();
                             Player.初始化综合仓库();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong kho chung của bạn", 10, "Hệ thống");
                             break;
 
@@ -803,7 +803,7 @@ namespace RxjhServer
                             Player.VatPhamNhiemVu[index].物品ID = 0;
                             Player.VatPhamNhiemVu[index].物品数量 = 0;
                             Player.初始化装备篮包裹();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi nhiệm vụ của bạn", 10, "Hệ thống");
                             break;
 
@@ -814,7 +814,7 @@ namespace RxjhServer
                                 Player.人物灵兽.宠物装备栏[index].物品_byte = new byte[World.数据库单个物品大小];
                                 Player.更新灵兽初始话装备篮包裹();
                             }
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi đồ pet của bạn", 10, "Hệ thống");
                             break;
 
@@ -822,7 +822,7 @@ namespace RxjhServer
                             tenKho = "kho pet";
                             Player.灵宠仓库[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化灵宠仓库();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong kho pet của bạn", 10, "Hệ thống");
                             break;
 
@@ -830,7 +830,7 @@ namespace RxjhServer
                             tenKho = "trang bị thần";
                             Player.TrangBiONgoc[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.更新装备效果();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi trang bi than o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi trang bi than o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa trang bị thần ở ô thứ " + (index + 1) + " của bạn", 10, "Hệ thống");
                             break;
 
@@ -838,7 +838,7 @@ namespace RxjhServer
                             tenKho = "túi áo choàng";
                             Player.BaLoAoChoang[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化披风行囊();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi áo choàng của bạn", 10, "Hệ thống");
                             break;
 
@@ -846,7 +846,7 @@ namespace RxjhServer
                             tenKho = "túi hợp tổ";
                             Player.TuiBaLoHangTapHoa[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化装备篮包裹();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi hợp tổ của bạn", 10, "Hệ thống");
                             break;
 
@@ -854,7 +854,7 @@ namespace RxjhServer
                             tenKho = "túi ngọc tinh thần";
                             Player.TuiNgocTinhThan[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化装备篮包裹();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi ngọc tinh thần của bạn", 10, "Hệ thống");
                             break;
 
@@ -862,7 +862,7 @@ namespace RxjhServer
                             tenKho = "kho灵兽";
                             Player.灵兽仓库[index].物品_byte = new byte[World.数据库单个物品大小];
                             Player.初始化灵兽仓库();
-                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
+                            logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong kho灵兽 của bạn", 10, "Hệ thống");
                             break;
 

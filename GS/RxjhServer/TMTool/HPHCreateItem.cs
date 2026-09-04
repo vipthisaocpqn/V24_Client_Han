@@ -278,7 +278,7 @@ namespace ToolGM
                 int itemId = Convert.ToInt32(dgvSearch.Rows[e.RowIndex].Cells["ItemID"].Value);
                 LoaiVatPham vp = LayVatPhamTheoKho(loaiKho, soO);
                 if (vp == null || vp.Get物品ID == 0) return;
-                ItemInfo Info = new ItemInfo(itemId, itemId.ToString(), vp.FLD_FJ_进化, vp.FLD_强化数量, (ItmeClass.GetItmeID(itemId) != null) ? ItmeClass.GetItmeID(itemId).FLD_LEVEL : 0, (ItmeClass.GetItmeID(itemId) != null) ? ItmeClass.GetItmeID(itemId).FLD_ZX : 0, vp.属性1.属性类型, vp.属性1.属性数量, vp.属性2.属性类型, vp.属性2.属性数量, vp.属性3.属性类型, vp.属性3.属性数量, vp.属性4.属性类型, vp.属性4.属性数量, vp.物品属性阶段类型, vp.物品属性阶段数, vp.FLD_FJ_觉醒, vp.FLD_FJ_中级附魂, vp.物品绑定 ? 1 : 0, loaiKho, soO, HKplayer);
+                ItemInfo Info = new ItemInfo(itemId, ItmeClass.得到物品显示名称(itemId), vp.FLD_FJ_进化, vp.FLD_强化数量, (ItmeClass.GetItmeID(itemId) != null) ? ItmeClass.GetItmeID(itemId).FLD_LEVEL : 0, (ItmeClass.GetItmeID(itemId) != null) ? ItmeClass.GetItmeID(itemId).FLD_ZX : 0, vp.属性1.属性类型, vp.属性1.属性数量, vp.属性2.属性类型, vp.属性2.属性数量, vp.属性3.属性类型, vp.属性3.属性数量, vp.属性4.属性类型, vp.属性4.属性数量, vp.物品属性阶段类型, vp.物品属性阶段数, vp.FLD_FJ_觉醒, vp.FLD_FJ_中级附魂, vp.物品绑定 ? 1 : 0, loaiKho, soO, HKplayer);
                 Info.ShowDialog();
             }
             catch (Exception ex)
@@ -974,6 +974,12 @@ namespace ToolGM
                     }
             }
             var hsd = chkNoExpiry.Checked ? -1 : int.Parse(txtHSD.Text);
+            // ROUND-9: log đầy đủ tham số add để tra chứng cứ khi user báo item sai dữ liệu
+            // (bài học từ bug HSD: tool chỉ log "Slot: N" nên không biết hsd/lock đã truyền gì).
+            logo.GMToolLog("[Tool Add Item GM] Tham so: item=" + IdItem + " cbType=" + cbType.SelectedIndex
+                + " soluong=" + soluong + " m0=" + cuonghoa + " m1=" + magic1 + " m2=" + magic2
+                + " m3=" + magic3 + " m4=" + magic4 + " soul=" + souldTrung + " TuLinh=" + TuLinh
+                + " khoa=" + vintLock + " hsd=" + hsd + (chkNoExpiry.Checked ? " (Vinh vien)" : " (co HSD)"));
             if (cbType.SelectedIndex == 0)//do trang
             {
                 if (soluong > 1)//do khong gop
@@ -2357,7 +2363,7 @@ namespace ToolGM
             {
                 if (GetItemID(index, loaiTrangBi) != 0)
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, loaiTrangBi), GetItemID(index, loaiTrangBi).ToString(), GetItemPhamChat(index, loaiTrangBi), GetItemCuongHoa(index, loaiTrangBi), GetItemLevel(index, loaiTrangBi), GetItemTheLuc(index, loaiTrangBi), GetItemOptionType(index, 1, loaiTrangBi), GetItemOptionLevel(index, 1, loaiTrangBi), GetItemOptionType(index, 2, loaiTrangBi), GetItemOptionLevel(index, 2, loaiTrangBi), GetItemOptionType(index, 3, loaiTrangBi), GetItemOptionLevel(index, 3, loaiTrangBi), GetItemOptionType(index, 4, loaiTrangBi), GetItemOptionLevel(index, 4, loaiTrangBi), GetThuocTinh(index, loaiTrangBi), GetThuocTinhLevel(index, loaiTrangBi), GetTinhNgo(index, loaiTrangBi), GetTrungCap(index, loaiTrangBi), GetKhoa(index, loaiTrangBi), loaiTrangBi, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, loaiTrangBi), ItmeClass.得到物品显示名称(GetItemID(index, loaiTrangBi)), GetItemPhamChat(index, loaiTrangBi), GetItemCuongHoa(index, loaiTrangBi), GetItemLevel(index, loaiTrangBi), GetItemTheLuc(index, loaiTrangBi), GetItemOptionType(index, 1, loaiTrangBi), GetItemOptionLevel(index, 1, loaiTrangBi), GetItemOptionType(index, 2, loaiTrangBi), GetItemOptionLevel(index, 2, loaiTrangBi), GetItemOptionType(index, 3, loaiTrangBi), GetItemOptionLevel(index, 3, loaiTrangBi), GetItemOptionType(index, 4, loaiTrangBi), GetItemOptionLevel(index, 4, loaiTrangBi), GetThuocTinh(index, loaiTrangBi), GetThuocTinhLevel(index, loaiTrangBi), GetTinhNgo(index, loaiTrangBi), GetTrungCap(index, loaiTrangBi), GetKhoa(index, loaiTrangBi), loaiTrangBi, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2368,7 +2374,7 @@ namespace ToolGM
                 // (TrangBiOHoTro — 15 ô) nên crash IndexOutOfRange từ ô thứ 15 trở đi.
                 if (GetItemID(index, 3) != 0)
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, 3), GetItemID(index, 3).ToString(), GetItemPhamChat(index, 3), GetItemCuongHoa(index, 3), GetItemLevel(index, 3), GetItemTheLuc(index, 3), GetItemOptionType(index, 1, 3), GetItemOptionLevel(index, 1, 3), GetItemOptionType(index, 2, 3), GetItemOptionLevel(index, 2, 3), GetItemOptionType(index, 3, 3), GetItemOptionLevel(index, 3, 3), GetItemOptionType(index, 4, 3), GetItemOptionLevel(index, 4, 3), GetThuocTinh(index, 3), GetThuocTinhLevel(index, 3), GetTinhNgo(index, 3), GetTrungCap(index, 3), GetKhoa(index, 3), 3, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, 3), ItmeClass.得到物品显示名称(GetItemID(index, 3)), GetItemPhamChat(index, 3), GetItemCuongHoa(index, 3), GetItemLevel(index, 3), GetItemTheLuc(index, 3), GetItemOptionType(index, 1, 3), GetItemOptionLevel(index, 1, 3), GetItemOptionType(index, 2, 3), GetItemOptionLevel(index, 2, 3), GetItemOptionType(index, 3, 3), GetItemOptionLevel(index, 3, 3), GetItemOptionType(index, 4, 3), GetItemOptionLevel(index, 4, 3), GetThuocTinh(index, 3), GetThuocTinhLevel(index, 3), GetTinhNgo(index, 3), GetTrungCap(index, 3), GetKhoa(index, 3), 3, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2381,7 +2387,7 @@ namespace ToolGM
             {
                 if (GetItemID(index, 6) != 0)// tui do than
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, 6), GetItemID(index, 6).ToString(), GetItemPhamChat(index, 6), GetItemCuongHoa(index, 6), GetItemLevel(index, 6), GetItemTheLuc(index, 6), GetItemOptionType(index, 1, 6), GetItemOptionLevel(index, 1, 6), GetItemOptionType(index, 2, 6), GetItemOptionLevel(index, 2, 6), GetItemOptionType(index, 3, 6), GetItemOptionLevel(index, 3, 6), GetItemOptionType(index, 4, 6), GetItemOptionLevel(index, 4, 6), GetThuocTinh(index, 6), GetThuocTinhLevel(index, 6), GetTinhNgo(index, 6), GetTrungCap(index, 6), GetKhoa(index, 6), 6, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, 6), ItmeClass.得到物品显示名称(GetItemID(index, 6)), GetItemPhamChat(index, 6), GetItemCuongHoa(index, 6), GetItemLevel(index, 6), GetItemTheLuc(index, 6), GetItemOptionType(index, 1, 6), GetItemOptionLevel(index, 1, 6), GetItemOptionType(index, 2, 6), GetItemOptionLevel(index, 2, 6), GetItemOptionType(index, 3, 6), GetItemOptionLevel(index, 3, 6), GetItemOptionType(index, 4, 6), GetItemOptionLevel(index, 4, 6), GetThuocTinh(index, 6), GetThuocTinhLevel(index, 6), GetTinhNgo(index, 6), GetTrungCap(index, 6), GetKhoa(index, 6), 6, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2395,7 +2401,7 @@ namespace ToolGM
             {
                 if (GetItemID(index, 4) != 0)
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, 4), GetItemID(index, 4).ToString(), GetItemPhamChat(index, 4), GetItemCuongHoa(index, 4), GetItemLevel(index, 4), GetItemTheLuc(index, 4), GetItemOptionType(index, 1, 4), GetItemOptionLevel(index, 1, 4), GetItemOptionType(index, 2, 4), GetItemOptionLevel(index, 2, 4), GetItemOptionType(index, 3, 4), GetItemOptionLevel(index, 3, 4), GetItemOptionType(index, 4, 4), GetItemOptionLevel(index, 4, 4), GetThuocTinh(index, 4), GetThuocTinhLevel(index, 4), GetTinhNgo(index, 4), GetTrungCap(index, 4), GetKhoa(index, 4), 4, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, 4), ItmeClass.得到物品显示名称(GetItemID(index, 4)), GetItemPhamChat(index, 4), GetItemCuongHoa(index, 4), GetItemLevel(index, 4), GetItemTheLuc(index, 4), GetItemOptionType(index, 1, 4), GetItemOptionLevel(index, 1, 4), GetItemOptionType(index, 2, 4), GetItemOptionLevel(index, 2, 4), GetItemOptionType(index, 3, 4), GetItemOptionLevel(index, 3, 4), GetItemOptionType(index, 4, 4), GetItemOptionLevel(index, 4, 4), GetThuocTinh(index, 4), GetThuocTinhLevel(index, 4), GetTinhNgo(index, 4), GetTrungCap(index, 4), GetKhoa(index, 4), 4, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2404,7 +2410,7 @@ namespace ToolGM
                 index -= 100;
                 if (GetItemID(index, 5) != 0)
                 {
-                    ItemInfo Info = new ItemInfo(GetItemID(index, 5), GetItemID(index, 5).ToString(), GetItemPhamChat(index, 5), GetItemCuongHoa(index, 5), GetItemLevel(index, 5), GetItemTheLuc(index, 5), GetItemOptionType(index, 1, 5), GetItemOptionLevel(index, 1, 5), GetItemOptionType(index, 2, 5), GetItemOptionLevel(index, 2, 5), GetItemOptionType(index, 3, 5), GetItemOptionLevel(index, 3, 5), GetItemOptionType(index, 4, 5), GetItemOptionLevel(index, 4, 5), GetThuocTinh(index, 5), GetThuocTinhLevel(index, 5), GetTinhNgo(index, 5), GetTrungCap(index, 5), GetKhoa(index, 5), 5, index, HKplayer);
+                    ItemInfo Info = new ItemInfo(GetItemID(index, 5), ItmeClass.得到物品显示名称(GetItemID(index, 5)), GetItemPhamChat(index, 5), GetItemCuongHoa(index, 5), GetItemLevel(index, 5), GetItemTheLuc(index, 5), GetItemOptionType(index, 1, 5), GetItemOptionLevel(index, 1, 5), GetItemOptionType(index, 2, 5), GetItemOptionLevel(index, 2, 5), GetItemOptionType(index, 3, 5), GetItemOptionLevel(index, 3, 5), GetItemOptionType(index, 4, 5), GetItemOptionLevel(index, 4, 5), GetThuocTinh(index, 5), GetThuocTinhLevel(index, 5), GetTinhNgo(index, 5), GetTrungCap(index, 5), GetKhoa(index, 5), 5, index, HKplayer);
                     Info.ShowDialog();
                 }
             }
@@ -2415,7 +2421,7 @@ namespace ToolGM
             int index = Convert.ToInt32(((PictureBox)sender).Tag);
             if (GetItemID(index, 10) != 0)// trang bi than (Ngung Than Chau)
             {
-                ItemInfo Info = new ItemInfo(GetItemID(index, 10), GetItemID(index, 10).ToString(), GetItemPhamChat(index, 10), GetItemCuongHoa(index, 10), GetItemLevel(index, 10), GetItemTheLuc(index, 10), GetItemOptionType(index, 1, 10), GetItemOptionLevel(index, 1, 10), GetItemOptionType(index, 2, 10), GetItemOptionLevel(index, 2, 10), GetItemOptionType(index, 3, 10), GetItemOptionLevel(index, 3, 10), GetItemOptionType(index, 4, 10), GetItemOptionLevel(index, 4, 10), GetThuocTinh(index, 10), GetThuocTinhLevel(index, 10), GetTinhNgo(index, 10), GetTrungCap(index, 10), GetKhoa(index, 10), 10, index, HKplayer);
+                ItemInfo Info = new ItemInfo(GetItemID(index, 10), ItmeClass.得到物品显示名称(GetItemID(index, 10)), GetItemPhamChat(index, 10), GetItemCuongHoa(index, 10), GetItemLevel(index, 10), GetItemTheLuc(index, 10), GetItemOptionType(index, 1, 10), GetItemOptionLevel(index, 1, 10), GetItemOptionType(index, 2, 10), GetItemOptionLevel(index, 2, 10), GetItemOptionType(index, 3, 10), GetItemOptionLevel(index, 3, 10), GetItemOptionType(index, 4, 10), GetItemOptionLevel(index, 4, 10), GetThuocTinh(index, 10), GetThuocTinhLevel(index, 10), GetTinhNgo(index, 10), GetTrungCap(index, 10), GetKhoa(index, 10), 10, index, HKplayer);
                 Info.ShowDialog();
             }
         }
@@ -2438,7 +2444,7 @@ namespace ToolGM
                 int itemId = Convert.ToInt32(vp.Get物品ID);
                 if (itemId == 0) return;
                 ItmeClass cls = ItmeClass.GetItmeID(itemId);
-                ItemInfo Info = new ItemInfo(itemId, itemId.ToString(), vp.FLD_FJ_进化, vp.FLD_强化数量, (cls != null) ? cls.FLD_LEVEL : 0, (cls != null) ? cls.FLD_ZX : 0, vp.属性1.属性类型, vp.属性1.属性数量, vp.属性2.属性类型, vp.属性2.属性数量, vp.属性3.属性类型, vp.属性3.属性数量, vp.属性4.属性类型, vp.属性4.属性数量, vp.物品属性阶段类型, vp.物品属性阶段数, vp.FLD_FJ_觉醒, vp.FLD_FJ_中级附魂, vp.物品绑定 ? 1 : 0, loaiKho, soO, HKplayer);
+                ItemInfo Info = new ItemInfo(itemId, ItmeClass.得到物品显示名称(itemId), vp.FLD_FJ_进化, vp.FLD_强化数量, (cls != null) ? cls.FLD_LEVEL : 0, (cls != null) ? cls.FLD_ZX : 0, vp.属性1.属性类型, vp.属性1.属性数量, vp.属性2.属性类型, vp.属性2.属性数量, vp.属性3.属性类型, vp.属性3.属性数量, vp.属性4.属性类型, vp.属性4.属性数量, vp.物品属性阶段类型, vp.物品属性阶段数, vp.FLD_FJ_觉醒, vp.FLD_FJ_中级附魂, vp.物品绑定 ? 1 : 0, loaiKho, soO, HKplayer);
                 Info.ShowDialog();
             }
             catch (Exception ex)
@@ -2452,7 +2458,7 @@ namespace ToolGM
             int index = Convert.ToInt32(((PictureBox)sender).Tag);
             if (index < DanhSachPill.Count && GetItemID(index, 7) != 0)
             {
-                ItemInfo Info = new ItemInfo(GetItemID(index, 7), GetItemID(index, 7).ToString(), GetItemPhamChat(index, 7), GetItemCuongHoa(index, 7), GetItemLevel(index, 7), GetItemTheLuc(index, 7), GetItemOptionType(index, 1, 7), GetItemOptionLevel(index, 1, 7), GetItemOptionType(index, 2, 7), GetItemOptionLevel(index, 2, 7), GetItemOptionType(index, 3, 7), GetItemOptionLevel(index, 3, 7), GetItemOptionType(index, 4, 7), GetItemOptionLevel(index, 4, 7), GetThuocTinh(index, 7), GetThuocTinhLevel(index, 7), GetTinhNgo(index, 7), GetTrungCap(index, 7), GetKhoa(index, 7), 7, index, HKplayer);
+                ItemInfo Info = new ItemInfo(GetItemID(index, 7), ItmeClass.得到物品显示名称(GetItemID(index, 7)), GetItemPhamChat(index, 7), GetItemCuongHoa(index, 7), GetItemLevel(index, 7), GetItemTheLuc(index, 7), GetItemOptionType(index, 1, 7), GetItemOptionLevel(index, 1, 7), GetItemOptionType(index, 2, 7), GetItemOptionLevel(index, 2, 7), GetItemOptionType(index, 3, 7), GetItemOptionLevel(index, 3, 7), GetItemOptionType(index, 4, 7), GetItemOptionLevel(index, 4, 7), GetThuocTinh(index, 7), GetThuocTinhLevel(index, 7), GetTinhNgo(index, 7), GetTrungCap(index, 7), GetKhoa(index, 7), 7, index, HKplayer);
                 Info.ShowDialog();
             }
         }
@@ -2462,7 +2468,7 @@ namespace ToolGM
             int index = Convert.ToInt32(((PictureBox)sender).Tag);
             if (GetItemID(index, 8) != 0)
             {
-                ItemInfo Info = new ItemInfo(GetItemID(index, 8), GetItemID(index, 8).ToString(), GetItemPhamChat(index, 8), GetItemCuongHoa(index, 8), GetItemLevel(index, 8), GetItemTheLuc(index, 8), GetItemOptionType(index, 1, 8), GetItemOptionLevel(index, 1, 8), GetItemOptionType(index, 2, 8), GetItemOptionLevel(index, 2, 8), GetItemOptionType(index, 3, 8), GetItemOptionLevel(index, 3, 8), GetItemOptionType(index, 4, 8), GetItemOptionLevel(index, 4, 8), GetThuocTinh(index, 8), GetThuocTinhLevel(index, 8), GetTinhNgo(index, 8), GetTrungCap(index, 8), GetKhoa(index, 8), 8, index, HKplayer);
+                ItemInfo Info = new ItemInfo(GetItemID(index, 8), ItmeClass.得到物品显示名称(GetItemID(index, 8)), GetItemPhamChat(index, 8), GetItemCuongHoa(index, 8), GetItemLevel(index, 8), GetItemTheLuc(index, 8), GetItemOptionType(index, 1, 8), GetItemOptionLevel(index, 1, 8), GetItemOptionType(index, 2, 8), GetItemOptionLevel(index, 2, 8), GetItemOptionType(index, 3, 8), GetItemOptionLevel(index, 3, 8), GetItemOptionType(index, 4, 8), GetItemOptionLevel(index, 4, 8), GetThuocTinh(index, 8), GetThuocTinhLevel(index, 8), GetTinhNgo(index, 8), GetTrungCap(index, 8), GetKhoa(index, 8), 8, index, HKplayer);
                 Info.ShowDialog();
             }
         }
@@ -2472,7 +2478,7 @@ namespace ToolGM
             int index = Convert.ToInt32(((PictureBox)sender).Tag);
             if (GetItemID(index, 9) != 0)
             {
-                ItemInfo Info = new ItemInfo(GetItemID(index, 9), GetItemID(index, 9).ToString(), GetItemPhamChat(index, 9), GetItemCuongHoa(index, 9), GetItemLevel(index, 9), GetItemTheLuc(index, 9), GetItemOptionType(index, 1, 9), GetItemOptionLevel(index, 1, 9), GetItemOptionType(index, 2, 9), GetItemOptionLevel(index, 2, 9), GetItemOptionType(index, 3, 9), GetItemOptionLevel(index, 3, 9), GetItemOptionType(index, 4, 9), GetItemOptionLevel(index, 4, 9), GetThuocTinh(index, 9), GetThuocTinhLevel(index, 9), GetTinhNgo(index, 9), GetTrungCap(index, 9), GetKhoa(index, 9), 9, index, HKplayer);
+                ItemInfo Info = new ItemInfo(GetItemID(index, 9), ItmeClass.得到物品显示名称(GetItemID(index, 9)), GetItemPhamChat(index, 9), GetItemCuongHoa(index, 9), GetItemLevel(index, 9), GetItemTheLuc(index, 9), GetItemOptionType(index, 1, 9), GetItemOptionLevel(index, 1, 9), GetItemOptionType(index, 2, 9), GetItemOptionLevel(index, 2, 9), GetItemOptionType(index, 3, 9), GetItemOptionLevel(index, 3, 9), GetItemOptionType(index, 4, 9), GetItemOptionLevel(index, 4, 9), GetThuocTinh(index, 9), GetThuocTinhLevel(index, 9), GetTinhNgo(index, 9), GetTrungCap(index, 9), GetKhoa(index, 9), 9, index, HKplayer);
                 Info.ShowDialog();
             }
         }
@@ -2704,23 +2710,23 @@ namespace ToolGM
         {
             if (type == 0)
             {
-                return HKplayer.TrangBiDaMacTrongO[index].得到物品名称();
+                return HKplayer.TrangBiDaMacTrongO[index].得到物品显示名称();
             }
             else if (type == 1)
             {
-                return HKplayer.TrangBiOHoTro[index].得到物品名称();
+                return HKplayer.TrangBiOHoTro[index].得到物品显示名称();
             }
             else if (type == 2)
             {
-                return HKplayer.TrangBiOHoTro[index].得到物品名称();
+                return HKplayer.TrangBiOHoTro[index].得到物品显示名称();
             }
             else if (type == 4)
             {
-                return HKplayer.KhoLuuRieng[index].得到物品名称();
+                return HKplayer.KhoLuuRieng[index].得到物品显示名称();
             }
             else if (type == 5)
             {
-                return HKplayer.KhoLuuChung[index].得到物品名称();
+                return HKplayer.KhoLuuChung[index].得到物品显示名称();
             }
             else if (type == 6)
             {
@@ -2736,15 +2742,15 @@ namespace ToolGM
             }
             else if (type == 9)
             {
-                return HKplayer.灵宠仓库[index].得到物品名称();
+                return HKplayer.灵宠仓库[index].得到物品显示名称();
             }
             else if (type == 10)
             {
-                return HKplayer.TrangBiONgoc[index].得到物品名称();
+                return HKplayer.TrangBiONgoc[index].得到物品显示名称();
             }
             else
             {
-                return HKplayer.TuiOTrangBi[index].得到物品名称();
+                return HKplayer.TuiOTrangBi[index].得到物品显示名称();
             }
         }
 
@@ -4685,11 +4691,6 @@ namespace ToolGM
 
         }
 
-        private void TxtHSD_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
         private void Button6_Click(object sender, EventArgs e)
         {
             //if (txtName.Text == "")
@@ -4856,6 +4857,23 @@ namespace ToolGM
             }
         }
 
+        // ROUND-9 FIX (HSD không tác dụng khi add): root cause — chkNoExpiry "Vĩnh viễn"
+        // mặc định tick, và khi còn tick thì hsd luôn = -1 bất chấp ô txtHSD có số.
+        // User tick "Vật phẩm khóa" + nhập số ngày nhưng quên/không nhận ra checkbox
+        // Vĩnh viễn còn tick (ô ngày bị disable màu xám) → item không bao giờ dính HSD.
+        // Bằng chứng: item add 12:23-12:24 (slot 1, 8) không có KSSJ/JSSJ trong DB.
+        // Fix UX: nhập số > 0 vào ô ngày → tự BỎ tick Vĩnh viễn; nhập 0/rỗng → tự tick lại.
+        private void TxtHSD_TextChanged(object sender, EventArgs e)
+        {
+            if (int.TryParse(txtHSD.Text.Trim(), out int days) && days > 0)
+            {
+                if (chkNoExpiry.Checked)
+                {
+                    chkNoExpiry.Checked = false;
+                }
+            }
+        }
+
         private void BtnCongVang_Click(object sender, EventArgs e)
         {
             try
@@ -4958,9 +4976,9 @@ namespace ToolGM
                         LoaiVatPham vp = mang[i];
                         if (vp == null || vp.Get物品ID == 0) continue;
                         int id = (int)vp.Get物品ID;
-                        bool match = timTheoID ? (id == soID) : (vp.得到物品名称() ?? "").ToLower().Contains(tuKhoaLower);
+                        bool match = timTheoID ? (id == soID) : (vp.得到物品显示名称() ?? "").ToLower().Contains(tuKhoaLower);
                         if (!match) continue;
-                        kq.Rows.Add(tenKho, i, id, vp.得到物品名称(), vp.Get物品数量, vp.物品绑定 ? "Đã khóa" : "Không", loaiKho);
+                        kq.Rows.Add(tenKho, i, id, vp.得到物品显示名称(), vp.Get物品数量, vp.物品绑定 ? "Đã khóa" : "Không", loaiKho);
                         tongTim++;
                     }
                 };
@@ -5007,7 +5025,7 @@ namespace ToolGM
                     MessageBox.Show("Nhân vật đã thoát game!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                string tenPill = ItmeClass.得到物品名称(selectedID);
+                string tenPill = ItmeClass.得到物品显示名称(selectedID);
                 if (MessageBox.Show("Bạn có chắc muốn GỠ hiệu ứng [" + tenPill + "] (ID: " + selectedID + ") của nhân vật " + players.UserName + "?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 {
                     return;
@@ -5128,7 +5146,7 @@ namespace ToolGM
                         if (HKplayer.DanhSachTrangThaiThem != null)
                         {
                             DateTime thoigian_1 = new DateTime(1970, 1, 1, 8, 0, 0).AddSeconds(PILL_THUONG.FLD_sj);
-                            ListPILL.Add(new BangPILL(PILL_THUONG.FLD_PID, ItmeClass.得到物品名称((int)PILL_THUONG.FLD_PID), "" + thoigian_1 + ""));
+                            ListPILL.Add(new BangPILL(PILL_THUONG.FLD_PID, ItmeClass.得到物品显示名称((int)PILL_THUONG.FLD_PID), "" + thoigian_1 + ""));
                             DanhSachPill.Add(PILL_THUONG.FLD_PID);
                         }
                     }
@@ -5140,7 +5158,7 @@ namespace ToolGM
                         if (HKplayer.符列表 != null)
                         {
                             DateTime thoigian_2 = new DateTime(1970, 1, 1, 8, 0, 0).AddSeconds(PILL_DAY_2.时间);
-                            ListPILL.Add(new BangPILL(PILL_DAY_2.药品ID, ItmeClass.得到物品名称((int)PILL_DAY_2.药品ID), "" + thoigian_2 + ""));
+                            ListPILL.Add(new BangPILL(PILL_DAY_2.药品ID, ItmeClass.得到物品显示名称((int)PILL_DAY_2.药品ID), "" + thoigian_2 + ""));
                             DanhSachPill.Add(PILL_DAY_2.药品ID);
                         }
                     }
@@ -5153,7 +5171,7 @@ namespace ToolGM
                         if (HKplayer.ThuocDanhHieu != null)
                         {
                             DateTime thoigian_3 = new DateTime(1970, 1, 1, 8, 0, 0).AddSeconds(PILL_DAY_3.时间);
-                            ListPILL.Add(new BangPILL(PILL_DAY_3.药品ID, ItmeClass.得到物品名称((int)PILL_DAY_3.药品ID), "" + thoigian_3 + ""));
+                            ListPILL.Add(new BangPILL(PILL_DAY_3.药品ID, ItmeClass.得到物品显示名称((int)PILL_DAY_3.药品ID), "" + thoigian_3 + ""));
                             DanhSachPill.Add(PILL_DAY_3.药品ID);
                         }
                     }
@@ -5165,7 +5183,7 @@ namespace ToolGM
                         if (HKplayer.ThuocTheoThoiGian != null)
                         {
                             DateTime thoigian_4 = new DateTime(1970, 1, 1, 8, 0, 0).AddSeconds(PILL_DAY_4.ThoiGian);
-                            ListPILL.Add(new BangPILL(PILL_DAY_4.IDThuoc, ItmeClass.得到物品名称((int)PILL_DAY_4.IDThuoc), "" + thoigian_4 + ""));
+                            ListPILL.Add(new BangPILL(PILL_DAY_4.IDThuoc, ItmeClass.得到物品显示名称((int)PILL_DAY_4.IDThuoc), "" + thoigian_4 + ""));
                             DanhSachPill.Add(PILL_DAY_4.IDThuoc);
                         }
                     }

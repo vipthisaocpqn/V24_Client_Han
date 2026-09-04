@@ -434,3 +434,28 @@ Không nạp được phần còn lại vì 2 nhóm:
 2. **272 PID trùng nhưng level/không khớp**: kiểm chứng giả thuyết "item giống + điều kiện khóa" **không đúng** — chỉ 1/229 tên có "(khóa)"; phân bố lệch level rải -149→+159 (chủ yếu +1: 85, +5: 79 — server chỉnh cân bằng; nhóm -99: 7 item chuyển chức Ác Linh server hạ level hiển thị về 1). Nhưng điểm mấu chốt: **client render tên theo PID từ YBi bất kể server chỉnh gì** → tên client vẫn là chân trị hiển thị cho người chơi. Đã nạp nốt 272 (đợt 3).
 
 **Tổng cuối: 10.629/12.094 (87,9%) tên chuẩn client trong GAME_TEXT_VI** — bằng đúng toàn bộ giao 2 tập, không mất item nào. 1.465 còn lại là item server tự thêm (client không có YBi record).
+
+### 10.5 Hai câu hỏi chiều đảo dữ liệu (client ↔ server) — đã kiểm chứng + POC thành công
+
+**Câu 1: Lấy 2.737 item client-only thêm vào DB server để dùng được?**
+
+**Được — nhưng phải "sanh record" chứ không copy nguyên**. Đối chứng record YBi 852B với 48 cột `TBL_XWWL_ITEM`:
+
+- YBi có sẵn: PID, tên Việt, level, RESIDE1/2, AT1/AT2, DF, weight, ZX, sex, mô tả (~20 trường vị trí).
+- DB cần thêm mà YBi KHÔNG có: **FLD_MAGIC1-5** (thuộc tính mặc định), **FLD_SIDE** (stack), FLD_RECYCLE_MONEY/SALE_MONEY, FLD_TYPE, FLD_DES... — các trường này là logic server (công thức stat, bán NPC).
+- Cách làm đúng: sinh record mới = trường hiển thị lấy từ YBi + các trường logic **mượn từ item tương đương** trong DB (cùng RESIDE2/level) — tự động được bằng script.
+- Lưu ý: khi record tồn tại trong DB, server gọi được ngay; client hiển thị tên/mô tả từ YBi (đã có sẵn client-side) — không cần đụng client.
+
+**Câu 2: Đưa 1.465 item server-only vào client để hiển thị đẹp?**
+
+**Được — POC đã chạy thành công.** Chuỗi bằng chứng:
+
+1. 49 item server-only (七彩紫云袍, 魔灭套装 7 ngày...) **đang được người chơi mặc thật** → client chấp nhận item không có trong YBi (hiển thị tên trắng/ID — vẫn dùng được).
+2. Muốn hiển thị đúng tên → phải **append record vào YBi.cfg**. Thuật toán mã hóa là **hoàn toàn 2 chiều**: `encrypt(decrypt(x)) == x` — xác nhận roundtrip trên dữ liệu thật.
+3. **POC đã thực hiện**: inject 5 item server-only đang được mặc thật (魔灭 khuyên/nhẫn/dây chuyền 7 ngày + 2 áo choàng 七彩紫云/七色青云) vào YBi.cfg → giải mã lại → **PID + tên tiếng Việt đầy đủ dấu + cấu trúc file (slot kết thúc PID=0, các phần võ công/NPC sau đó) nguyên vẹn**.
+4. Bắt chước chữ ký encoding của client: cp1258 với tổ hợp riêng — vowel precomposed (`ê`=0xEA, `ơ`=0xF5, `ư`=0xFD, `đ`=0xF0) + dấu tổ hợp rời (huyền=0xCC, hook=0xD2, ngã=0xDE, sắc=0xEC, nặng=0xF2) — đối chiếu byte thật từ tên client (`Khuyên Tử Diệm` = 4b 68 75 79 **ea** 6e...). Chữ horn không gộp được (Liễu) client gốc cũng dùng `?` — làm y hệt.
+
+**Lộ trình triển khai khi GM duyệt làm thật:**
+- **Bước 1 (an toàn nhất)**: duyệt 10.629 tên đã có → GM Tool hiển thị tiếng Việt ngay, không đụng client.
+- **Bước 2 (tùy chọn)**: append 1.465 item server-only vào YBi.cfg bằng pipeline đã POC — cần **test client thật** (backup YBi.cfg, thay file, mở game xem item 16900007 có hiển thị đúng tên không). File YBiNew.cfg POC đã nằm sẵn trong thư mục GS để test.
+- **Bước 3 (tùy chọn)**: sinh DB record cho các item trong `client_only_items.csv` muốn đưa vào game (dùng thông số YBi kèm trong CSV + mượn MAGIC/SIDE từ item tương đương).

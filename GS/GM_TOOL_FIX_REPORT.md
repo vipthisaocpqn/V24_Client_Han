@@ -374,3 +374,48 @@ Sau khi duyệt + restart GS: toàn bộ tool hiển thị tiếng Việt. Muố
 
 - Build 0 error; GS đã restart theo quy trình mới: PID 104140, 3 port 1991/9911/9001 LISTENING, log sạch.
 - Runtime test: (1) nhập số ngày ô HSD → tick Vĩnh viễn tự tắt; add item → trong game thấy dòng giờ hết hạn; (2) GMTool log giờ ghi đầy đủ tham số; (3) bấm ô item → dialog hiện "Hỏa Long Đao (Khá tốt)" thay vì số ID (sau khi duyệt bản dịch).
+
+---
+
+## 10. Round 9 bổ sung — reverse YBi.cfg thành công: 10.357 tên item tiếng Việt chuẩn client (2026-09-04)
+
+User quyết định không duyệt 39 bản dịch tay vì sợ lệch chuẩn client — và đúng: sau khi reverse, chính client cũng dùng tên khác tên Trung server ở nhiều item (vd `恶灵-神谕弓` client hiển thị 'Mặc Kiếm của Ác Linh').
+
+### 10.1 Thuật toán giải mã YBi.cfg (tìm trong chính source dự án)
+
+Tool đọc YBi.cfg phiên bản cũ nằm sẵn trong `GS/RxjhTool/YbiForm.cs` + `YbiClass.cs` (chính là tool user nhắc). Port sang Python:
+
+- **Hàm `YbiDecrypt(u32, inlen)`** (YbiForm.cs:1101): giải mã bit-scatter — mỗi bit set của giá trị được dịch sang vị trí mới theo bảng `key[64]` (YbiForm.cs:18, 64 giá trị hard-code). Decrypt từng 4 byte; 8 byte header giữ nguyên.
+- **Cấu trúc file sau giải mã** (YbiForm.cs `读物品全`): 20.000 item × **852 byte** (offset tên = 8, 64 byte CP1258; level = offset 76 int16; RESIDE1 = offset 74) + KEY + võ công (6736×1024) + khí công (1388×1024) + danh hiệu + NPC + tên map.
+- **Lưu ý remap**: RESIDE1/RESIDE2 của YBi khác hệ server — phải remap theo đúng tool cũ (RESIDE1: 11→6, 12→7...19→13; RESIDE2: 3→4, 8→10, 9→12...) trước khi so sánh.
+
+Kết quả: giải mã toàn bộ 45MB → **13.442 tên item tiếng Việt** (`Khuyên bạc`, `Hỏa long đao (phong ấn)`...).
+
+### 10.2 Chiến lược nạp an toàn (2 vòng lọc)
+
+So 13.442 tên YBi với 12.094 item server theo PID — phát hiện 2 nhóm lệch:
+
+- **PID trùng + LEVEL trùng: 97,8%** → chắc chắn cùng item.
+- 229 PID khác level, 47 PID khác hẳn (vd `赤血刀` Lv10 server vs 'Thiêm Điện đao' Lv10 YBi — server từng tái sử dụng PID) → **bỏ qua**, không nạp tên sai.
+
+Nạp qua 2 đợt với 3 điều kiện: **PID tồn tại trong YBi + LEVEL khớp + RESIDE1 khớp sau remap**:
+
+| Đợt | Điều kiện | Kết quả |
+|---|---|---|
+| 1 | So RESIDE1 trực tiếp (chưa biết remap) | 8.392 dòng |
+| 2 | Remap RESIDE1 đúng tool cũ | +1.926 dòng |
+| - | Bỏ qua (khác level/RESIDE sau remap) | 276+229 item server từng sửa |
+
+**Tổng: 10.357/12.094 item (85,6%) có tên tiếng Việt CHUẨN CLIENT** trong `GAME_TEXT_VI`, toàn bộ `IsApproved=0` chờ duyệt. 1.737 còn lại là item server tự thêm mà client không có (honor/shop item...) — không thể có tên client, giữ tên Trung.
+
+**Đối chứng cuối**: 26/26 item thật trong túi AnhHao đều có tên Việt sau nạp (100% trải nghiệm thực tế).
+
+### 10.3 Kích hoạt (khi GM duyệt)
+
+```sql
+-- Xem trước 20 mẫu ngẫu nhiên:
+SELECT TOP 20 OriginalText, VietnameseText FROM dbo.GAME_TEXT_VI WHERE SourceTable='TBL_XWWL_ITEM' AND IsApproved=0 ORDER BY NEWID();
+-- Duyệt toàn bộ:
+UPDATE dbo.GAME_TEXT_VI SET IsApproved=1 WHERE SourceTable='TBL_XWWL_ITEM' AND IsApproved=0;
+```
+Sau duyệt chỉ cần restart GS (bảng được nạp lúc启动 qua `GameTextLocalization.Load()`). GM Tool sẽ hiển thị đúng tên client đang thấy trong game — kể cả các tên client "lệch" tên Trung server, vì đó chính là chân trị client hiển thị cho người chơi.

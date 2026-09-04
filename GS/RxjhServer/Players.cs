@@ -81767,7 +81767,12 @@ catch (Exception exLog)
 			{
 				Buffer.BlockCopy(BitConverter.GetBytes(1000), 0, array3, 60, 2);
 			}
-			Buffer.BlockCopy(BitConverter.GetBytes(四神之力), 0, array3, 72, 1);
+			// BUG-KHOA-ITEM FIX 2026-09-04 (round-7): ghi 四神之力 vào offset 72 = FLD_道具锁时间
+			// (LoaiVatPham.cs:1229) — 更换装备 chặn vĩnh viễn item có 道具锁时间 != 0 && != FLD_ThoiGianKhoaDaoCu
+			// (Players.cs:57016). Bằng chứng DB: AnhHao slot 4 byte72=3, slot 12 byte72=1 (đúng bằng TuLinh đã chọn),
+			// khác 道具时间=421566 → 2 item này không move/trang bị được. Chuẩn offset của 四神之力 là 71
+			// (LoaiVatPham.cs:1295, HcItimesClass.cs:243 cùng đọc byte 71).
+			Buffer.BlockCopy(BitConverter.GetBytes(四神之力), 0, array3, 71, 1);
 			TuiOTrangBi[位置].物品_byte = array3;
 			Buffer.BlockCopy(BitConverter.GetBytes(位置), 0, array2, 40, 2);
 			Buffer.BlockCopy(array3, 0, array2, 14, 12);

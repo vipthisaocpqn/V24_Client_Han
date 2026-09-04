@@ -149,12 +149,15 @@ namespace ToolGM
 
         private List<ItemOp> CreateTypeTrangSuc()
         {
+            // BUG-TRANGSUC FIX 2026-09-04 (round-7): prefix giờ tự chọn theo FLD_RESIDE2 của item
+            // (Nhẫn=10→100000 súc tấn công, Dây chuyền=7→200000 né tránh võ công, Khuyên tai=8→300000 sinh lực).
+            // Combo này giữ làm hiển thị chú thích; giá trị không còn được dùng để encode m0.
             List<ItemOp> ListOp = new List<ItemOp>()
             {
-                new ItemOp() { IdOp = 0, NameOp = "NONE" },
-                new ItemOp() { IdOp = 100000, NameOp = "Nhẫn (tấn công)" },
-                new ItemOp() { IdOp = 200000, NameOp = "Dây chuyền (phòng ngự)" },
-                new ItemOp() { IdOp = 200000, NameOp = "Khuyên tai (phòng ngự)" }
+                new ItemOp() { IdOp = 0, NameOp = "Tự chọn theo loại item (RESIDE2)" },
+                new ItemOp() { IdOp = 100000, NameOp = "Nhẫn (RESIDE2=10): súc tấn công" },
+                new ItemOp() { IdOp = 200000, NameOp = "Dây chuyền (RESIDE2=7): né tránh võ công" },
+                new ItemOp() { IdOp = 300000, NameOp = "Khuyên tai (RESIDE2=8): sinh lực" }
             };
             return ListOp;
         }
@@ -1026,7 +1029,7 @@ namespace ToolGM
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, Items.FLD_MAGIC0, testmagic1, 0, 0, 0, 0, 0, 0, vintLock, hsd);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, Items.FLD_MAGIC0, testmagic1, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                         }
                     }
                     else
@@ -1094,10 +1097,26 @@ namespace ToolGM
             }
             else if (cbType.SelectedIndex == 8)
             {//Trang suc cuong hoa
-                var strTSUpgrade = cbxCHTrangSuc.SelectedValue.ToString() + (int.Parse(txtTSUpgrade.Text)).ToString("D2");
+                // BUG-TRANGSUC FIX 2026-09-04 (round-7): prefix m0 phải chọn theo FLD_RESIDE2 của item,
+                // không theo combo. Đối chứng 227/231 trang sức thật toàn server (không phải tool add):
+                //   Nhẫn (RESIDE2=10) → m0 = 100000xx (强类型=1: súc tấn công, case 1 parser check RESIDE2==10)
+                //   Dây chuyền (RESIDE2=7) → m0 = 200000xx (强类型=2, case 7 parser: né tránh võ công)
+                //   Khuyên tai (RESIDE2=8) → m0 = 300000xx (强类型=3, case 3 parser: sinh lực * hệ số level)
+                // 强类型=2 với RESIDE2=8-13 → case 8..13 break TRỐNG = 0 thuộc tính (round-5 đổi Khuyên
+                // tai sang 200000 là sai hướng; code case 3 vốn là chuẩn server gốc).
                 ItmeClass Items = ItmeClass.GetItmeID(IdItem);
                 if (Items != null)
                 {
+                    int tsPrefix = Items.FLD_RESIDE2 == 10 ? 100000
+                                 : Items.FLD_RESIDE2 == 7 ? 200000
+                                 : Items.FLD_RESIDE2 == 8 ? 300000
+                                 : 0;
+                    if (tsPrefix == 0)
+                    {
+                        MessageBox.Show("Loại trang sức này (FLD_RESIDE2=" + Items.FLD_RESIDE2 + ") không có đường cường hóa trên server — parser 得到强化 không xử lý. Dùng 'Vũ khi cường hóa' hoặc 'Trang bị cường hóa'.");
+                        return;
+                    }
+                    var strTSUpgrade = tsPrefix.ToString() + (int.Parse(txtTSUpgrade.Text)).ToString("D2");
                     //var itemamount = Items.FLD_WEIGHT;
                     var testmagic1 = Items.FLD_MAGIC1;
                     var testmagic2 = Items.FLD_MAGIC2;
@@ -1128,12 +1147,12 @@ namespace ToolGM
                     {
                         for (int i = 0; i < soluong; i++)
                         {
-                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, vintLock, hsd);
+                            player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                         }
                     }
                     else
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, vintLock, hsd);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), soluong, cuonghoa, magic1, 0, 0, 0, 0, 0, 0, TuLinh, vintLock, hsd);
                     }
                     RxjhClass.BachBaoCacRecord(player.Userid, player.UserName, (double)IdItem, "AA" + cuonghoa + "RE" + magic1 + "GC" + magic2 + "LI" + magic2, soluong, DateTime.Now.Minute);
                 }
@@ -1149,7 +1168,7 @@ namespace ToolGM
                 {
                     for (int i = 0; i < soluong; i++)
                     {
-                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, 0, 0, vintLock, hsd);
+                        player.增加物品带属性(IdItem, player.GetUsableInventoryEmptySlot(), 1, cuonghoa, magic1, magic2, magic3, magic4, TinhNgo, 0, 0, TuLinh, vintLock, hsd);
                     }
                 }
                 else if (soluong == 1)
@@ -1613,6 +1632,14 @@ namespace ToolGM
                         checknum = 4;
                         LoadUserInfo();
                         checknum = 5;
+                        // BUG-REFRESH FIX 2026-09-04 (round-7): LoadInventor (17 ô trang bị đang mặc),
+                        // LoadInventor_NTC (15 ô ngưng thần châu) và GetKhoMoRongItem (4 grid kho mở rộng)
+                        // trước đây KHÔNG có trong chu kỳ refresh nào — chỉ chạy 1 lần lúc bấm Mở.
+                        // Kéo item giữa túi ↔ người / trong 4 grid đó thì tool không bao giờ cập nhật.
+                        checknum = 16;
+                        LoadInventor();
+                        LoadInventor_NTC();
+                        GetKhoMoRongItem();
                         if (Mo_Trang_bi_SO != 6)
                         {
                             checknum = 6;
@@ -4367,6 +4394,11 @@ namespace ToolGM
             if (Mo_khoa_Reload)
             {
                 LoadUserInfo();
+                // BUG-REFRESH FIX 2026-09-04 (round-7): nút Reload / nút tab cũng phải vẽ lại
+                // trang bị đang mặc + ngưng thần châu + 4 grid kho mở rộng, không chỉ túi.
+                LoadInventor();
+                LoadInventor_NTC();
+                GetKhoMoRongItem();
                 if (Mo_Trang_bi_SO == 6)
                 {
                     GetTuiDoItemNhiemVu();

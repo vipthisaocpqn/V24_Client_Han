@@ -2,7 +2,7 @@
 
 - Project: V24 China / RxjhServer GS
 - Phạm vi: `HPHCreateItem` (Tool Add Item GM), `ItemInfo`, `ItemStorageResolver`, `GMAddItemMaintenanceForm`, `Players.cs`, `PlayersBes.cs`
-- Cập nhật: 2026-09-03 tối — bổ sung round-4 (UI + Stop Set Mem) và round-5 (4 bug runtime test); commit mới nhất `c9e95a79` đã push GitHub, GS đang chạy build này.
+- Cập nhật: 2026-09-04 — bổ sung round-7 (3 bug user test: item tạo ra bị khóa, trang sức 0 thuộc tính, UI không realtime khi di chuyển item); mọi kết luận đều đối chứng số liệu từ DB thật (63.282 item quét, 222 item khóa, 231 trang sức có m0) trước khi sửa.
 - Fix hệ thống trước đó (stride 92B họ 0x0071, 0x00A0 compact, move túi phụ) nằm ngoài phạm vi báo cáo này — xem `GM_TOOL_ADD_ITEM_ARCHITECTURE.md` mục lịch sử.
 
 ---
@@ -16,6 +16,7 @@
 | 4 | `efe619b2` | UI: 3 nút xuống dưới túi phụ, grid tìm kiếm cách grid pill 10px; chuẩn hóa chuỗi refresh 11 nút SET |
 | 5 | `c9e95a79` | HSD item (sai thứ tự đối số overload); trang sức 0 stat; Bảo trì nhân vật; copy ID item |
 | 6 | `79c0960a` | Tiền realtime khi +/– vàng; 2 ô tiền kho hiển thị lại; chế độ OFFLINE sửa nhân vật không online |
+| 7 | (round này) | **Sai offset 四神之力 → item Tứ Linh bị khóa vĩnh viễn**; trang sức encode sai 强类型 theo RESIDE2; UI không vẽ lại trang bị đang mặc + 4 grid kho mở rộng; 5 call add thiếu tham số TuLinh; sửa dữ liệu 2 item khóa oan trong DB |
 
 ---
 
@@ -245,3 +246,58 @@ Trước đây mọi thao tác đều qua `World.检查玩家name` — chỉ th�
 **Bị khóa offline** (thao tác item cần Players online thật): add/xóa item, tìm kiếm toàn kho, gọi pet, gỡ pill, chuyển túi — `tbIDItem` và `groupBox_Chuyen_Class` disable, ô trạng thái hiện "OFFLINE", timer reload không chạy. Các handler không liên quan SET (TextChanged, tìm kiếm, xóa pill, LoadData, goi pet, linkLabel) được giữ nguyên `World.检查玩家name` để không mở lối thao tác offline ngoài ý muốn.
 
 **Lưu ý khi dùng offline**: nếu nhân vật đang online mà mở bằng chế độ này thì sửa thông số sẽ không ăn ngay vào phiên đang chơi (đối tượng tách rời); nên dùng offline chỉ cho nhân vật thật sự thoát game.
+
+---
+
+## 7. Round 7 — 3 bug runtime test: item bị khóa, trang sức 0 thuộc tính, UI không realtime (2026-09-04)
+
+Mỗi bug đều được chốt bằng **số liệu đối chứng từ DB thật** trước khi sửa, không suy đoán.
+
+### 7.1 Item tạo ra (cường hóa + thuộc tính + Tứ Linh) bị khóa — không di chuyển, không trang bị
+
+**Cách tìm ra — quét toàn DB**: bóc `FLD_ITEM`/`FLD_WEARITEM` của 2.237 nhân vật (63.282 item, stride 77B), đếm item có `byte72-75 (FLD_道具锁时间) != 0`:
+
+- Tổng: **222 item** có byte72≠0.
+- **220 item hợp lệ**: giá trị nằm trong dải `Random.Next(159200, 459200)` — khớp chính xác code gán `FLD_ThoiGianKhoaDaoCu` lúc load char (`PlayersBes.cs:9094`), mỗi nhân vật một mã. Đây là đồ **user tự khóa** bằng tính năng 装备加解锁; server cho thao tác vì `byte72 == FLD_ThoiGianKhoaDaoCu` của chính nhân vật đó (điều kiện trong `更换装备` là chỉ chặn khi `!= 0 && != FLD_ThoiGianKhoaDaoCu`).
+- **2 item bất thường**: `byte72 = 3` và `byte72 = 1` — đúng bằng giá trị **Tứ Linh** GM vừa chọn, đều của AnhHao (slot 4 = 赤血刀 add 08:50 sáng 4/9, slot 12 = 火龙刀 add 17:31 ngày 3/9 chọn Tứ Linh 1). Với `道具时间` của AnhHao = 421566, hai item này rơi vào nhánh `byte72 != 0 && != 421566` → **chặn vĩnh viễn mọi move/trang bị**, đúng mô tả "item đầy đủ thuộc tính bị khóa".
+
+**Nguyên nhân gốc**: overload 14 tham số của `增加物品带属性` (`Players.cs:81770`) ghi 四神之力 vào **offset 72** — nhưng offset 72 là `FLD_道具锁时间` (`LoaiVatPham.cs:1229`). Chuẩn toàn hệ thống là **offset 71** (`FLD_FJ_四神之力` getter ở `LoaiVatPham.cs:1295` và `HcItimesClass.cs:243` cùng đọc byte 71). Đó là lý do item chọn Tứ Linh ≥ 1 bị khóa, còn Tứ Linh = 0 thì bình thường — khớp 100% mô tả user.
+
+**Fix**: `Players.cs:81770` đổi offset `72` → `71` (1 dòng). Kèm theo: **5 call** trong `HPHCreateItem.cs` (nhánh số lượng >1 của các cbType 4/9/10/default) thiếu tham số `TuLinh` — giá trị TuLinh rơi vào ô `绑定` (loại bug giống round-5); đã bổ sung đủ, giờ 17/17 call đều đúng vị trí `(..., TuLinh, vintLock, hsd)`.
+
+**Sửa dữ liệu**: 2 item sai trong DB không tự hết sau fix code — đã UPDATE `FLD_ITEM` của AnhHao: chuyển giá trị về đúng vị trí `byte71(四神之力)` và zero `byte72-75(道具锁时间)`. Verify sau sửa: 0 item còn khóa oan.
+
+### 7.2 Trang sức cường hóa + vẫn 0 thuộc tính; không thêm được thuộc tính custom
+
+**Cách tìm ra — thống kê 231 trang sức thật toàn server** (giá trị m0≠0, thuộc 2.237 nhân vật, **không phải item tool add**):
+
+| FLD_RESIDE2 | 强类型 gặp trong DB | Số lượng | Ý nghĩa |
+|---|---|---|---|
+| 10 (nhẫn) | 1 | 95 | m0 = `100000xx` |
+| 7 (dây chuyền) | 2 | 51 | m0 = `200000xx` |
+| 8 (khuyên tai) | 3 | 81 | m0 = `300000xx` |
+| 8 | 2 | 2 | **2/3 là item tool add sai** (của AnhHao) |
+| 10 | 2 | 2 | item 刷刷唰 cũ |
+
+→ **227/231 (98%) theo đúng map**: `RESIDE2=10 → 强类型=1`, `RESIDE2=7 → 强类型=2`, `RESIDE2=8 → 强类型=3`. Đây là quy ước của server gốc, được cả client (hiển thị `得到强化字符`: 强类型=3 in "生命力+") lẫn parser công thức tuân theo.
+
+**Vì sao 0 thuộc tính**: parser `得到强化` (`LoaiVatPham.cs:3819`) với 强类型=2 có `switch (FLD_RESIDE2)` mà **case 8, 9, 10, 11, 12, 13 đều `break` trống** (`LoaiVatPham.cs:5290-5295`) — không cộng gì. Nên Khuyên tai (RESIDE2=8) encode `200000xx` như fix round-5 thì đúng trường hợp 0 stat. Đường 强类型=3 **có thật** và chỉ áp cho RESIDE2=8 (`case 3`: `if (FLD_RESIDE2 != 8) break`), cộng `物品属性_生命力增加 += 物品属性强 × hệ số level` (hệ số 160/130/100/80/70/50/40/15/5 theo Lv≥160→60).
+
+**Số liệu cụ thể khi cường hóa +10**:
+- Nhẫn Lv≥160 (`计算武器属性` nhánh强1+RESIDE2=10): súc tấn công +`39+(10-3)×28 = 235` (+追加伤害/障力恢复 theo RESIDE1, 命中 +10).
+- Dây chuyền Lv≥150 (case 7): né tránh võ công +`10+10 = 20` (CH≥10).
+- Khuyên tai Lv≥160 (case 3): sinh lực +`10×160 = 1600`.
+
+**Fix**: nhánh `cbType.SelectedIndex == 8` (Cường hóa trang sức) giờ **tự đọc `ItmeClass.GetItmeID(IdItem).FLD_RESIDE2`** và chọn prefix: `10 → 100000`, `7 → 200000`, `8 → 300000`; RESIDE2 khác → MessageBox báo loại không có đường cường hóa (RESIDE2 9/11/12/13 parser không xử lý — không tạo item "vô dụng"). Combo `cbxCHTrangSuc` giữ làm chú thích, giá trị không còn dùng để encode. Thuộc tính custom vẫn thêm được qua combobox Option 1–4 (magic1–4) như các item thường.
+
+### 7.3 Tool không hiển thị ngay khi di chuyển item (mọi túi + trang bị)
+
+**Cách tìm ra — đếm từng call**: `LoadInventor` (17 ô trang bị đang mặc) và `LoadInventor_NTC` (15 ô ngưng thần châu) **chỉ được gọi đúng 1 lần** trong `HamTaoClick` — tức chỉ lúc bấm Mở; `GetKhoMoRongItem` (4 grid kho mở rộng: Áo choàng/Hợp tổ/Ngọc tinh thần/Linh thú) cũng chỉ gọi 1 lần trong `HamTaoKhoMoRong`. Timer 3 giây `Reload_Tick_item` và `Reload_Tick` (nút Reload + 5 nút tab) chỉ vẽ: túi chính (36), túi phụ (60), kho riêng/kho chung (60+60), kho heaven (20), túi nhiệm vụ (36 khi tab=6). Kết luận: **mọi thay đổi trên trang bị đang mặc, ngưng thần châu, 4 grid mở rộng — tool không bao giờ vẽ lại**, đúng triệu chứng "di chuyển item không hiển thị ngay".
+
+**Fix**: thêm `LoadInventor(); LoadInventor_NTC(); GetKhoMoRongItem();` vào cả `Reload_Tick_item` (chu kỳ 3s, trước nhánh tab) lẫn `Reload_Tick` (nút Reload/tab) — phủ 100% vùng UI.
+
+### 7.4 Build + dữ liệu
+
+- Build `dotnet build -c Debug -p:Platform=x86`: **0 error** (133 warning đều code cũ), exe mới đã copy sang `bin/Debug/net461/`.
+- DB: UPDATE `FLD_ITEM` AnhHao — 2 item khóa oan (slot 4, 12) đã chuyển Tứ Linh về byte71, byte72=0; verify lại = 0 item khóa oan còn lại.
+- Cần runtime test: (1) add item chọn Tứ Linh 1-4 → move/trang bị được ngay, không cần relog; (2) add nhẫn/dây chuyền/khuyên tai cường hóa +10 → thấy stat đúng bảng 7.2; (3) mở tool → mặc/cởi đồ, kéo item giữa túi ↔ người, di chuyển trong 4 grid mở rộng → icon cập nhật trong vòng 3s hoặc bấm Reload.

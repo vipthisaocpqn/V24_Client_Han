@@ -533,3 +533,30 @@ Yêu cầu GM: áp dụng tương tự item cho tên NPC + item trong cửa hàn
 - In-game người chơi KHÔNG thấy khác biệt (client render tên từ dữ liệu client — tên quái hiển thị theo resource_mob.cfg). Việc Việt hóa DB phục vụ: tool GM (Quản lý nhân vật/log), admin, và các hệ đọc DB sau này.
 - Muốn tên NPC/quái hiển thị tiếng Việt **trong game**: cần reverse `resource_mob.cfg` (mã hóa riêng, chưa bóc được) → append/sửa theo pipeline YBi.cfg POC round trước. Để dành phiên sau nếu GM muốn.
 - Pinyin 1.923 tên riêng cần GM duyệt rà: sửa trực tiếp trong TBL_XWWL_MONSTER.FLD_NAME (đã NVARCHAR) — danh sách xem bằng `SELECT FLD_PID, FLD_NAME FROM TBL_XWWL_MONSTER WHERE FLD_PID NOT IN (...)` hoặc file npc_vi_full.json.
+
+---
+
+## 13. Round 12 — Việt hóa 8 bảng hệ thống theo yêu cầu GM (2026-09-04 đêm)
+
+Quy trình chuẩn từng bảng: quét phụ thuộc tên trong code → backup → ALTER varchar Chinese_PRC → NVARCHAR → UPDATE theo nguồn ưu tiên (YBi chuẩn client > tên đã Việt hóa từ round trước > từ vựng Hán-Việt > pinyin) → verify 0 còn tiếng Trung.
+
+**Quét phụ thuộc trước khi làm**: 0 chỗ SQL WHERE theo tên của cả 8 bảng; LoaiVoCong/SKILL khởi tạo theo PID → đổi tên an toàn.
+
+**Phát hiện vàng**: vùng võ công YBi.cfg (sau 13.444 item slot) và khí công đều lưu theo **đúng hệ PID server** (khác vùng NPC lệch hệ) — server `100102 疾风断木` = YBi `100102 Tất Phong Đoạn Mộc` → bóc được **800 tên võ công + 243 tên khí công chuẩn client** làm nguồn ưu tiên.
+
+| Bảng | Cột đã Việt hóa | Dòng | Nguồn chính | Còn T. Trung |
+|---|---|---|---|---|
+| TBL_XWWL_KONGFU (võ công) | FLD_NAME + FLD_DES | 1.370 | 775 tên YBi chuẩn + từ vựng | **0** |
+| TBL_XWWL_OPEN (mở hộp) | FLD_NAME + FLD_NAMEX | 1.632 | tên item theo FLD_PID/FLD_PIDX (đã Việt hóa r10) + 111 tên hộp dịch | **0** |
+| TBL_XWWL_SELL (NPC bán) | FLD_NPCNAME | 1.036 | 967 theo tên NPC đã Việt hóa r11 | **0** |
+| TBL_XWWL_SKILL (khí công) | FLD_NAME + FLD_DES + 备注 | 156 | 243 tên YBi khí công theo FLD_PID + mô tả dịch từ vựng | **0** |
+| TBL_XWWL_BOSSDROP | FLD_NAME | 44 | tên item theo FLD_PID | **0** |
+| TBL_XWWL_DROP | FLD_NAME | 705 | tên item theo FLD_PID | **0** |
+| TBL_XWWL_DROP_GS | FLD_NAME | 71 | tên item theo FLD_PID | **0** |
+| TBL_XWWL_FZQG (phản khí công) | FLD_NAME + FLD_DES | 27 | từ vựng chuyên ngành (`反剑攻-无坚不摧→Phản Kiếm Công - Vô Kiên Bất Thôi`) | **0** |
+
+Kèm: sửa nốt item `衣服宝盒→Rương Báu Trang Phục` (1000001058 — nhóm server-only) cho nhất quán 3 bảng DROP.
+
+Backup đủ 8 bảng: `tbl_xwwl_*_backup_cn.txt` + `ybi_kongfu_names.json` + `ybi_skill_names.json` trong GS/.
+
+GS restart PID 66036, 3 port LISTENING, log sạch. Tổng sau round-12: **item, NPC, shop NPC, võ công, khí công, rơi đồ, mở hộp, phản khí công — toàn DB PublicDB đã tiếng Việt** (trừ 1.464 item server-only đã xử lý pinyin/duyệt).

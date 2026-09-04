@@ -65,3 +65,31 @@ Việc lớn — cần cả pipeline:
   3. DB: INSERT KONGFU/SKILL (nếu chọn FLD_JOB mới 14: clone từ 15/20/21/22 và đổi FLD_JOB=14), item trang bị RESIDE1=14, FZQG.
   4. Test client thật: tạo nhân vật 14 → vào game kiểm model/skill render.
 - Phương án B để dành — cần build bộ công cụ 3D trước (hoặc thuê artist làm theo format .skin/.ani của Yulgang).
+
+---
+
+## 6. Triển khai Phương án A (round-15, 2026-09-04) — ĐÃ LÀM
+
+**DB:**
+- Tạo nhân vật test **`NhanVat14`** (job 14, account 001100 cùng AnhHao) — INSERT trực tiếp để test client trước khi đụng UI.
+- Clone KONGFU job 15 → **job 14** (4 võ công Mảnh Lang, PID mới 751100-751103 để không đụng job 15).
+- Clone SKILL job 4 (cung thủ) → **job 14** (12 khí công).
+
+**GS (build 0 error, đã chạy PID 103556):**
+- `RxjhClass.SetUserName`: case 14 — vũ khí mặc định 400204001 (cung phong ấn) + HP/MP gốc.
+- `物品职业是否相符`: case 14 — mặc được item RESIDE1=0/14.
+- `PlayersBes.cs`: **7 switch chỉ số chuyển sinh** thêm case 14 (fall-through dùng công thức case 13 Đông Lăng Thần Nữ — chỉnh cân bằng sau khi test).
+- Võ công khởi tạo qua `GetWg` tra FLD_JOB=14 → tự nhận 4 võ công Mảnh Lang.
+
+**Chưa làm (theo kết quả test):**
+- Switch tên job khi chuyển nghề + lệnh `!chuyennhe manhlang` (alias).
+- Chỉ số cân bằng riêng cho job 14 (đang mượn case 13).
+- YBi.cfg client: đã có sẵn tên 4 võ công (750100-103 gốc) — bản clone 751100+ có thể hiển thị trống nếu client tra theo PID; **nếu cần thì append 4 record vào YBi.cfg bằng pipeline POC**.
+
+## 7. Hướng dẫn TEST (user làm trên client thật)
+
+1. Đăng nhập account test (cùng account của AnhHao) → **danh sách nhân vật phải hiện thêm `NhanVat14`** → nếu client render được dòng tên là bước 1 pass.
+2. Chọn NhanVat14 vào game — quan sát: (a) model hiển thị ra sao (có thể trắng/default — vì client chưa có skin riêng job 14), (b) có skill/võ công Mảnh Lang trong bảng không (Bảng K), (c) treo đồ được không.
+3. Báo lại kết quả từng mục để mình tính bước tiếp (RE bảng job→model trong exe để chỉ đúng skin, hoặc append YBi).
+
+**Lệnh rollback nếu cần:** `DELETE FROM TBL_XWWL_Char WHERE FLD_NAME='NhanVat14'` + `DELETE FROM TBL_XWWL_KONGFU WHERE FLD_JOB=14` + `DELETE FROM TBL_XWWL_SKILL WHERE FLD_JOB=14` (kèm 3 file backup trong GS/).

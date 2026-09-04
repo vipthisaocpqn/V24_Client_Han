@@ -15980,6 +15980,7 @@ public class PlayersBes : 气功属性
 				}
 				break;
 			}
+			case 14:
 			case 13:
 			{
 				int num7 = Player_Level;
@@ -16428,6 +16429,7 @@ public class PlayersBes : 气功属性
 					FLD_TanCong += 275;
 					FLD_PhongThu += 247;
 					break;
+				case 14:
 				case 13:
 					NhanVatCoBan_HP += 2360;
 					NhanVatCobanToiDa_MP += 2888;
@@ -16511,6 +16513,7 @@ public class PlayersBes : 气功属性
 					FLD_TanCong += 383;
 					FLD_PhongThu += 353;
 					break;
+				case 14:
 				case 13:
 					NhanVatCoBan_HP += 3676;
 					NhanVatCobanToiDa_MP += 4043;
@@ -16594,6 +16597,7 @@ public class PlayersBes : 气功属性
 					FLD_TanCong += 550;
 					FLD_PhongThu += 506;
 					break;
+				case 14:
 				case 13:
 					NhanVatCoBan_HP += 5727;
 					NhanVatCobanToiDa_MP += 5660;
@@ -16677,6 +16681,7 @@ public class PlayersBes : 气功属性
 					FLD_TanCong += 750;
 					FLD_PhongThu += 723;
 					break;
+				case 14:
 				case 13:
 					NhanVatCoBan_HP += 8921;
 					NhanVatCobanToiDa_MP += 7925;
@@ -16760,6 +16765,7 @@ public class PlayersBes : 气功属性
 					FLD_TanCong += 1150;
 					FLD_PhongThu += 1123;
 					break;
+				case 14:
 				case 13:
 					NhanVatCoBan_HP += 12921;
 					NhanVatCobanToiDa_MP += 11925;
@@ -16843,6 +16849,7 @@ public class PlayersBes : 气功属性
 					FLD_TanCong += 1150;
 					FLD_PhongThu += 1123;
 					break;
+				case 14:
 				case 13:
 					NhanVatCoBan_HP += 12921;
 					NhanVatCobanToiDa_MP += 11925;

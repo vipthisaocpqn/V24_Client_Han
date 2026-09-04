@@ -1072,6 +1072,11 @@ public class RxjhClass
 		case 13:
 			src = BitConverter.GetBytes(500204001);
 			break;
+		case 14:
+			// ROUND-15 (job 14 — Mảnh Lang Công Pháp): vũ khí mặc định mượn job 11 (cung —
+			// hệ thần cung của Mảnh Lang). Khi GM có item riêng job 14 thì đổi PID tại đây.
+			src = BitConverter.GetBytes(400204001);
+			break;
 		}
 		Buffer.BlockCopy(bytes, 0, array, 0, 4);
 		Buffer.BlockCopy(src, 0, array, 8, 4);
@@ -1159,6 +1164,11 @@ public class RxjhClass
 		case 13:
 			num2 = 118;
 			num3 = 136;
+			break;
+		case 14:
+			// ROUND-15: chỉ số gốc job 14 (Mảnh Lang) — mượm khung job 4 (cung thủ)
+			num2 = 145;
+			num3 = 116;
 			break;
 		}
 		return (DBA.ExeSqlCommand("EXEC XWWL_INT_USER_DATA @FLD_ID,@name,@rwid,@zy,@hp,@mp,@coue,@xrwhex,@xrwhex2,@xrwhex3", new SqlParameter[10]

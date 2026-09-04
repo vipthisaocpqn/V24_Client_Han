@@ -58354,6 +58354,7 @@ catch (Exception exLog)
 		case 10:
 		case 12:
 		case 13:
+		case 14:
 			if (PlayerJob == RESIDE1 || RESIDE1 == 0)
 			{
 				return true;

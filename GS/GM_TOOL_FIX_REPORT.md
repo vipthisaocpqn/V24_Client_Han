@@ -501,3 +501,35 @@ Quyết định của GM: đổi luôn `TBL_XWWL_ITEM.FLD_NAME` sang tiếng Vi�
 2. Chuyển chức Mai Liêu Chân: mặc khuyên thường → chuyển → ra bản `(... (Mai Liêu Chân))` và ngược lại (279 cặp).
 3. In-game: NPC shop, chế tạo, đổi vật phẩm vẫn chạy (tham chiếu PID — lý thuyết không đổi; test cho chắc).
 4. Lưu ý: 1.465 item server-only vẫn tên Trung — đây là nhóm append YBi.cfg (POC round trước) nếu muốn hiển thị tiếng Việt trong game.
+
+---
+
+## 12. Round 11 — Việt hóa tên NPC + item cửa hàng NPC (2026-09-04 tối)
+
+Yêu cầu GM: áp dụng tương tự item cho tên NPC + item trong cửa hàng NPC.
+
+### 12.1 Điều tra nguồn tên NPC (đối chứng trước khi làm)
+
+- **Packet spawn NPC (`更新NPC数据`, NpcClass.cs:1806) chỉ gửi FLD_PID + tọa độ + HP — KHÔNG gửi tên** → client tự render tên theo PID từ dữ liệu client. DB server không ảnh hưởng hiển thị in-game.
+- **YBi.cfg phần NPC** (vùng cuối file 7860×2048B): bóc được 770 cặp `[4B ID][tên CP1258]` — nhưng là **tên map/cổng/locale** (`Huyền Bột Phái`, `Tam Tà Quan`...), hệ ID client (1, 101...) **lệch hoàn toàn PID server** (server PID 1=韦大宝 vs client ID 1='Greet') → không dùng làm nguồn dịch được.
+- **resource_mob.cfg** (nghi là bảng tên quái thật của client): mã hóa khác YBiDecrypt — thử decode ra rác, để dành reverse sau nếu cần tên quái chuẩn client.
+- **Phụ thuộc tên NPC trong code**: chỉ log lỗi (NpcClass.Name 18 chỗ) — quest dùng `怪物ID`, Lua dùng ID → **đổi tên an toàn**.
+
+### 12.2 Bản dịch 1.965 NPC — 2 tầng
+
+- **Tầng nghĩa** (dịch đúng Hán-Việt): quái thường + chức vụ — `野猫→Dã Mèo`, `泫勃派卫兵→Huyền Bột Phái Vệ Binh`, `大门→Cổng Lớn`... (~120 từ vựng).
+- **Tầng tên riêng**: nhân vật chính Yulgang dịch chuẩn Hán-Việt (`银娇龙→Ngân Kiều Long`, `韦大宝→Vi Đại Bảo`, `三邪关关主翅娟→Tam Tà Quan Quan Chủ Trì Quyên`...); tên lạ hơn → **pinyin Title Case** bằng thư viện `pypinyin` (người Việt đọc được ngay, GM duyệt sửa sau từng cái nếu muốn).
+- Kết quả: **1.965/1.965 monster** có tên (TBL_XWWL_MONSTER) + **54.156 dòng spawn** (TBL_XWWL_NPC) join cập nhật theo. Cả 2 cột ALTER varchar→**NVARCHAR(500)** (bài học cp936 round-10). Backup: `monster_name_backup_cn.txt`, `npc_table_backup_cn.txt`.
+
+### 12.3 ITEMSELL (item cửa hàng NPC, DB bbg)
+
+- Lần 1 UPDATE 0 dòng → điều tra: **bản dịch 165 dòng trong GAME_TEXT_VII dùng SourceKey = cột ID (1002...) không phải FLD_PID** — UPDATE lại theo ID: **165 tên + 165 mô tả** (nguồn dịch chuẩn client từ trước: `Bùa Lấy Ngọc [Vũ Khí]`, `Sâm Trường Bạch`...).
+- 47 dòng trùng item có trong TBL_XWWL_ITEM lấy luôn tên Việt đã đổi round-10.
+- Kết quả: **0 dòng còn tên Trung** trong ITEMSELL. Cột FLD_NAME/FLD_DESC ALTER NVARCHAR. Backup: `itemsell_backup_cn.txt`.
+
+### 12.4 Kết quả + hướng
+
+- GS restart (PID 53636), 3 port LISTENING, log sạch.
+- In-game người chơi KHÔNG thấy khác biệt (client render tên từ dữ liệu client — tên quái hiển thị theo resource_mob.cfg). Việc Việt hóa DB phục vụ: tool GM (Quản lý nhân vật/log), admin, và các hệ đọc DB sau này.
+- Muốn tên NPC/quái hiển thị tiếng Việt **trong game**: cần reverse `resource_mob.cfg` (mã hóa riêng, chưa bóc được) → append/sửa theo pipeline YBi.cfg POC round trước. Để dành phiên sau nếu GM muốn.
+- Pinyin 1.923 tên riêng cần GM duyệt rà: sửa trực tiếp trong TBL_XWWL_MONSTER.FLD_NAME (đã NVARCHAR) — danh sách xem bằng `SELECT FLD_PID, FLD_NAME FROM TBL_XWWL_MONSTER WHERE FLD_PID NOT IN (...)` hoặc file npc_vi_full.json.

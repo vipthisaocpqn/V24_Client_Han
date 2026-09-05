@@ -93,3 +93,43 @@ Việc lớn — cần cả pipeline:
 3. Báo lại kết quả từng mục để mình tính bước tiếp (RE bảng job→model trong exe để chỉ đúng skin, hoặc append YBi).
 
 **Lệnh rollback nếu cần:** `DELETE FROM TBL_XWWL_Char WHERE FLD_NAME='NhanVat14'` + `DELETE FROM TBL_XWWL_KONGFU WHERE FLD_JOB=14` + `DELETE FROM TBL_XWWL_SKILL WHERE FLD_JOB=14` (kèm 3 file backup trong GS/).
+
+---
+
+## 8. Round-16 (5/9) — Kiểm chứng patch_2081 (version 25) bằng số liệu
+
+Nhu cầu GM: bạn bè có bản nâng cấp V25 (D:\V24 cu\patch_2081), đồn có thần thú/pet mới + nghi có nhân vật mới. Yêu cầu kiểm tra CHÍNH XÁC bằng số liệu, không đoán mù.
+
+### 8.1 Bản chất patch_2081
+- **Là patch overlay** (copy đè lên client gốc), không đầy đủ: Mesh chỉ 101 file (bản đủ 32.740), không có jobinfo_icon bmp nào — chỉ có **YGOnline.exe mới 15,9MB** (so 12,2MB) + YBi.cfg/YBdrop/resource_pet/ybmsg **mã hóa cùng YbiDecrypt key** (giải mã OK, nội dung **tiếng Hàn CP949** = bản gốc Hàn).
+- Cấu trúc file dữ liệu 2 bản **giống nhau** (template `%cM%c%c%04d.ani`, `%d.cloth`... byte-đối-byte khớp).
+
+### 8.2 Bằng chứng số liệu về nhân vật 14
+
+| Kiểm tra | V24 hiện tại | 2081 | Kết luận |
+|---|---|---|---|
+| Chuỗi `jobinfo_iconN.bmp` trong EXE | 1→**13** | 1→**14** | **Client bản 25 có 14 slot job** |
+| Vị trí icon | `DATA\jobinfo_iconN` | `DATA\character_select\jobinfo_iconN` | UI chọn nhân vật được tái cấu trúc |
+| Mesh prefix mới | — | không có prefix CM mới (chỉ skin 521/522 cho 13 job cũ) | job 14 **không có model riêng** trong patch |
+| Nhân vật phim trong YBi | đủ 6 | chỉ 한비광/담화린 | bản HQ gốc ít nhân vật phim hơn bản VN |
+
+### 8.3 Nhân vật 14 của bản 25 thực chất là gì (từ 86 võ công mới trong YBi 2081)
+
+- **`x30401 역신경(易神卿)` + `x40401 역마경(易魔卿)`** cho Kiếm/Thương/Cung/Trượng (23xxxx/24xxxx/34xxxx/44xxxx/54xxxx) = **hệ "THẦN/MA chuyển sinh"** — biến thể cấp cao của từng phái, KHÔNG phải nhân vật mới từ con số 0.
+- `x36201/x46201 강심신/마(鋼心神魔)` = bộ võ công hành trang chuyển sinh 6.
+- **Thần thú mới đúng như tin bạn nhận**: `700200 삼미조련` (Luyện Tam Mi) + `710200 구미조련` (Luyện Cửu Mi = **Gumiho/Cửu Vĩ Hồ**) + icon pet `Gumiho/BabyGumiho/phoenix` → **Gumiho + Bổng Hoàng (Phoenix)** là thần thú mới của bản 25.
+- 34 khí công mới: phẫn khái chi hóa, độc nha phát hiển, nguyên tố phong/thủy/hỏa/độc buff, nhất thời vô địch...
+
+### 8.4 Trả lời câu hỏi GM bằng số liệu
+
+1. **"Game hiện tại có nhân vật 14 không?"** — Client V24 hiện tại **CHỈ 13** (exe chỉ tham chiếu icon 1-13). Đây là bằng chứng cuối khép lại mọi giả thuyết trước đó: client không thể render job 14 dù DB có gì — vì client không có slot dữ liệu cho nó.
+2. **"Bản 25 (2081) có nhân vật 14 không?"** — **CÓ, nhưng là hệ "THẦN/MA" (chuyển sinh cấp cao của 13 phái)**: EXE có icon 14 + YBi có toàn bộ bộ võ công 易神卿/易魔卿. Không phải nhân vật mới model riêng.
+3. **"Thần thú/pet mới có không?"** — **CÓ**: Gumiho (Cửu Vĩ Hồ) + Phoenix + Baby Gumiho (bằng chứng: YBi 710200-203 + pet icon bmp + Animation Gumiho_charming).
+
+### 8.5 Lộ trình đề xuất (nếu muốn lên bản 25)
+
+**Con đường đúng đắn**: nâng cấp client lên bản 25 (dùng exe 2081 + YBi/YBdrop/resource_pet 2081 + mesh skin 521/522) thay vì cố nhét job 14 vào client bản 24 — vì client 24 **không có slot UI** cho job 14 (đã chứng minh bằng 3 lần crash/ẩn nhân vật NV14 do client không nhận diện).
+- Bước 1: copy `patch_2081` đè lên `YulgangOnline` (giữ launcher Việt hóa).
+- Bước 2: đối chiếu cấu trúc YBi 25 (đã có YBi_2081_decoded.bin) — thêm vùng item/vo công vào pipeline decode/encode hiện có.
+- Bước 3: server DB cần KONGFU mới (易神卿/易魔卿/鋼心 bộ, PID từ ybi2081_kongfu.json) + job 14 = THẦN hệ.
+- Bước 4: test chuỗi: tạo nhân vật THẦN qua client (UI 14 slot có sẵn trong exe 25).

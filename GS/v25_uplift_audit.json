@@ -1,0 +1,537 @@
+{
+  "scope": {
+    "v24_client": "D:\\V24 cu\\YulgangOnline\\Client",
+    "v25_client": "D:\\HKV25\\HKF_V25_2\\Client",
+    "v24_datas": "D:\\V24 cu\\YulgangOnline\\datas",
+    "v25_datas": "D:\\HKV25\\HKF_V25_2\\datas",
+    "gs": "D:\\V24 cu\\Truyen_ky\\V24_China\\GS",
+    "ls": "D:\\V24 cu\\Truyen_ky\\V24_China\\LS",
+    "read_only": true
+  },
+  "client_tree": {
+    "client": {
+      "v24_count": 966,
+      "v25_count": 298,
+      "only_v25": 18,
+      "only_v24": 686,
+      "common": 280,
+      "common_size_changed": 87,
+      "only_v25_extensions": {
+        ".journal": 1,
+        ".cfg": 5,
+        ".0-0": 1,
+        ".db": 1,
+        ".exe": 1,
+        ".pma": 4,
+        "<none>": 1,
+        ".db-wal": 1,
+        ".dll": 1,
+        ".xml": 1,
+        ".txt": 1
+      }
+    },
+    "datas": {
+      "v24_count": 151764,
+      "v25_count": 118681,
+      "only_v25": 4245,
+      "only_v24": 37328,
+      "common": 114436,
+      "common_size_changed": 119,
+      "only_v25_extensions": {
+        ".d2s": 438,
+        ".bmp": 3067,
+        ".png": 119,
+        ".dxt": 61,
+        "<none>": 43,
+        ".ani": 111,
+        ".skin": 227,
+        ".amd": 72,
+        ".jpg": 17,
+        ".pth": 51,
+        ".db": 1,
+        ".fxm": 19,
+        ".html": 2,
+        ".old": 1,
+        ".pma": 3,
+        ".json": 4,
+        ".bon": 4,
+        ".psd": 2,
+        ".fingerprint": 1,
+        ".journal": 1,
+        ".db-wal": 1
+      }
+    }
+  },
+  "binary": {
+    "v24_exe": {
+      "exists": true,
+      "size": 12217856,
+      "sha256": "45fccb817281e6efb6e0231afcacdb895e3b80bc2e1d261a34a64b8ebd7c9e7f",
+      "jobinfo_icons": {
+        "1": 5,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1
+      },
+      "has_icon14_reference": false
+    },
+    "v25_exe": {
+      "exists": true,
+      "size": 15878032,
+      "sha256": "036eebc5b54a66b2297a56f486454ba81f64ca030bf8f7036b9f8b42a7bbaefb",
+      "jobinfo_icons": {
+        "1": 6,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1
+      },
+      "has_icon14_reference": true
+    },
+    "v24_ybi": {
+      "exists": true,
+      "size": 47187776,
+      "sha256": "f04b943f364469a8ff1642fa59d521442dbc7e2f2d7705e23b575bea96e2ef90",
+      "stride": 852,
+      "encoded_header_hex": "50120000d94d0200",
+      "decoded_companion_required": true,
+      "decoded_companion": "D:\\V24 cu\\Truyen_ky\\V24_China\\GS\\YBi_V24_decoded.bin",
+      "decoded_size": 47187776,
+      "nonzero_item_slots": 4731,
+      "first_zero_slot": null
+    },
+    "v25_ybi": {
+      "exists": true,
+      "size": 47967812,
+      "sha256": "2a56fcfdff495298adb302a8dd2b9c6f047d1afe8539f90bee90486846d9f6e9",
+      "stride": 876,
+      "encoded_header_hex": "50120000d94d0200",
+      "decoded_companion_required": true,
+      "decoded_companion": "D:\\V24 cu\\Truyen_ky\\V24_China\\GS\\YBi_V25_decoded.bin",
+      "decoded_size": 47967812,
+      "nonzero_item_slots": 5105,
+      "first_zero_slot": null
+    }
+  },
+  "source_markers": {
+    "GS\\RxjhServer\\Players.cs": {
+      "700200": [
+        67936
+      ],
+      "750100": [
+        36160
+      ],
+      "mode": [
+        33552,
+        33560,
+        33563,
+        33564,
+        37920
+      ]
+    },
+    "GS\\RxjhServer\\World.cs": {
+      "0x8064": [
+        4984
+      ],
+      "Cho Phép IP Local Khi Test": [
+        5639
+      ],
+      "TBL_XWWL_KONGFU": [
+        7474,
+        7491
+      ],
+      "TBL_XWWL_SKILL": [
+        6478,
+        6492,
+        6497
+      ],
+      "TBL_XWWL_ITEM": [
+        7581,
+        7626,
+        7636
+      ]
+    },
+    "LS\\loginServer\\Player.cs": {
+      "0x8051": [
+        50,
+        51,
+        65,
+        425
+      ],
+      "mode": [
+        424
+      ]
+    },
+    "tools\\ygame_launcher.py": {
+      "0x8051": [
+        9,
+        276,
+        765,
+        767,
+        769,
+        772,
+        777,
+        903
+      ],
+      "0x8017": [
+        9
+      ],
+      "0x8064": [
+        9,
+        58,
+        417,
+        429,
+        524,
+        526,
+        547,
+        552,
+        574,
+        579,
+        594,
+        595,
+        1024
+      ],
+      "mode": [
+        9,
+        272,
+        276,
+        295,
+        519,
+        752,
+        758,
+        759,
+        761,
+        762,
+        994,
+        1001,
+        1014,
+        1023,
+        1041,
+        1046,
+        1082,
+        1083,
+        1087
+      ]
+    }
+  },
+  "sql": {
+    "PublicDB": {
+      "database": "PublicDB",
+      "tables": {
+        "GAME_TEXT_VI": 11284,
+        "TBL_XWWL_BOSSDROP": 44,
+        "TBL_XWWL_DROP": 705,
+        "TBL_XWWL_DROP_GS": 71,
+        "TBL_XWWL_EXP": 255,
+        "TBL_XWWL_EXP2": 256,
+        "TBL_XWWL_FZQG": 27,
+        "TBL_XWWL_Gg": 0,
+        "TBL_XWWL_ITEM": 12094,
+        "TBL_XWWL_KONGFU": 1370,
+        "TBL_XWWL_MAP": 1048,
+        "TBL_XWWL_MISSION": 3,
+        "TBL_XWWL_MISSION_STAGE": 3,
+        "TBL_XWWL_MONSTER": 1965,
+        "TBL_XWWL_NPC": 54192,
+        "TBL_XWWL_OPEN": 1632,
+        "TBL_XWWL_SELL": 1036,
+        "TBL_XWWL_SKILL": 168,
+        "TBL_XWWL_STONE": 46,
+        "TBL_XWWL_VOME": 52,
+        "TBL_XWWL_冰宫内城": 5,
+        "TBL_XWWL_伏魔洞": 5,
+        "TBL_XWWL_攻城BOSS": 12,
+        "TBL_XWWL_活动副本": 2,
+        "TBL_XWWL_强化参数": 15,
+        "TBL_XWWL_职业参数": 143,
+        "TBL_安全区": 1,
+        "TBL_假人出售物品": 23,
+        "TBL_武勋加成": 9,
+        "TBL_英雄职业武器": 80,
+        "TBL_装备洗髓": 17,
+        "XWWL_kill": 2,
+        "比武泡点奖励": 10,
+        "大乱斗奖励": 10,
+        "道具组合": 4,
+        "等级奖励": 2,
+        "假人等级奖励": 12,
+        "累计充值称号": 9,
+        "任务数据": 8,
+        "神器兑换": 8,
+        "升天气功": 136,
+        "物品兑换": 9,
+        "物品回收": 568,
+        "制药物品列表": 36,
+        "制作物品列表": 1002,
+        "装备检测": 14,
+        "装备首爆": 2
+      },
+      "item_count": [
+        [
+          12094
+        ]
+      ],
+      "kongfu_count": [
+        [
+          1370
+        ]
+      ],
+      "skill_count": [
+        [
+          168
+        ]
+      ],
+      "job_counts": [
+        [
+          0,
+          10
+        ],
+        [
+          1,
+          112
+        ],
+        [
+          2,
+          114
+        ],
+        [
+          3,
+          114
+        ],
+        [
+          4,
+          120
+        ],
+        [
+          5,
+          131
+        ],
+        [
+          6,
+          137
+        ],
+        [
+          7,
+          130
+        ],
+        [
+          8,
+          85
+        ],
+        [
+          9,
+          77
+        ],
+        [
+          10,
+          126
+        ],
+        [
+          11,
+          64
+        ],
+        [
+          12,
+          56
+        ],
+        [
+          13,
+          78
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          20,
+          4
+        ],
+        [
+          21,
+          4
+        ],
+        [
+          22,
+          4
+        ]
+      ],
+      "job14_skill_counts": [
+        [
+          1,
+          12
+        ],
+        [
+          2,
+          12
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          10,
+          12
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          13,
+          12
+        ],
+        [
+          14,
+          12
+        ]
+      ],
+      "gumiho": [],
+      "tam_vi": [
+        [
+          700200,
+          6,
+          "Tian Ling Zhan Yi"
+        ],
+        [
+          700201,
+          6,
+          "Tian Ling Hu Ti"
+        ],
+        [
+          700202,
+          6,
+          "Tian Ling Po Jia"
+        ],
+        [
+          700203,
+          6,
+          "Zi Ran Zhi Dun"
+        ]
+      ],
+      "phoenix": [],
+      "job14": [
+        [
+          750100,
+          14,
+          "Mãnh Lang Công Phá"
+        ],
+        [
+          750101,
+          14,
+          "Bá Lực Thần Công"
+        ],
+        [
+          750102,
+          14,
+          "Liên Hoàn Thần Công"
+        ],
+        [
+          750103,
+          14,
+          "Phẫn Kích Thần Công"
+        ]
+      ]
+    },
+    "rxjhgame": {
+      "database": "rxjhgame",
+      "tables": {
+        "CDK": 12,
+        "TBL_XWWL_Char": 2238,
+        "TBL_XWWL_Cw": 770,
+        "TBL_XWWL_CWarehouse": 2235,
+        "TBL_XWWL_Guild": 59,
+        "TBL_XWWL_GuildMember": 359,
+        "TBL_XWWL_LWarehouse": 2235,
+        "TBL_XWWL_PublicWarehouse": 1169,
+        "TBL_XWWL_Warehouse": 2228,
+        "TBL_师徒数据": 494,
+        "XWWL_GameServerInfo": 1,
+        "充值排名": 0,
+        "每日任务": 48,
+        "门战胜利门派": 0,
+        "荣誉比武排行": 2,
+        "荣誉乱斗排行": 0,
+        "荣誉门派排行": 8,
+        "荣誉势力排行": 232,
+        "荣誉讨伐排行": 0,
+        "荣誉武林排行": 0,
+        "荣誉系统排行": 133,
+        "荣誉仙魔排行": 0,
+        "天魔神宫信息": 4,
+        "岳父玫瑰排行": 202
+      }
+    },
+    "rxjhaccount": {
+      "database": "rxjhaccount",
+      "tables": {
+        "TBL_ACCOUNT": 1509,
+        "TBL_BANED": 0,
+        "TBL_MORE_RUN": 0,
+        "TBL_ONLINE": 0,
+        "TBL_UPDATELOG": 0,
+        "封IP表": 0,
+        "限制IP多开表": 0
+      }
+    },
+    "bbg": {
+      "database": "bbg",
+      "tables": {
+        "ITEMSELL": 165,
+        "PLAYITEM": 2,
+        "RXJH_WEB_SHOP_ITEM": 158,
+        "RXJH_WEB_SHOP_MAIN_MENU": 5,
+        "RXJH_WEB_SHOP_SUB_MENU": 4,
+        "tbl_award": 0,
+        "抽奖系统": 101,
+        "累充系统": 25,
+        "礼包领取记录": 3
+      }
+    }
+  }
+}

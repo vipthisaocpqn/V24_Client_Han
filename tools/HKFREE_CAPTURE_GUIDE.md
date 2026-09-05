@@ -25,6 +25,18 @@ Tool không kill process, không sửa file, không gửi packet.
 
 ## Packet capture
 
+Có thể dùng pktmon sẵn trong Windows bằng script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\capture_hkfree_gs.ps1
+```
+
+Script lọc TCP ports `29901,29904`, ghi `tools/hkfree_gs_capture.etl` và tự convert sang `tools/hkfree_gs_capture.pcapng` khi dừng. Cần chạy PowerShell Administrator. Nếu endpoint/port thay đổi, truyền lại:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\capture_hkfree_gs.ps1 -RemoteIp 14.180.187.230 -Ports 29901,29904
+```
+
 Ưu tiên Wireshark hoặc pktmon chạy với quyền Administrator. Lọc TCP theo endpoint GS mà monitor phát hiện. Không chỉ lọc port 443/HTTP launcher.
 
 Có thể dùng capture proxy nếu launcher/server cho phép cấu hình proxy. Không bật rewrite endpoint khi cần dữ liệu nguyên gốc.

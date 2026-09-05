@@ -1471,16 +1471,30 @@ catch (Exception exLog)
 
 		private void HandshakeV25(byte[] data, int length)
 		{
+			Form1.WriteLine(7, "V25RX handler entered length=" + length);
 			// V25 Korea handshake captured from HKFree: 0x055F -> 0x0560.
 			// The server response differs from the request at offsets 4, 8, 283 and 303.
 			// Preserve the captured payload and framing; do not route this through the
 			// legacy Send() wrapper because it recalculates the old V24 layout.
-			if (base.Client == null || data == null || length != 309 || data.Length < length)
+			if (base.Client == null || data == null || (length != 307 && length != 309))
 			{
 				return;
 			}
-			byte[] reply = new byte[length];
-			Buffer.BlockCopy(data, 0, reply, 0, length);
+			// HandleReceive removes the two-byte inner length at offset 6 before
+			// dispatching. Restore the captured 0x0127 field for the V25 wire reply.
+			byte[] reply;
+			if (length == 307)
+			{
+				reply = new byte[309];
+				Buffer.BlockCopy(data, 0, reply, 0, 6);
+				Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0127), 0, reply, 6, 2);
+				Buffer.BlockCopy(data, 6, reply, 8, length - 6);
+			}
+			else
+			{
+				reply = new byte[length];
+				Buffer.BlockCopy(data, 0, reply, 0, length);
+			}
 			Buffer.BlockCopy(BitConverter.GetBytes(169), 0, reply, 4, 4);
 			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0560), 0, reply, 8, 2);
 			reply[283] = 0x20;
@@ -1491,8 +1505,13 @@ catch (Exception exLog)
 		public void ManagePacket(byte[] data, int length)
 		{
 
-		int num = BitConverter.ToInt16(data, 8);
-        //系统提示("Debug: " + num, 10, ":");
+			int num = BitConverter.ToInt16(data, 8);
+			if (num == 0x055F)
+			{
+				Form1.WriteLine(7, "V25RX raw opcode=0x055F length=" + length + " world=" + base.Client.WorldId);
+			}
+	        //系统提示("Debug: " + num, 10, ":");
+
 		try
         {
 			if (World.allConnectedChars.TryGetValue(base.ID_ToanServerCuaNhanVat, out var value))

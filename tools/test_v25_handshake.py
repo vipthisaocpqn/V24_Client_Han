@@ -11,7 +11,10 @@ def main():
     request = next(SRC.glob('*op055f_309.bin')).read_bytes()
     expected = next(SRC.glob('*op0560_309.bin')).read_bytes()
     assert len(request) == len(expected) == 309
-    reply = bytearray(request)
+    # NetState normalizes the input by removing bytes 6..7 before dispatch.
+    normalized = request[:6] + request[8:]
+    assert len(normalized) == 307
+    reply = bytearray(normalized[:6] + b'\x27\x01' + normalized[6:])
     struct.pack_into('<I', reply, 4, 169)
     struct.pack_into('<H', reply, 8, 0x0560)
     reply[283] = 0x20

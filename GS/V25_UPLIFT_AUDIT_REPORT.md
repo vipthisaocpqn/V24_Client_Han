@@ -5,6 +5,22 @@
 - **Phạm vi:** read-only đối với binary/client và SQL; chưa INSERT/UPDATE/DELETE dữ liệu nội dung mới trong batch audit này.
 - **Nguyên tắc:** mọi kết luận phải có bằng chứng tĩnh, wire, source hoặc SQL; không copy nguyên file YBi V25 sang V24; không nhập toàn bộ PID scan khi chưa phân loại.
 
+## 0. Xác định nguồn/biến thể client
+
+Audit trực tiếp executable cho thấy **Client V24 và Client V25 đều là client Hàn Quốc của MGame/Yulgang**, không phải client Trung Quốc.
+
+Bằng chứng trong cả hai executable:
+
+- `MMALL_YULGANG`, `MMALL_YULGANG3`;
+- `www.yulgang.com`;
+- `sign.mgame.gamemania.co.kr`;
+- đường dẫn build Korea của MGame;
+- Client V25 thêm `yulgang.mgame.com`, `yulgang.gamemania.co.kr`, `korea.mp3`, `korea2.mp3` và `2_KOREA_EMERGENCY`.
+
+`V24_China`, `HKF_V25_2` và “Hiệp Khách Free” chỉ là tên workspace/private-server/đóng gói local, không phải nguồn phát hành binary. Các asset như `Marriage_Map_China.bmp` tồn tại song song với `Marriage_Map_Korea.bmp` và không đủ để kết luận bản Trung Quốc.
+
+Hệ quả: mục tiêu đúng là **đưa full Client V25 Korea vào chạy với GS/LS local**, sau đó điều chỉnh GS/DB theo wire/data contract của build V25 Korea. Không được dùng giả định “V25 là client Trung Quốc” để chọn encoding, opcode hoặc schema.
+
 ## 1. Artifact và cách tái chạy
 
 | Artifact | Vai trò |

@@ -34671,7 +34671,9 @@ catch (Exception exLog)
 			byte[] array4 = new byte[10];
 			Buffer.BlockCopy(封包数据, 27, array4, 0, 10);
 			string text = "0x" + Converter.ToString(array4);
-			string text2 = Encoding.Default.GetString(array3).Replace("\0", string.Empty).Trim();
+			Encoding gameEncoding = Encoding.GetEncoding(936);
+			string text2 = gameEncoding.GetString(array3).Replace("\0", string.Empty).Trim();
+			Form1.WriteLine(7, "V25CREATE name=" + text2 + " raw=" + Converter.ToString(array3) + " job=" + 封包数据[26] + " gender=" + 封包数据[32]);
 			int num = 封包数据[26];
 			if (World.CamTaoNhanVat.Contains(num))
 			{
@@ -36069,8 +36071,10 @@ catch (Exception exLog)
 			byte[] array2 = Converter.hexStringToByte(hex);
 			byte[] array3 = new byte[14];
 			Buffer.BlockCopy(封包数据, 10, array3, 0, 14);
-			string text = Encoding.Default.GetString(array3).Replace("\0", string.Empty).Trim();
-			byte[] bytes = Encoding.Default.GetBytes(text);
+			Encoding gameEncoding = Encoding.GetEncoding(936);
+			string text = gameEncoding.GetString(array3).Replace("\0", string.Empty).Trim();
+			byte[] bytes = gameEncoding.GetBytes(text);
+			Form1.WriteLine(7, "V25NAMECHECK name=" + text + " raw=" + Converter.ToString(array3));
 			Buffer.BlockCopy(bytes, 0, array, 14, bytes.Length);
 			Buffer.BlockCopy(bytes, 0, array2, 14, bytes.Length);
 			if (text.Length < 2)
@@ -37514,9 +37518,11 @@ catch (Exception exLog)
 		dBToDataTable.Dispose();
 	}
 
-	public void 人物登陆(byte[] 封包数据, int 封包大小)
-	{
-		封包修改(封包数据, 封包大小);
+		public void 人物登陆(byte[] 封包数据, int 封包大小)
+		{
+			Form1.WriteLine(7, "V25LOGIN enter len=" + 封包大小 + " slot=" + (封包数据 != null && 封包数据.Length > 10 ? 封包数据[10].ToString() : "NA") + " allChars=" + allChars.Count);
+			封包修改(封包数据, 封包大小);
+
 		int num = 0;
 		if (base.Client != null && !base.Client.登陆)
 		{
@@ -37543,9 +37549,11 @@ catch (Exception exLog)
 			}
 			人物是否登陆 = true;
 			num = 3;
-			if (!allChars.TryGetValue(封包数据[10], out var value2))
-			{
-				if (base.Client != null)
+					if (!allChars.TryGetValue(封包数据[10], out var value2))
+					{
+						Form1.WriteLine(7, "V25LOGIN slot missing slot=" + 封包数据[10] + " allChars=" + string.Join(",", allChars.Keys));
+						if (base.Client != null)
+
 				{
 					base.Client.Dispose();
 				}

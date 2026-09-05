@@ -5,6 +5,18 @@
 - **Phạm vi:** read-only đối với binary/client và SQL; chưa INSERT/UPDATE/DELETE dữ liệu nội dung mới trong batch audit này.
 - **Nguyên tắc:** mọi kết luận phải có bằng chứng tĩnh, wire, source hoặc SQL; không copy nguyên file YBi V25 sang V24; không nhập toàn bộ PID scan khi chưa phân loại.
 
+## 0.1 Audit font/DLL hook
+
+Artifact: `GS/client_hook_audit.json`, tool: `tools/audit_client_hooks.py`.
+
+Kết quả:
+
+- Client V24 `YGOnline.exe` import trực tiếp `font.dll`, `ddraw.dll`, `IMM32`, `WS2_32`; không cần launcher inject lại để socket/font loader khởi động.
+- Full Client V25 `YGOnline.exe` cũng import trực tiếp `font.dll`/`ddraw.dll`/`IMM32`/`WS2_32` theo cùng mô hình PE dependency.
+- `D:\HKV25\HKF_V25_2\Launcher.exe` import/có chuỗi API `CreateRemoteThread`, `WriteProcessMemory`, `VirtualAllocEx`, nên launcher Hiệp Khách Free có khả năng inject/patch module; nhưng chưa có bằng chứng module nào được inject trong runtime.
+- Không tự inject DLL từ launcher dự án: Client V25 đã tự load dependency qua PE, và launcher dự án đã vượt LS/GS handshake mà không inject.
+- Lỗi message tạo nhân vật hiện chưa được quy kết cho thiếu font hook; cần đối chiếu packet/message trước khi thay font.
+
 ## 0. Xác định nguồn/biến thể client
 
 Audit trực tiếp executable cho thấy **Client V24 và Client V25 đều là client Hàn Quốc của MGame/Yulgang**, không phải client Trung Quốc.

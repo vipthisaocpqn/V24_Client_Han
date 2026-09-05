@@ -17,6 +17,7 @@ Chạy:  python tools/ygame_launcher.py
 """
 import os
 import hashlib
+import json
 import socket
 import struct
 import subprocess
@@ -27,7 +28,7 @@ import tkinter as tk
 import zlib
 from tkinter import ttk
 
-APP_TITLE = "V24 — Launcher đăng nhập"
+APP_TITLE = "V24/V25 — Launcher đăng nhập"
 STATE_INI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "launcher_state.ini")
 ROOT = (
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,13 +38,40 @@ ROOT = (
 
 LS_HOST_DEFAULT = "127.0.0.1"
 LS_PORT_DEFAULT = 1303
-# Thu muc client (mod): sua 2 dong duoi neu client o cho khac
-CLIENT_ROOT = r"D:\V24 cu\YulgangOnline"
-CLIENT_EXE = os.path.join(CLIENT_ROOT, "Client", "YGOnline.exe")
-CLIENT_DIR = os.path.join(CLIENT_ROOT, "Client")
-NATIVE_LOGIN_EXE = os.path.join(CLIENT_ROOT, "YulgangLogin.exe")
-S_CFG_PATH = os.path.join(CLIENT_ROOT, "datas", "fx", "s.cfg")
-CLIENT_SHA256 = "45fccb817281e6efb6e0231afcacdb895e3b80bc2e1d261a34a64b8ebd7c9e7f"
+# Client profiles. V24 remains the default; V25 uses the project proxy directly
+# and must not stage the V24 YulgangLogin.exe resource into its own root.
+CLIENT_PROFILES = {
+    "v24": {
+        "root": r"D:\V24 cu\YulgangOnline",
+        "sha256": "45fccb817281e6efb6e0231afcacdb895e3b80bc2e1d261a34a64b8ebd7c9e7f",
+        "stage_s_cfg": True,
+    },
+    "v25": {
+        "root": r"D:\HKV25\HKF_V25_2",
+        "sha256": "036eebc5b54a66b2297a56f486454ba81f64ca030bf8f7036b9f8b42a7bbaefb",
+        "stage_s_cfg": False,
+    },
+}
+
+def resolve_client_profile(name=None):
+    profile = (name or os.environ.get("V24_CLIENT_PROFILE") or "v24").strip().lower()
+    if profile not in CLIENT_PROFILES:
+        raise ValueError("Client profile không hợp lệ: %s (chọn v24 hoặc v25)" % profile)
+    spec = dict(CLIENT_PROFILES[profile])
+    spec["name"] = profile
+    spec["client_exe"] = os.path.join(spec["root"], "Client", "YGOnline.exe")
+    spec["client_dir"] = os.path.join(spec["root"], "Client")
+    spec["native_login_exe"] = os.path.join(spec["root"], "YulgangLogin.exe")
+    spec["s_cfg_path"] = os.path.join(spec["root"], "datas", "fx", "s.cfg")
+    return spec
+
+DEFAULT_CLIENT_PROFILE = resolve_client_profile()
+CLIENT_ROOT = DEFAULT_CLIENT_PROFILE["root"]
+CLIENT_EXE = DEFAULT_CLIENT_PROFILE["client_exe"]
+CLIENT_DIR = DEFAULT_CLIENT_PROFILE["client_dir"]
+NATIVE_LOGIN_EXE = DEFAULT_CLIENT_PROFILE["native_login_exe"]
+S_CFG_PATH = DEFAULT_CLIENT_PROFILE["s_cfg_path"]
+CLIENT_SHA256 = DEFAULT_CLIENT_PROFILE["sha256"]
 
 # YulgangLogin.exe SHA-256 aa4d...937d, RT_RCDATA #500.
 # Các tọa độ này được khóa bằng cả SHA-256 của launcher lẫn SHA-256/CRC32 payload.
@@ -58,6 +86,70 @@ PROXY_PORT_DEFAULT = 13040
 # proxy này để mọi packet AA55 client↔GS đều hiện trong trace.
 GS_PROXY_PORT_DEFAULT = 13140
 MAX_LS_FRAME_PAYLOAD = 1024 * 1024
+
+
+class CaptureSession:
+    """Ghi telemetry full-fidelity theo từng phiên launcher."""
+
+    def __init__(self, log_file):
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        base = os.path.dirname(os.path.abspath(log_file))
+        self.root = os.path.join(base, "captures", "session_" + stamp)
+        os.makedirs(os.path.join(self.root, "packets"), exist_ok=True)
+        self.events_path = os.path.join(self.root, "events.jsonl")
+        self.state_path = os.path.join(self.root, "state.json")
+        self._lock = threading.Lock()
+        self._counter = 0
+        self._write_event({"event": "session_started", "capture": self.root})
+
+    @staticmethod
+    def _timestamp():
+        return time.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (
+            int((time.time() % 1) * 1000))
+
+    def _write_event(self, event):
+        event = dict(event)
+        event["time"] = self._timestamp()
+        with self._lock:
+            with open(self.events_path, "a", encoding="utf-8") as stream:
+                stream.write(json.dumps(event, ensure_ascii=True) + "\n")
+
+    def record(self, channel, direction, data):
+        if not data:
+            return
+        with self._lock:
+            self._counter += 1
+            number = self._counter
+        safe_direction = direction.replace("→", "-").replace("<", "").replace(">", "")
+        name = "%06d_%s_%s.bin" % (number, channel, safe_direction)
+        path = os.path.join(self.root, "packets", name)
+        with open(path, "wb") as stream:
+            stream.write(data)
+        opcode = None
+        framing = "raw"
+        if data[:2] == b"\xAA\x55" and len(data) >= 10:
+            opcode = "0x%04X" % struct.unpack_from("<H", data, 8)[0]
+            framing = "gs_aa55_chunk"
+        elif len(data) >= 2:
+            opcode = "0x%04X" % struct.unpack_from("<H", data, 0)[0]
+            framing = "ls_plain_chunk"
+        self._write_event({
+            "event": "tcp_chunk",
+            "channel": channel,
+            "direction": direction,
+            "bytes": len(data),
+            "opcode_guess": opcode,
+            "framing": framing,
+            "hex": data.hex(" "),
+            "raw_file": os.path.relpath(path, self.root),
+        })
+
+    def set_state(self, **values):
+        state = dict(values)
+        state["updated"] = self._timestamp()
+        with self._lock:
+            with open(self.state_path, "w", encoding="utf-8") as stream:
+                json.dump(state, stream, ensure_ascii=True, indent=2)
 
 
 def hx(s, n=None):
@@ -88,36 +180,42 @@ def crc32_file(path):
     return value & 0xFFFFFFFF
 
 
-def prepare_s_cfg(log=print):
-    """Stage resource #500 đúng byte-for-byte tại ROOT\\datas\\fx\\s.cfg.
+def prepare_s_cfg(profile=None, log=print):
+    """Stage resource #500 đúng byte-for-byte tại client profile.
 
-    Trả về trạng thái để cleanup_s_cfg() chỉ xóa file do chính lần chạy này tạo.
-    Nếu đã có s.cfg đúng hash thì giữ nguyên cả trước lẫn sau khi chạy.
+    V25 không stage resource V24; profile V24 giữ hành vi cũ.
     """
+    profile = profile or DEFAULT_CLIENT_PROFILE
+    if not profile.get("stage_s_cfg", True):
+        log("✓ profile %s không cần stage s.cfg V24" % profile["name"])
+        return {"created": False, "backup": None}
+    native_login_exe = profile["native_login_exe"]
+    s_cfg_path = profile["s_cfg_path"]
+
     state = {"created": False, "backup": None}
-    if os.path.isfile(S_CFG_PATH):
-        if (os.path.getsize(S_CFG_PATH) == S_CFG_RESOURCE_SIZE
-                and sha256_file(S_CFG_PATH) == S_CFG_SHA256
-                and crc32_file(S_CFG_PATH) == S_CFG_CRC32):
+    if os.path.isfile(s_cfg_path):
+        if (os.path.getsize(s_cfg_path) == S_CFG_RESOURCE_SIZE
+                and sha256_file(s_cfg_path) == S_CFG_SHA256
+                and crc32_file(s_cfg_path) == S_CFG_CRC32):
             log("✓ s.cfg đã đúng SHA-256/CRC32 — giữ nguyên")
             return state
 
-        backup = S_CFG_PATH + ".v24launcher.backup"
+        backup = s_cfg_path + ".v24launcher.backup"
         if os.path.exists(backup):
             raise RuntimeError("s.cfg sai hash và backup đã tồn tại: %s" % backup)
-        os.replace(S_CFG_PATH, backup)
+        os.replace(s_cfg_path, backup)
         state["backup"] = backup
         log("⚠ s.cfg cũ sai hash — đã chuyển sang %s" % backup)
 
-    if not os.path.isfile(NATIVE_LOGIN_EXE):
-        raise FileNotFoundError("Thiếu launcher nguồn resource: %s" % NATIVE_LOGIN_EXE)
-    actual_launcher_hash = sha256_file(NATIVE_LOGIN_EXE)
+    if not os.path.isfile(native_login_exe):
+        raise FileNotFoundError("Thiếu launcher nguồn resource: %s" % native_login_exe)
+    actual_launcher_hash = sha256_file(native_login_exe)
     if actual_launcher_hash != NATIVE_LOGIN_SHA256:
         raise RuntimeError(
             "YulgangLogin.exe khác build đã map: %s (expected %s)"
             % (actual_launcher_hash, NATIVE_LOGIN_SHA256))
 
-    with open(NATIVE_LOGIN_EXE, "rb") as f:
+    with open(native_login_exe, "rb") as f:
         f.seek(S_CFG_RESOURCE_RAW)
         payload = f.read(S_CFG_RESOURCE_SIZE)
     payload_hash = hashlib.sha256(payload).hexdigest()
@@ -128,18 +226,19 @@ def prepare_s_cfg(log=print):
             "Resource #500 không khớp: size=%d sha256=%s crc32=%08X"
             % (len(payload), payload_hash, payload_crc))
 
-    os.makedirs(os.path.dirname(S_CFG_PATH), exist_ok=True)
-    temp_path = S_CFG_PATH + ".v24launcher.tmp"
+    os.makedirs(os.path.dirname(s_cfg_path), exist_ok=True)
+    temp_path = s_cfg_path + ".v24launcher.tmp"
     try:
         with open(temp_path, "wb") as f:
             f.write(payload)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(temp_path, S_CFG_PATH)
+        os.replace(temp_path, s_cfg_path)
     finally:
         if os.path.exists(temp_path):
             os.remove(temp_path)
     state["created"] = True
+    state["s_cfg_path"] = s_cfg_path
     log("✓ Đã stage resource #500 → datas\\fx\\s.cfg (CRC32=%08X)" % payload_crc)
     return state
 
@@ -149,17 +248,18 @@ def cleanup_s_cfg(state, log=print):
     if not state or not state.get("created"):
         return
     backup = state.get("backup")
-    if os.path.isfile(S_CFG_PATH):
-        if (os.path.getsize(S_CFG_PATH) == S_CFG_RESOURCE_SIZE
-                and sha256_file(S_CFG_PATH) == S_CFG_SHA256
-                and crc32_file(S_CFG_PATH) == S_CFG_CRC32):
-            os.remove(S_CFG_PATH)
+    s_cfg_path = state.get("s_cfg_path", S_CFG_PATH)
+    if os.path.isfile(s_cfg_path):
+        if (os.path.getsize(s_cfg_path) == S_CFG_RESOURCE_SIZE
+                and sha256_file(s_cfg_path) == S_CFG_SHA256
+                and crc32_file(s_cfg_path) == S_CFG_CRC32):
+            os.remove(s_cfg_path)
             log("✓ Đã xóa s.cfg tạm do launcher tạo")
         else:
             log("⚠ s.cfg đã thay đổi trong lúc game chạy — không tự xóa")
             return
     if backup and os.path.isfile(backup):
-        os.replace(backup, S_CFG_PATH)
+        os.replace(backup, s_cfg_path)
         log("✓ Đã khôi phục s.cfg cũ từ backup")
 
 
@@ -416,13 +516,15 @@ def patch_session_cfg(cfg_path, ls_host, ls_port, count=3):
     return changed
 
 
-def _trace_tcp_chunk(direction, data, log, verbose):
+def _trace_tcp_chunk(direction, data, log, verbose, capture=None, channel="LS"):
     """Log một TCP chunk mà không giả rằng ranh giới recv là ranh giới packet.
 
-    Login request/reply có chứa credential nên luôn bị che, kể cả khi verbose bật.
+    Chế độ verbose ghi toàn bộ chunk để phục vụ phát triển client/GS.
     Packet GS (AA55...) hiện thêm command tại offset 8 (sau 2 byte magic + 2 len
     + 2 id-reserved + 2 cmd) cho trace đường game dễ đối chiếu log GS.
     """
+    if capture is not None:
+        capture.record(channel, direction, data)
     opcode = struct.unpack_from("<H", data, 0)[0] if len(data) >= 2 else None
     if data[:2] == b"\xAA\x55" and len(data) >= 10:
         cmd = struct.unpack_from("<H", data, 8)[0]
@@ -435,12 +537,9 @@ def _trace_tcp_chunk(direction, data, log, verbose):
     else:
         opcode_text = "<partial>"
         credential = False
-    if credential:
-        log("[native %s] %s, %d B (credential bytes đã ẩn)" % (
-            direction, opcode_text, len(data)))
-    elif verbose:
+    if verbose:
         log("[native %s] first=%s, TCP chunk=%d B: %s" % (
-            direction, opcode_text, len(data), hx(data, 256)))
+            direction, opcode_text, len(data), hx(data, 65536)))
     else:
         log("[native %s] first=%s, TCP chunk=%d B" % (
             direction, opcode_text, len(data)))
@@ -449,7 +548,7 @@ def _trace_tcp_chunk(direction, data, log, verbose):
 def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                           ready_event=None, stop_event=None, state=None,
                           verbose=True, direction_prefix="LS",
-                          rewrite_gs_endpoint=None):
+                          rewrite_gs_endpoint=None, capture=None):
     """Proxy trace thuần TCP: không parse, không sửa và không sinh packet LS.
 
     Đây là mode mặc định cho LS đã bật `新协议=1`. Việc log theo TCP chunk chỉ
@@ -556,12 +655,12 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                                     else:
                                         forwarded = bytes(rewrite_stream)
                                         rewrite_stream.clear()
-                                    _trace_tcp_chunk(direction, forwarded, log, verbose)
+                                    _trace_tcp_chunk(direction, forwarded, log, verbose, capture, direction_prefix)
                                     destination.sendall(forwarded)
                                 continue
                             if marker > 0:
                                 forwarded = bytes(rewrite_stream[:marker])
-                                _trace_tcp_chunk(direction, forwarded, log, verbose)
+                                _trace_tcp_chunk(direction, forwarded, log, verbose, capture, direction_prefix)
                                 destination.sendall(forwarded)
                                 del rewrite_stream[:marker]
                             rewritten, complete = rewrite_8064(bytes(rewrite_stream))
@@ -570,7 +669,7 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                             data = rewritten
                             rewrite_stream.clear()
                             rewrite_pending = False
-                        _trace_tcp_chunk(direction, data, log, verbose)
+                        _trace_tcp_chunk(direction, data, log, verbose, capture, direction_prefix)
                         destination.sendall(data)
                 except (ConnectionError, OSError) as exc:
                     if not stop_event.is_set():
@@ -629,7 +728,8 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
         state["listening"] = False
 
 def run_compat_proxy(listen_port, target_host, target_port, log=print,
-                     ready_event=None, stop_event=None, state=None, verbose=True):
+                     ready_event=None, stop_event=None, state=None, verbose=True,
+                     capture=None):
     """Cầu nối protocol client mới → LS V24 cũ, chỉ nghe localhost.
 
     Không giả xác thực: 0x8000 luôn được gửi tới LS thật trước. Chỉ sau khi reply
@@ -672,6 +772,8 @@ def run_compat_proxy(listen_port, target_host, target_port, log=print,
             log("[compat] YGOnline PID-socket %s:%s đã nối LS thật" % address[:2])
             while not stop_event.is_set():
                 frame = recv_client_frame(client)
+                if capture is not None:
+                    capture.record("LS", "C→LS", frame)
                 opcode = struct.unpack_from("<H", frame, 0)[0]
 
                 if opcode == 0x8000:
@@ -680,6 +782,8 @@ def run_compat_proxy(listen_port, target_host, target_port, log=print,
                         login_user, len(frame)))
                     target.sendall(frame)
                     reply = recv_ls_idle(target)
+                    if capture is not None:
+                        capture.record("LS", "LS→C", reply)
                     if not (_old_login_success(reply) or _modern_login_success(reply)):
                         log("[LS→C] login bị từ chối, chuyển nguyên reply %d B: %s" % (
                             len(reply), hx(reply, 32)))
@@ -688,6 +792,8 @@ def run_compat_proxy(listen_port, target_host, target_port, log=print,
                     authenticated = True
                     modern = build_modern_login_reply(login_user, login_password)
                     client.sendall(modern)
+                    if capture is not None:
+                        capture.record("LS", "LS→C", modern)
                     log("[LS→C] SQL xác thực OK; chuẩn hóa 0x8001 thành %d B, mode=10" % len(modern))
                     continue
 
@@ -701,6 +807,8 @@ def run_compat_proxy(listen_port, target_host, target_port, log=print,
                         raise ValueError("0x8051 device digest rỗng")
                     # Handler 0x8052 của client: payload u16=1 -> tự gửi 0x8016.
                     client.sendall(b"\x52\x80\x02\x00\x01\x00")
+                    if capture is not None:
+                        capture.record("LS", "LS→C", b"\x52\x80\x02\x00\x01\x00")
                     log("[C→compat] 0x8051 digest 32 B; [compat→C] 0x8052(1)")
                     continue
 
@@ -716,6 +824,8 @@ def run_compat_proxy(listen_port, target_host, target_port, log=print,
                 target.sendall(frame)
                 reply = recv_ls_idle(target)
                 client.sendall(reply)
+                if capture is not None:
+                    capture.record("LS", "LS→C", reply)
                 log("[LS→C] %s, %d B: %s" % (
                     names[opcode], len(reply), hx(reply, 48) if verbose else hx(reply, 8)))
         except (ConnectionError, OSError, ValueError, PermissionError) as exc:
@@ -755,6 +865,12 @@ def main():
     # khi launcher tự nâng quyền. Biến môi trường có thể bị mất ở ranh giới UAC,
     # nên smoke-test tự động ưu tiên cờ này rồi dùng user/pass đã lưu cục bộ.
     cli_args = sys.argv[1:]
+    profile_name = os.environ.get("V24_CLIENT_PROFILE", "v24").strip().lower()
+    if "--client-profile" in cli_args:
+        profile_index = cli_args.index("--client-profile")
+        if profile_index + 1 < len(cli_args):
+            profile_name = cli_args[profile_index + 1].strip().lower()
+    selected_profile = resolve_client_profile(profile_name)
     auto_login_requested = (
         os.environ.get("V24_AUTO_LOGIN") == "1"
         or "--auto-login" in cli_args
@@ -799,7 +915,7 @@ def main():
     root = tk.Tk()
     root.title(APP_TITLE)
     root.geometry("760x620")
-    ttk.Label(root, text="Đăng nhập V24", font=("", 13, "bold")).pack(pady=8)
+    ttk.Label(root, text="Đăng nhập Client %s" % selected_profile["name"].upper(), font=("", 13, "bold")).pack(pady=8)
     frm = ttk.Frame(root)
     frm.pack()
     ttk.Label(frm, text="Tài khoản:").grid(row=0, column=0, sticky="e", padx=4, pady=4)
@@ -916,19 +1032,26 @@ def main():
         except tk.TclError:
             pass
 
-    def login_worker(user, passw, host, real_port, protocol_mode, verbose):
+    def login_worker(user, passw, host, real_port, protocol_mode, verbose, profile=None):
+        profile = profile or selected_profile
         stage_state = None
         proxy_stop = threading.Event()
         process = None
+        capture = None
         try:
-            if not os.path.isfile(CLIENT_EXE):
-                raise FileNotFoundError("Thiếu client: %s" % CLIENT_EXE)
-            actual_client_hash = sha256_file(CLIENT_EXE)
-            if actual_client_hash != CLIENT_SHA256:
+            capture = CaptureSession(runtime_log_file)
+            capture.set_state(protocol=protocol_mode, user=user, ls_host=host,
+                              ls_port=real_port, gs_proxy_port=GS_PROXY_PORT_DEFAULT)
+            client_exe = profile["client_exe"]
+            client_dir = profile["client_dir"]
+            if not os.path.isfile(client_exe):
+                raise FileNotFoundError("Thiếu client profile %s: %s" % (profile["name"], client_exe))
+            actual_client_hash = sha256_file(client_exe)
+            if actual_client_hash != profile["sha256"]:
                 raise RuntimeError(
-                    "YGOnline.exe khác build đã map: %s" % actual_client_hash)
+                    "YGOnline.exe profile %s khác hash đã map: %s" % (profile["name"], actual_client_hash))
 
-            stage_state = prepare_s_cfg(log)
+            stage_state = prepare_s_cfg(profile, log)
             ready = threading.Event()
             proxy_state = {}
             proxy_target = (
@@ -939,6 +1062,7 @@ def main():
                 "stop_event": proxy_stop,
                 "state": proxy_state,
                 "verbose": verbose,
+                "capture": capture,
             }
             if protocol_mode == "native":
                 # Rewrite IP/port GS trong reply 0x8064 của LS để client nối GS
@@ -980,6 +1104,7 @@ def main():
                         "state": gs_proxy_state,
                         "verbose": True,
                         "direction_prefix": "GS",
+                        "capture": capture,
                     },
                     daemon=True)
                 gs_proxy_thread.start()
@@ -992,7 +1117,7 @@ def main():
             env["LRCodePage"] = "1258"
             env["LRLCID"] = "1066"
             args = [
-                CLIENT_EXE, PROXY_HOST, str(PROXY_PORT_DEFAULT),
+                client_exe, PROXY_HOST, str(PROXY_PORT_DEFAULT),
                 "0", "1000", user, passw,
             ]
             log("→ YGOnline.exe 127.0.0.1 %d 0 1000 %s <password>" % (
@@ -1000,9 +1125,13 @@ def main():
             log("  protocol=%s (%s)" % (
                 protocol_mode,
                 "nguyên byte" if protocol_mode == "native" else "cầu nối LS cũ"))
-            log("  cwd=%s; LRCodePage=1258; LRLCID=1066" % CLIENT_DIR)
+            log("  profile=%s; exe=%s; hash=%s" % (profile["name"], client_exe, actual_client_hash))
+            log("  cwd=%s; LRCodePage=1258; LRLCID=1066" % client_dir)
             log("  font.dll được PE loader nạp tự động; không inject DLL")
-            process = subprocess.Popen(args, cwd=CLIENT_DIR, env=env)
+            process = subprocess.Popen(args, cwd=client_dir, env=env)
+            capture.set_state(protocol=protocol_mode, user=user, ls_host=host,
+                              ls_port=real_port, gs_proxy_port=GS_PROXY_PORT_DEFAULT,
+                              client_pid=process.pid)
             log("Client PID %d — theo dõi handshake 30 giây..." % process.pid)
 
             for second in range(1, 31):
@@ -1051,9 +1180,10 @@ def main():
         set_button_enabled(False)
         threading.Thread(
             target=login_worker,
-            args=(
+                args=(
                 user, passw, host, real_port,
-                var_protocol.get(), var_verbose.get()),
+                var_protocol.get(), var_verbose.get(), selected_profile),
+
             daemon=True).start()
 
     # Chế độ tự động cho smoke-test/runtime: không lưu credential trong source.

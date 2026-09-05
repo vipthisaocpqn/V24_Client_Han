@@ -133,3 +133,25 @@ Nhu cầu GM: bạn bè có bản nâng cấp V25 (D:\V24 cu\patch_2081), đồn
 - Bước 2: đối chiếu cấu trúc YBi 25 (đã có YBi_2081_decoded.bin) — thêm vùng item/vo công vào pipeline decode/encode hiện có.
 - Bước 3: server DB cần KONGFU mới (易神卿/易魔卿/鋼心 bộ, PID từ ybi2081_kongfu.json) + job 14 = THẦN hệ.
 - Bước 4: test chuỗi: tạo nhân vật THẦN qua client (UI 14 slot có sẵn trong exe 25).
+
+### 8.6 ĐIỀU CHỈNH KẾT LUẬN round-16 (GM phản biện đúng: "bản tách không đầy đủ thì nhân vật 14 xuất hiện làm sao?")
+
+Kiểm tra lại toàn bộ, kết luận trước **hơi vội** khi khẳng định chắc chắn "bản 25 có 14 job". Bằng chứng lại sau khi soi kỹ:
+
+| Thành phần nhân vật 14 cần có | Có trong patch 2081? |
+|---|---|
+| Chuỗi `jobinfo_icon14.bmp` trong EXE (bảng string **thêm 1 slot mới** đứng trước icon13) | ✅ CÓ (chắc chắn string tồn tại) |
+| File ảnh `jobinfo_icon14.bmp` | ❌ KHÔNG (patch thiếu) |
+| Model/skin nhân vật mới (prefix CM mới hoặc skin mới) | ❌ KHÔNG (chỉ skin 521/522 cho 13 job cũ) |
+| Bộ võ công riêng nhân vật 14 (kiểu 800k+ như 6 nhân vật phim của V24) | ❌ KHÔNG — YBi 2081 chỉ có 700k-740k (5 thần thú: Tam Vĩ, Cửu Vĩ=Gumiho, Thần Ưng, Thần Báo, Thần Hổ) + biến thể THẦN/MA (易神卿/易魔卿) của 13 phái cũ |
+| Khí công riêng | ❌ chỉ 34 khí công bổ trợ (nội dung buff/độc/giới hệ) |
+
+**Kết luận đã chỉnh:** Chuỗi icon14 chứng tỏ EXE bản 25 **được build hỗ trợ 14 slot UI** — nhưng patch tách **không mang theo đủ tài nguyên** (ảnh, model, dữ liệu YBi) để slot 14 hoạt động. Không thể kết luận nhân vật 14 chơi được chỉ từ bản patch này; cần **full client bản 25** (nơi có icon14.bmp + YBi đầy đủ) hoặc kiểm tra server gốc bản 25 để biết job 14 thật là gì.
+
+Giá trị chắc chắn của patch 2081 (dùng được ngay):
+- **Thần thú mới: Gumiho (Cửu Vĩ Hồ) + Phoenix + BabyGumiho** — đầy đủ bộ (võ công 710200-203, icon, animation, mesh pet).
+- Bộ skin 521/522 mới cho 13 job.
+- 34 khí công bổ trợ + 86 võ công biến thể THẦN/MA chuyển sinh.
+- EXE mới hỗ trợ UI `character_select` cấu trúc mới.
+
+→ Nếu muốn nhân vật 14 thật: cần xin **bản full client bản 25** từ người bạn (không chỉ patch). Nếu chỉ muốn thần thú/pet mới: patch 2081 đã đủ để thử nghiệm copy sang client hiện tại.

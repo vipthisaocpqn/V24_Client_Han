@@ -1500,6 +1500,12 @@ catch (Exception exLog)
 			reply[283] = 0x20;
 			reply[303] = 0x02;
 			base.Client.SendFullPacket_V22(reply);
+			// V25 Korea continues with the captured ACK/key triplet before sending
+			// the legacy 0x0001 login packet. Keep these raw frames isolated from
+			// the V24 dispatcher until dynamic fields are reverse-mapped.
+			base.Client.SendFullPacket_V22(Converter.hexStringToByte("AA554200A900000002003800000000000100000000000000010000000000000001000000000000F8916D88FFFFFFFF78BB898600000000E80300000000000000CAAF6C0396D155AA"));
+			base.Client.SendFullPacket_V22(Converter.hexStringToByte("AA551C00A90000001520040070070000CCDA2343677C3790000000000000000055AA"));
+			base.Client.SendFullPacket_V22(Converter.hexStringToByte("AA550A00A900000069010200060055AA"));
 		}
 
 		public void ManagePacket(byte[] data, int length)

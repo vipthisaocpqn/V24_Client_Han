@@ -36066,23 +36066,25 @@ catch (Exception exLog)
 	{
 		try
 		{
-			string hex = "AA5522000000390014000100000000000000000000000000000000000000000000000000000055AA";
-			byte[] array = Converter.hexStringToByte("AA5522000000390014000000000000000000000000000000000000000000000000000000000055AA");
-			byte[] array2 = Converter.hexStringToByte(hex);
+			// V25 Korea check-name response captured from HKFree is 42 bytes:
+			// AA55 2400 4B010000 3900 1400 01000000 [name field] 55AA.
+			byte[] array = Converter.hexStringToByte("AA5524004B0100003900140001000000000000000000000000000000000000000000000055AA");
+			byte[] array2 = (byte[])array.Clone();
 			byte[] array3 = new byte[14];
 			Buffer.BlockCopy(封包数据, 10, array3, 0, 14);
 			Encoding gameEncoding = Encoding.GetEncoding(936);
 			string text = gameEncoding.GetString(array3).Replace("\0", string.Empty).Trim();
 			byte[] bytes = gameEncoding.GetBytes(text);
 			Form1.WriteLine(7, "V25NAMECHECK name=" + text + " raw=" + Converter.ToString(array3));
-			Buffer.BlockCopy(bytes, 0, array, 14, bytes.Length);
-			Buffer.BlockCopy(bytes, 0, array2, 14, bytes.Length);
+			int copyLength = Math.Min(bytes.Length, 14);
+			Buffer.BlockCopy(bytes, 0, array, 18, copyLength);
+			Buffer.BlockCopy(bytes, 0, array2, 18, copyLength);
 			if (text.Length < 2)
 			{
 				Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
 				if (base.Client != null)
 				{
-					base.Client.Send(array, array.Length);
+					base.Client.SendFullPacket_V22(array);
 				}
 			}
 			else if (RxjhClass.GetUserName(text) != 1)
@@ -36090,7 +36092,7 @@ catch (Exception exLog)
 				Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
 				if (base.Client != null)
 				{
-					base.Client.Send(array, array.Length);
+					base.Client.SendFullPacket_V22(array);
 				}
 			}
 			else
@@ -36098,7 +36100,7 @@ catch (Exception exLog)
 				Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array2, 4, 2);
 				if (base.Client != null)
 				{
-					base.Client.Send(array2, array2.Length);
+					base.Client.SendFullPacket_V22(array2);
 				}
 			}
 		}

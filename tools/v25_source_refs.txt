@@ -1,0 +1,250 @@
+GS/RxjhServer\BossClass.cs:134:		case 16:
+GS/RxjhServer\BossClass.cs:150:		case 20:
+GS/RxjhServer\ConfigClass.cs:17:	private int _宠物经验;
+GS/RxjhServer\ConfigClass.cs:89:	public int 宠物经验
+GS/RxjhServer\ConfigClass.cs:93:			return _宠物经验;
+GS/RxjhServer\ConfigClass.cs:97:			_宠物经验 = value;
+GS/RxjhServer\ItemInfo.cs:812:                            if (Player.人物灵兽 != null && Player.人物灵兽.宠物装备栏 != null && index < Player.人物灵兽.宠物装备栏.Length)
+GS/RxjhServer\ItemInfo.cs:814:                                Player.人物灵兽.宠物装备栏[index].物品_byte = new byte[World.数据库单个物品大小];
+GS/RxjhServer\Form1.cs:1005:            this.menuItem30.Text = "Reload TBL_XWWL_KONGFU";
+GS/RxjhServer\Form1.cs:1131:            this.menuItem46.Text = "Reload TBL_XWWL_SKILL";
+GS/RxjhServer\Form1.cs:1777:                world.SetKONGFU();
+GS/RxjhServer\Form1.cs:2165:        world.SetKONGFU();
+GS/RxjhServer\Form1.cs:2417:        world.SetKONGFU();
+GS/RxjhServer\LoaiTrangThaiThem.cs:445:						Play.行走状态人物灵兽(BitConverter.GetBytes(FLD_PID), 1);
+GS/RxjhServer\LoaiTrangThaiThem.cs:446:						Play.状态效果人物灵兽(BitConverter.GetBytes(FLD_PID), 0, 300000);
+GS/RxjhServer\LoaiTrangThaiThem.cs:449:						Play.行走状态人物灵兽(BitConverter.GetBytes(FLD_PID), 1);
+GS/RxjhServer\LoaiTrangThaiThem.cs:450:						Play.状态效果人物灵兽(BitConverter.GetBytes(FLD_PID), 0, 300000);
+GS/RxjhServer\LoaiTrangThaiThem.cs:453:						Play.行走状态人物灵兽(BitConverter.GetBytes(FLD_PID), 1);
+GS/RxjhServer\LoaiTrangThaiThem.cs:454:						Play.状态效果人物灵兽(BitConverter.GetBytes(FLD_PID), 0, 300000);
+GS/RxjhServer\LoaiTrangThaiThem.cs:744:						if (Play.人物灵兽 != null)
+GS/RxjhServer\LoaiTrangThaiThem.cs:748:								Play.人物灵兽.FLD_物品_追加_HP -= 100;
+GS/RxjhServer\LoaiTrangThaiThem.cs:749:								Play.人物灵兽.FLD_物品_追加_MP -= 90;
+GS/RxjhServer\LoaiTrangThaiThem.cs:750:								if (Play.人物灵兽.FLD_HP > Play.人物灵兽.灵兽基本最大_HP)
+GS/RxjhServer\LoaiTrangThaiThem.cs:752:									Play.人物灵兽.FLD_HP = Play.人物灵兽.灵兽基本最大_HP;
+GS/RxjhServer\LoaiTrangThaiThem.cs:754:								if (Play.人物灵兽.FLD_MP > Play.人物灵兽.灵兽基本最大_MP)
+GS/RxjhServer\LoaiTrangThaiThem.cs:756:									Play.人物灵兽.FLD_MP = Play.人物灵兽.灵兽基本最大_MP;
+GS/RxjhServer\LoaiTrangThaiThem.cs:761:								Play.人物灵兽.FLD_物品_追加_HP -= 200;
+GS/RxjhServer\LoaiTrangThaiThem.cs:762:								Play.人物灵兽.FLD_物品_追加_MP -= 100;
+GS/RxjhServer\LoaiTrangThaiThem.cs:763:								if (Play.人物灵兽.FLD_HP > Play.人物灵兽.灵兽基本最大_HP)
+GS/RxjhServer\LoaiTrangThaiThem.cs:765:									Play.人物灵兽.FLD_HP = Play.人物灵兽.灵兽基本最大_HP;
+GS/RxjhServer\LoaiTrangThaiThem.cs:767:								if (Play.人物灵兽.FLD_MP > Play.人物灵兽.灵兽基本最大_MP)
+GS/RxjhServer\LoaiTrangThaiThem.cs:769:									Play.人物灵兽.FLD_MP = Play.人物灵兽.灵兽基本最大_MP;
+GS/RxjhServer\LoaiTrangThaiThem.cs:772:							Play.状态效果人物灵兽(BitConverter.GetBytes(FLD_PID), 0, 0);
+GS/RxjhServer\LoaiVatPham.cs:1898:			case 16:
+GS/RxjhServer\LoaiVatPham.cs:2023:			case 20:
+GS/RxjhServer\LoaiVatPham.cs:2027:			case 16:
+GS/RxjhServer\LoaiVatPham.cs:2814:			case 16:
+GS/RxjhServer\LoaiVatPham.cs:2896:			case 20:
+GS/RxjhServer\LoaiVatPham.cs:3697:			case 16:
+GS/RxjhServer\LoaiVatPham.cs:3759:			case 20:
+GS/RxjhServer\LoaiVatPham.cs:4624:						case 16:
+GS/RxjhServer\LoaiVatPham.cs:4692:						case 20:
+GS/RxjhServer\LoaiVatPham.cs:5063:						case 16:
+GS/RxjhServer\LoaiVatPham.cs:5067:						case 20:
+GS/RxjhServer\LoaiVatPham.cs:5481:						case 16:
+GS/RxjhServer\LoaiVatPham.cs:5485:						case 20:
+GS/RxjhServer\NpcClass.cs:3198:							if (value3.人物灵兽 != null && value3.Config.宠物经验 > 0 && !value3.人物灵兽.死亡 && value3.人物灵兽.FLD_LEVEL < 100)
+GS/RxjhServer\NpcClass.cs:3200:								double num21 = (double)value3.Config.宠物经验 * 0.01;
+GS/RxjhServer\NpcClass.cs:3201:								int num22 = (int)(num12 * num21 * (1.0 + value3.人物灵兽.FLD_灵兽_获得经验增加百分比));
+GS/RxjhServer\NpcClass.cs:3206:								value3.人物灵兽.FLD_EXP += num22;
+GS/RxjhServer\NpcClass.cs:3207:								value3.人物灵兽.计算基本数据();
+GS/RxjhServer\NpcClass.cs:3399:				if (player.人物灵兽 != null && player.Config.宠物经验 > 0 && !player.人物灵兽.死亡 && player.人物灵兽.FLD_LEVEL < 100)
+GS/RxjhServer\NpcClass.cs:3401:					double num33 = (double)player.Config.宠物经验 * 0.01;
+GS/RxjhServer\NpcClass.cs:3402:					int num34 = (int)(num26 * num33 * (1.0 + player.人物灵兽.FLD_灵兽_获得经验增加百分比));
+GS/RxjhServer\NpcClass.cs:3407:					player.人物灵兽.FLD_EXP += num34;
+GS/RxjhServer\NpcClass.cs:3408:					player.人物灵兽.计算基本数据();
+GS/RxjhServer\NpcClass.cs:3633:						case 16:
+GS/RxjhServer\NpcClass.cs:3649:						case 20:
+GS/RxjhServer\PlayersBes.cs:250:	public 灵兽类 人物灵兽;
+GS/RxjhServer\PlayersBes.cs:1640:	public int ID_ToanServerCuaPetNhanVat => ID_ToanServerCuaNhanVat * 3 + 40000; // 人物灵兽全服ID => 人物全服ID * 3 + 40000;
+GS/RxjhServer\PlayersBes.cs:7459:				人物灵兽 = new 灵兽类(id, Client, dBToDataTable, play);
+GS/RxjhServer\PlayersBes.cs:7460:				if (人物灵兽 != null)
+GS/RxjhServer\PlayersBes.cs:7462:					人物灵兽.全服ID = ID_ToanServerCuaPetNhanVat;
+GS/RxjhServer\PlayersBes.cs:9349:			byte[] array6 = (byte[])dBToDataTable.Rows[0]["FLD_SKILLS"];
+GS/RxjhServer\PlayersBes.cs:9537:			byte[] array8 = (byte[])dBToDataTable.Rows[0]["FLD_KONGFU"];
+GS/RxjhServer\PlayersBes.cs:14631:				case 16:
+GS/RxjhServer\PlayersBes.cs:14859:					case 16:
+GS/RxjhServer\PlayersBes.cs:18545:			if (BitConverter.ToInt32(人物灵兽.宠物装备栏[i].物品数量, 0) == 0)
+GS/RxjhServer\PlayersBes.cs:18547:				人物灵兽.宠物装备栏[i].物品_byte = new byte[World.数据库单个物品大小];
+GS/RxjhServer\PlayersBes.cs:18551:				检查物品系统("灵兽装备栏包裹", ref 人物灵兽.宠物装备栏[i]);
+GS/RxjhServer\PlayersBes.cs:18553:			发包类.Write(人物灵兽.宠物装备栏[i].GetByte(), 0, 92);
+GS/RxjhServer\PlayersBes.cs:18983:				SqlDBA.MakeInParam("@strKongfu", SqlDbType.VarBinary, 1404, GetFLD_KONGFUCodesbyte()),
+GS/RxjhServer\PlayersBes.cs:19581:				if (人物灵兽 != null)
+GS/RxjhServer\PlayersBes.cs:19583:					人物灵兽.保存数据();
+GS/RxjhServer\PlayersBes.cs:20118:	public byte[] GetFLD_KONGFUCodesbyte()
+GS/RxjhServer\PlayersBes.cs:20137:			Form1.WriteLine(1, "保存的数据出错_GetFLD_KONGFUCodesbyte[" + Userid + "]-[" + UserName + "]" + ex.Message);
+GS/RxjhServer\PlayersBes.cs:20480:			if (Play.人物灵兽 != null)
+GS/RxjhServer\PlayersBes.cs:20482:				if (Play.人物灵兽.骑 == 1)
+GS/RxjhServer\PlayersBes.cs:20715:			if (Play.人物灵兽 != null)
+GS/RxjhServer\PlayersBes.cs:20721:					发包类.WriteString(Play.人物灵兽.Name, 16);
+GS/RxjhServer\PlayersBes.cs:20723:					发包类.Write(Play.人物灵兽.FLD_LEVEL);
+GS/RxjhServer\PlayersBes.cs:20724:					发包类.Write(Play.人物灵兽.FLD_JOB_LEVEL);
+GS/RxjhServer\PlayersBes.cs:20725:					发包类.Write(Play.人物灵兽.FLD_JOB);
+GS/RxjhServer\PlayersBes.cs:20726:					发包类.Write(Play.人物灵兽.Bs);
+GS/RxjhServer\PlayersBes.cs:20728:					if (Play.人物灵兽.武功新[0, 3] != null)
+GS/RxjhServer\PlayersBes.cs:20730:						发包类.Write4(Play.人物灵兽.武功新[0, 3].FLD_PID);
+GS/RxjhServer\PlayersBes.cs:20731:						发包类.Write(Play.人物灵兽.武功新[0, 3].FLD_INDEX);
+GS/RxjhServer\PlayersBes.cs:20733:					else if (Play.人物灵兽.武功新[0, 2] != null)
+GS/RxjhServer\PlayersBes.cs:20735:						发包类.Write4(Play.人物灵兽.武功新[0, 2].FLD_PID);
+GS/RxjhServer\PlayersBes.cs:20736:						发包类.Write(Play.人物灵兽.武功新[0, 2].FLD_INDEX);
+GS/RxjhServer\PlayersBes.cs:20738:					else if (Play.人物灵兽.武功新[0, 1] != null)
+GS/RxjhServer\PlayersBes.cs:20740:						发包类.Write4(Play.人物灵兽.武功新[0, 1].FLD_PID);
+GS/RxjhServer\PlayersBes.cs:20741:						发包类.Write(Play.人物灵兽.武功新[0, 1].FLD_INDEX);
+GS/RxjhServer\PlayersBes.cs:20751:						if (Play.人物灵兽.宠物以装备[i].Get物品ID != 0)
+GS/RxjhServer\PlayersBes.cs:20753:							发包类.Write4((int)Play.人物灵兽.宠物以装备[i].Get物品ID);
+GS/RxjhServer\PlayersBes.cs:20895:			if (Play.人物灵兽 != null && Play.CheDoBay == 1)
+GS/RxjhServer\PlayersBes.cs:21536:			int num = BitConverter.ToInt32((背包ID != 1) ? 人物灵兽.宠物装备栏[位置].物品ID : TuiOTrangBi[位置].物品ID, 0);
+GS/RxjhServer\PlayersBes.cs:21550:			else if (BitConverter.ToInt32(人物灵兽.宠物装备栏[位置].物品数量, 0) <= 数量)
+GS/RxjhServer\PlayersBes.cs:21552:				人物灵兽.宠物装备栏[位置].物品_byte = new byte[World.数据库单个物品大小];
+GS/RxjhServer\PlayersBes.cs:21557:				byte[] bytes2 = BitConverter.GetBytes(BitConverter.ToInt32(人物灵兽.宠物装备栏[位置].物品数量, 0) - 数量);
+GS/RxjhServer\PlayersBes.cs:21558:				人物灵兽.宠物装备栏[位置].物品数量 = bytes2;
+GS/RxjhServer\PlayersBes.cs:21573:					发包类.Write4(人物灵兽.宠物装备栏[位置].Get物品数量);
+GS/RxjhServer\PlayersBes.cs:21586:				发包类.Write4(人物灵兽.宠物装备栏[位置].Get物品数量);
+GS/RxjhServer\PlayersBes.cs:21853:			Buffer.BlockCopy(BitConverter.GetBytes(Playe.人物灵兽.全服ID), 0, array, 14, 2);
+GS/RxjhServer\PlayersBes.cs:21880:			Buffer.BlockCopy(BitConverter.GetBytes(Playe.人物灵兽.全服ID), 0, array, 14, 2);
+GS/RxjhServer\PlayersBes.cs:21910:			if (ToPlaye.人物灵兽 != null)
+GS/RxjhServer\PlayersBes.cs:22615:		if (人物灵兽.FLD_HP + sl < 人物灵兽.灵兽基本最大_HP)
+GS/RxjhServer\PlayersBes.cs:22617:			人物灵兽.FLD_HP += sl;
+GS/RxjhServer\PlayersBes.cs:22621:			人物灵兽.FLD_HP = 人物灵兽.灵兽基本最大_HP;
+GS/RxjhServer\PlayersBes.cs:22627:		if (人物灵兽.FLD_MP + sl < 人物灵兽.灵兽基本最大_MP)
+GS/RxjhServer\PlayersBes.cs:22629:			人物灵兽.FLD_MP += sl;
+GS/RxjhServer\PlayersBes.cs:22633:			人物灵兽.FLD_MP = 人物灵兽.灵兽基本最大_MP;
+GS/RxjhServer\PlayersBes.cs:23325:				case 16:
+GS/RxjhServer\PlayersBes.cs:23414:		double num = Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL]) - Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL - 1]);
+GS/RxjhServer\PlayersBes.cs:23415:		double num2 = 人物灵兽.FLD_EXP - Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL - 1]);
+GS/RxjhServer\PlayersBes.cs:23418:			人物灵兽.FLD_EXP = Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL - 1]);
+GS/RxjhServer\PlayersBes.cs:23935:				case 16:
+GS/RxjhServer\PlayersBes.cs:23947:				case 20:
+GS/RxjhServer\PlayersBes.cs:23977:				case 30:
+GS/RxjhServer\PlayersBes.cs:24055:				case 56:
+GS/RxjhServer\PlayersBes.cs:24204:				case 16:
+GS/RxjhServer\PlayersBes.cs:24216:				case 20:
+GS/RxjhServer\PlayersBes.cs:24246:				case 30:
+GS/RxjhServer\PlayersBes.cs:24324:				case 56:
+GS/RxjhServer\PlayersBes.cs:24436:				case 16:
+GS/RxjhServer\PlayersBes.cs:24448:				case 20:
+GS/RxjhServer\PlayersBes.cs:24478:				case 30:
+GS/RxjhServer\PlayersBes.cs:24556:				case 56:
+GS/RxjhServer\ItemStorageResolver.cs:43:                        return player.人物灵兽 == null ? null : GetAt(player.人物灵兽.宠物装备栏, index);
+GS/RxjhServer\MissionClass.cs:127:			if (Play.人物灵兽 == null)
+GS/RxjhServer\MissionClass.cs:131:			else if (Play.人物灵兽.FLD_LEVEL < 15 || Play.人物灵兽.FLD_JOB_LEVEL != 0)
+GS/RxjhServer\MissionClass.cs:143:			Play.人物灵兽.计算基本数据();
+GS/RxjhServer\MissionClass.cs:172:			if (Play.人物灵兽 == null)
+GS/RxjhServer\MissionClass.cs:176:			else if (Play.人物灵兽.FLD_LEVEL < 50 || Play.人物灵兽.FLD_JOB_LEVEL != 1)
+GS/RxjhServer\MissionClass.cs:188:			Play.人物灵兽.计算基本数据();
+GS/RxjhServer\MissionClass.cs:217:			if (Play.人物灵兽 == null)
+GS/RxjhServer\MissionClass.cs:221:			else if (Play.人物灵兽.FLD_LEVEL < 50 || Play.人物灵兽.FLD_JOB_LEVEL != 1)
+GS/RxjhServer\MissionClass.cs:233:			Play.人物灵兽.计算基本数据();
+GS/RxjhServer\MissionClass.cs:262:			if (Play.人物灵兽 == null)
+GS/RxjhServer\MissionClass.cs:266:			else if (Play.人物灵兽.FLD_LEVEL < 75 || Play.人物灵兽.FLD_JOB_LEVEL != 2)
+GS/RxjhServer\MissionClass.cs:278:			Play.人物灵兽.计算基本数据();
+GS/RxjhServer\MissionClass.cs:307:			if (Play.人物灵兽 == null)
+GS/RxjhServer\MissionClass.cs:311:			else if (Play.人物灵兽.FLD_LEVEL < 75 || Play.人物灵兽.FLD_JOB_LEVEL != 2)
+GS/RxjhServer\MissionClass.cs:323:			Play.人物灵兽.计算基本数据();
+GS/RxjhServer\Players.cs:389:			if (人物灵兽 != null)
+GS/RxjhServer\Players.cs:831:				if (人物灵兽 != null)
+GS/RxjhServer\Players.cs:1497:				case 16:
+GS/RxjhServer\Players.cs:1509:				case 56:
+GS/RxjhServer\Players.cs:1512:				case 30:
+GS/RxjhServer\Players.cs:1515:				case 20:
+GS/RxjhServer\Players.cs:1606:				case 16:
+GS/RxjhServer\Players.cs:1630:				case 56:
+GS/RxjhServer\Players.cs:6550:					人物灵兽.计算基本数据();
+GS/RxjhServer\Players.cs:6560:					人物灵兽.计算基本数据();
+GS/RxjhServer\Players.cs:6570:					人物灵兽.计算基本数据();
+GS/RxjhServer\Players.cs:6580:					人物灵兽.计算基本数据();
+GS/RxjhServer\Players.cs:6590:					人物灵兽.计算基本数据();
+GS/RxjhServer\Players.cs:8741:			case 20:
+GS/RxjhServer\Players.cs:8767:			case 16:
+GS/RxjhServer\Players.cs:10450:			if (人物灵兽 != null)
+GS/RxjhServer\Players.cs:10453:				人物灵兽.保存数据();
+GS/RxjhServer\Players.cs:10468:				if (人物灵兽.攻击列表 != null)
+GS/RxjhServer\Players.cs:10470:					人物灵兽.攻击列表.Clear();
+GS/RxjhServer\Players.cs:10471:					人物灵兽.攻击列表 = null;
+GS/RxjhServer\Players.cs:10478:				人物灵兽.Dispose();
+GS/RxjhServer\Players.cs:10479:				人物灵兽 = null;
+GS/RxjhServer\Players.cs:10522:				if (人物灵兽 != null)
+GS/RxjhServer\Players.cs:10524:					人物灵兽.Bs = BitConverter.ToInt16(array2, 0);
+GS/RxjhServer\Players.cs:10561:		if (人物灵兽 == null)
+GS/RxjhServer\Players.cs:10564:			if (人物灵兽 != null && 人物灵兽.ZrName == base.UserName)
+GS/RxjhServer\Players.cs:10566:				人物灵兽.Playe = this;
+GS/RxjhServer\Players.cs:10567:				if (人物灵兽.FLD_ZCD < 100)
+GS/RxjhServer\Players.cs:10584:					人物灵兽.FLD_ZCD = 200;
+GS/RxjhServer\Players.cs:10590:					人物灵兽.Bs = 0;
+GS/RxjhServer\Players.cs:10594:					人物灵兽.Bs = 1;
+GS/RxjhServer\Players.cs:10598:					人物灵兽.Bs = 2;
+GS/RxjhServer\Players.cs:10602:					人物灵兽.Bs = 3;
+GS/RxjhServer\Players.cs:10606:					人物灵兽.Bs = 4;
+GS/RxjhServer\Players.cs:10610:					人物灵兽.Bs = 5;
+GS/RxjhServer\Players.cs:10614:					人物灵兽.Bs = 0;
+GS/RxjhServer\Players.cs:10618:					人物灵兽.Bs = 1;
+GS/RxjhServer\Players.cs:10622:					人物灵兽.Bs = 2;
+GS/RxjhServer\Players.cs:10626:					人物灵兽.Bs = 3;
+GS/RxjhServer\Players.cs:10630:					人物灵兽.Bs = 0;
+GS/RxjhServer\Players.cs:10634:					人物灵兽.Bs = 1;
+GS/RxjhServer\Players.cs:10638:					人物灵兽.Bs = 2;
+GS/RxjhServer\Players.cs:10642:					人物灵兽.Bs = 3;
+GS/RxjhServer\Players.cs:10646:					人物灵兽.Bs = 0;
+GS/RxjhServer\Players.cs:10650:					人物灵兽.Bs = 4;
+GS/RxjhServer\Players.cs:10652:				人物灵兽.人物坐标_X = base.NhanVatToaDo_X;
+GS/RxjhServer\Players.cs:10653:				人物灵兽.人物坐标_Y = base.NhanVatToaDo_Y;
+GS/RxjhServer\Players.cs:10654:				人物灵兽.人物坐标_Z = base.NhanVatToaDo_Z;
+GS/RxjhServer\Players.cs:10655:				人物灵兽.人物坐标_MAP = base.NhanVatToaDo_BanDo;
+GS/RxjhServer\Players.cs:10658:				人物灵兽.计算灵兽装备数据();
+GS/RxjhServer\Players.cs:10666:				发送灵兽数据(num3, 人物灵兽);
+GS/RxjhServer\Players.cs:10745:				if (人物灵兽 != null)
+GS/RxjhServer\Players.cs:10747:					人物灵兽.Name = text;
+GS/RxjhServer\Players.cs:10748:					人物灵兽.ZrName = base.UserName;
+GS/RxjhServer\Players.cs:10749:					人物灵兽.FLD_ZCD = 100;
+GS/RxjhServer\Players.cs:10798:			人物灵兽.骑 = 1;
+GS/RxjhServer\Players.cs:10802:			人物灵兽.骑 = 0;
+GS/RxjhServer\Players.cs:10832:			if (人物灵兽.攻击列表 != null)
+GS/RxjhServer\Players.cs:10834:				人物灵兽.攻击列表.Clear();
+GS/RxjhServer\Players.cs:10835:				人物灵兽.攻击列表 = null;
+GS/RxjhServer\Players.cs:10839:			if (人物灵兽 != null && (TrangBiDaMacTrongO[14].Get物品ID == 1000001382 || TrangBiDaMacTrongO[14].Get物品ID == 1000001383 || TrangBiDaMacTrongO[14].Get物品ID == 1000001384 || TrangBiDaMacTrongO[14].Get物品ID == 1000001385 || TrangBiDaMacTrongO[14].Get物品ID == 1000002006) && CheDoBay == 0)
+GS/RxjhServer\Players.cs:10856:			if (人物灵兽 != null && (TrangBiDaMacTrongO[14].Get物品ID == 1000001382 || TrangBiDaMacTrongO[14].Get物品ID == 1000001383 || TrangBiDaMacTrongO[14].Get物品ID == 1000001384 || TrangBiDaMacTrongO[14].Get物品ID == 1000001385 || TrangBiDaMacTrongO[14].Get物品ID == 1000002006) && CheDoBay == 1)
+GS/RxjhServer\Players.cs:10893:		发包类.WriteName(Play.人物灵兽.Name);
+GS/RxjhServer\Players.cs:10896:		发包类.Write2(Play.人物灵兽.FLD_LEVEL);
+GS/RxjhServer\Players.cs:10897:		发包类.Write(Play.人物灵兽.FLD_JOB_LEVEL);
+GS/RxjhServer\Players.cs:10898:		发包类.Write(Play.人物灵兽.FLD_JOB);
+GS/RxjhServer\Players.cs:10899:		发包类.Write(Play.人物灵兽.Bs);
+GS/RxjhServer\Players.cs:10903:			if (BitConverter.ToInt32(人物灵兽.宠物以装备[i].物品数量, 0) == 0)
+GS/RxjhServer\Players.cs:10905:				人物灵兽.宠物以装备[i].物品_byte = new byte[World.数据库单个物品大小];
+GS/RxjhServer\Players.cs:10907:			发包类.Write(人物灵兽.宠物以装备[i].GetByte(), 0, World.发包单个物品大小);
+GS/RxjhServer\Players.cs:10914:		if (人物灵兽.FLD_ZCD > 2000)
+GS/RxjhServer\Players.cs:10916:			人物灵兽.FLD_ZCD = 2000;
+GS/RxjhServer\Players.cs:10918:		base.FLD_ThuCung_Them_KinhNghiemTheoPhanTram = 计算宠物追加经验百分比(人物灵兽.FLD_ZCD) + 穿戴宠物增加经验百分比(人物灵兽.FLD_JOB);
+GS/RxjhServer\Players.cs:10920:		发包类.Write4(人物灵兽.FLD_ZCD);
+GS/RxjhServer\Players.cs:10930:		if (人物灵兽.武功新[1, 3] != null)
+GS/RxjhServer\Players.cs:10932:			人物灵兽.FLD_装备_武功攻击力增加百分比 += 0.1;
+GS/RxjhServer\Players.cs:10934:		if (人物灵兽.武功新[1, 2] != null)
+GS/RxjhServer\Players.cs:10936:			人物灵兽.FLD_追加百分比_攻击 += 0.1;
+GS/RxjhServer\Players.cs:10938:		if (人物灵兽.武功新[1, 1] != null)
+GS/RxjhServer\Players.cs:10940:			人物灵兽.FLD_追加百分比_命中 += 0.1;
+GS/RxjhServer\Players.cs:11068:		double num = Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL]) - Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL - 1]);
+GS/RxjhServer\Players.cs:11069:		double num2 = 人物灵兽.FLD_EXP - Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL - 1]);
+GS/RxjhServer\Players.cs:11072:			人物灵兽.FLD_EXP = Convert.ToInt64(World.lever[人物灵兽.FLD_LEVEL - 1]);
+GS/RxjhServer\Players.cs:11088:		发包类.Write2(人物灵兽.FLD_LEVEL);
+GS/RxjhServer\Players.cs:11089:		发包类.Write2(人物灵兽.灵兽基本攻击);
+GS/RxjhServer\Players.cs:11090:		发包类.Write2(人物灵兽.灵兽基本命中);
+GS/RxjhServer\Players.cs:11091:		发包类.Write2(人物灵兽.灵兽基本防御);
+GS/RxjhServer\Players.cs:11094:			if (人物灵兽.武功新[0, i] != null)
+GS/RxjhServer\Players.cs:11096:				发包类.Write4(人物灵兽.武功新[0, i].FLD_PID);
+GS/RxjhServer\Players.cs:11105:			if (人物灵兽.武功新[1, j] != null)
+GS/RxjhServer\Players.cs:11107:				发包类.Write4(人物灵兽.武功新[1, j].FLD_PID);
+GS/RxjhServer\Players.cs:11118:		发包类.Write4(人物灵兽.FLD_MAGIC1);
+GS/RxjhServer\Players.cs:11119:		发包类.Write4(人物灵兽.FLD_MAGIC2);
+GS/RxjhServer\Players.cs:11120:		发包类.Write4(人物灵兽.FLD_MAGIC3);
+GS/RxjhServer\Players.cs:11121:		发包类.Write4(人物灵兽.FLD_MAGIC4);
+GS/RxjhServer\Players.cs:11122:		发包类.Write4(人物灵兽.FLD_MAGIC5);
+GS/RxjhServer\Players.cs:11134:		发包类.Write4(人物灵兽.FLD_负重);
+GS/RxjhServer\Players.cs:11135:		发包类.Write4(人物灵兽.FLD_负重_MAX + 人物灵兽.FLD_LEVEL * 6 * 16 + 4455000);
+GS/RxjhServer\Players.cs:11222:		发包类.Write1(人物灵兽.FLD_LEVEL);
+GS/RxjhServer\Players.cs:16147:					case 20:
+GS/RxjhServer\Players.cs:16754:					case 30:
+GS/RxjhServer\Players.cs:19742:						if (base.KieuHanhDongHienTai == 27 && 人物灵兽 != null)
+GS/RxjhServer\Players.cs:19776:						if (人物灵兽.FLD_MAGIC1 != 0 && 人物灵兽.FLD_MAGIC2 != 0 && 人物灵兽.FLD_MAGIC3 != 0 && 人物灵兽.FLD_MAGIC4 != 0)
+GS/RxjhServer\Players.cs:19778:							if (人物灵兽.FLD_MAGIC5 != 0)
+GS/RxjhServer\Players.cs:19814:						if (人物灵兽.FLD_MAGIC1 != 0)
+GS/RxjhServer\Players.cs:19818:						if (人物灵兽.FLD_MAGIC2 != 0)

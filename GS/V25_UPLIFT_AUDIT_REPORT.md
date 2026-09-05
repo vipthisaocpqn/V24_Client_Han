@@ -186,6 +186,21 @@ Không tạo bảng PET/MOUNT mới theo phỏng đoán. Cần trace source GS �
 
 ## 6. GS và LS compatibility
 
+### 6.0 Source map đã xác minh
+
+- `GS/RxjhServer/PlayersBes.cs:7459-7462`: khởi tạo `人物灵兽` từ dữ liệu nhân vật.
+- `GS/RxjhServer/PlayersBes.cs:9349-9449`: đọc/khôi phục mảng khí công từ `FLD_SKILLS`; ID khí công được tính theo `Player_Job`.
+- `GS/RxjhServer/PlayersBes.cs:9537-9617`: đọc/khôi phục mảng võ công từ `FLD_KONGFU`, lọc theo job/zx/job-level/level.
+- `GS/RxjhServer/PlayersBes.cs:20715-20753`: packet thông tin pet gửi tên, level, job, và PID võ công pet trực tiếp.
+- `GS/RxjhServer/PlayersBes.cs:18983`: dữ liệu KONGFU nhân vật được lưu dạng `varbinary(1404)`; không thể mở rộng tùy ý mà chưa kiểm tra layout client.
+- `GS/RxjhServer/ItemInfo.cs:812-814` và `ItemStorageResolver.cs:43`: pet equipment dùng `人物灵兽.宠物装备栏`, không có bảng PET riêng.
+- `GS/RxjhServer/NpcClass.cs:3198-3207`: pet nhận kinh nghiệm khi đánh quái; cấp tối đa hiện tại và công thức nằm trong GS.
+- `GS/RxjhServer/MissionClass.cs:127-323`: tiến cấp pet theo các mốc level/job-level hard-code.
+- `GS/RxjhServer/Form1.cs:1005,1131,1777,2165,2417`: GS có reload KONGFU/ITEM/SKILL runtime.
+- `GS/RxjhServer/Players.cs:1497-1515,23935-24556`: dispatcher xử lý command character list/create/delete/login/exists.
+
+**Hệ quả:** port pet/thần thú không chỉ là copy mesh. Cần xác định PID KONGFU, item pet, job-level và packet pet trước; nếu V25 có thêm mốc/field, phải audit packet và varbinary trước khi sửa GS.
+
 ### 6.1 GS
 
 GS hiện dùng các command đã xác minh:

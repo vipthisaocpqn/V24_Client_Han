@@ -4,6 +4,38 @@
 
 Thu traffic hai chiều của phiên Client V25 được phép kiểm thử để đối chiếu với GS local. Phạm vi đợt này không gồm pet/thần thú.
 
+## Tool capture Python đầy đủ
+
+Dùng tool này thay cho các lệnh PowerShell rời:
+
+```powershell
+# Mở PowerShell 7 bằng Run as administrator trước
+cd "D:\V24 cu\Truyen_ky\V24_China"
+python tools\capture_hkfree_gs.py
+```
+
+Tool sẽ:
+
+- kiểm tra quyền Administrator;
+- lọc TCP GameServer `14.180.187.230:29901,29904` bằng pktmon;
+- ghi ETL và tự convert PCAPNG khi nhấn `Ctrl+C`;
+- ghi process/endpoint snapshot mỗi 2 giây;
+- không kill process, không gửi packet, không replay packet.
+
+Output mặc định:
+
+```text
+tools/hkfree_capture.etl
+tools/hkfree_capture.pcapng
+tools/hkfree_capture_monitor.jsonl
+```
+
+Nếu endpoint/port thay đổi:
+
+```powershell
+python tools\capture_hkfree_gs.py --ip 14.180.187.230 --ports 29901,29904
+```
+
 ## Tool giám sát
 
 Chạy PowerShell:

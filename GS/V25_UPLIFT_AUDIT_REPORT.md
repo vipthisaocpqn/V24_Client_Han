@@ -55,7 +55,7 @@ V25 có thêm các CFG quan trọng không xuất hiện trong Client V24:
 - `ybopt2_vipthisao.cfg`: cấu hình XML riêng của client V25.
 - `ygdel.cfg`: file rỗng.
 
-`ybi_type2.cfg` là candidate cần kiểm tra tiếp vì Client V24 không có file tương ứng. Chưa copy file này sang V24 khi chưa xác minh executable V24 có loader và resource path tương ứng.
+`ybi_type2.cfg` là candidate cần kiểm tra tiếp vì Client V24 không có file tương ứng. V24 executable thực tế có tham chiếu `ybi_type2`, nhưng chưa có file type2 trong cây Client. Decode/encode round-trip đã PASS. Audit `GS/ybi_type2_db_diff.json` xác định 3.306 PID duy nhất; 2.571 PID đã có trong `PublicDB.TBL_XWWL_ITEM`, 735 PID thiếu, phần lớn nhóm 169/269xxxx. Không INSERT tự động vì đây có thể là variant/event/resource-only.
 
 So sánh `Client/` và `datas/` tương ứng:
 

@@ -21,7 +21,7 @@ Mục tiêu: tránh dùng nhầm tool giải mã cho Client V24, patch 2081 và 
 3. **YBi patch 2081 cũ:** `GS/decode_2081.py` vẫn dùng được, nhưng chỉ khi source đúng overlay cũ và phải ghi rõ stride 852.
 4. **resource_pet/resource_soulpet/resource_weapon/resource_mob:** hiện chỉ có phân loại/hash; các thử nghiệm YbiDecrypt trước đây không tạo plaintext hợp lệ. Cần reverse routine đọc resource trong executable trước khi chỉnh.
 5. **Không dùng `kungfu_2081.py` làm migration generator:** output của nó là candidate names, không phải DB rows hoàn chỉnh.
-6. **`ybi_type2.cfg` V25:** `ybi_tool.py` giải mã và encode round-trip 100%; bản V25 có decoded header PID/count `0x2633` (9779) và item stride 852. Client V24 không có file type2 tương ứng trong inventory. Đây là candidate cần kiểm tra executable/resource trước khi copy; chưa copy vào Client V24.
+6. **`ybi_type2.cfg` V25:** `ybi_tool.py` giải mã và encode round-trip 100%; bản V25 có decoded header PID/count `0x2633` (9779) và item stride 852. Client V24 executable có tham chiếu `ybi_type2`, nhưng V24 không có file type2 tương ứng trong inventory. Audit PID đã tìm 3.306 PID duy nhất, trong đó 735 chưa có trong `PublicDB.TBL_XWWL_ITEM`; phần lớn thuộc nhóm 169/269xxxx. Chưa copy/INSERT tự động vì có thể là variant/event/resource-only.
 
 ## Quy tắc trước khi commit migration
 

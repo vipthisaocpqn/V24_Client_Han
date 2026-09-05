@@ -1469,8 +1469,28 @@ catch (Exception exLog)
 		}
 	}
 
-	public void ManagePacket(byte[] data, int length)
-	{
+		private void HandshakeV25(byte[] data, int length)
+		{
+			// V25 Korea handshake captured from HKFree: 0x055F -> 0x0560.
+			// The server response differs from the request at offsets 4, 8, 283 and 303.
+			// Preserve the captured payload and framing; do not route this through the
+			// legacy Send() wrapper because it recalculates the old V24 layout.
+			if (base.Client == null || data == null || length != 309 || data.Length < length)
+			{
+				return;
+			}
+			byte[] reply = new byte[length];
+			Buffer.BlockCopy(data, 0, reply, 0, length);
+			Buffer.BlockCopy(BitConverter.GetBytes(169), 0, reply, 4, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0560), 0, reply, 8, 2);
+			reply[283] = 0x20;
+			reply[303] = 0x02;
+			base.Client.SendFullPacket_V22(reply);
+		}
+
+		public void ManagePacket(byte[] data, int length)
+		{
+
 		int num = BitConverter.ToInt16(data, 8);
         //系统提示("Debug: " + num, 10, ":");
 		try
@@ -1494,10 +1514,14 @@ catch (Exception exLog)
 			{
 				switch (num)
 				{
-				case 16:
-					获取人物列表(data, length);
-					break;
-				case 1:
+					case 0x055F:
+						HandshakeV25(data, length);
+						break;
+					case 16:
+						获取人物列表(data, length);
+						break;
+					case 1:
+
 					连接登陆(data, length);
 					break;
 				case 3:

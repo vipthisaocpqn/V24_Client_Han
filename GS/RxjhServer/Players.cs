@@ -36068,7 +36068,16 @@ catch (Exception exLog)
 		{
 			// V25 Korea check-name response captured from HKFree is 42 bytes:
 			// AA55 2400 4B010000 3900 1400 01000000 [name field] 55AA.
-			byte[] array = Converter.hexStringToByte("AA5524004B010000390014000100000000000000000000000000000000000000000000000000000055AA");
+			byte[] array = new byte[42];
+			array[0] = 0xAA;
+			array[1] = 0x55;
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0024), 0, array, 2, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((uint)0x0000014B), 0, array, 4, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0039), 0, array, 8, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0014), 0, array, 10, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((uint)1), 0, array, 12, 4);
+			array[40] = 0x55;
+			array[41] = 0xAA;
 			byte[] array2 = (byte[])array.Clone();
 			byte[] array3 = new byte[14];
 			Buffer.BlockCopy(封包数据, 10, array3, 0, 14);

@@ -408,6 +408,25 @@ Kiểm tra:
 - [ ] Chưa port job14.
 - [ ] Chưa gọi runtime upgrade thành công.
 
+## 10.2 Chuyển mục tiêu runtime sang Client V25
+
+Baseline V25 và parser LS đã được commit ở `e1679d1c`.
+
+- `GS/v25_runtime_baseline.json`: hash executable/CFG V25 và snapshot config runtime.
+- `tools/test_ls_v25_select.py`: regression vectors cho request `0x800C` V25 (`u32 zone`, `u32 channel`, trailing `E8`).
+- `LS/loginServer/Player.cs`: handler `0x800C` hiện đọc u32 và validate bounds thay vì đọc byte thấp; response `0x8064` giữ nguyên.
+- LS Release build pass; LS Debug build bị khóa bởi process `loginServer` đang chạy nên chưa copy được output Debug mới.
+- Unit tests launcher: 5/5 pass; regression `0x800C`: pass.
+
+Chưa có runtime evidence Client V25 → LS/GS local. Cần restart LS/GS bằng binary mới, chạy Client V25 với endpoint local và lưu capture 8000/8001/8051/8017/800C/8064 trước khi chỉnh GS/DB gameplay.
+
+Sau đó đã build lại cả Debug và Release:
+
+- LS Debug/Release: 0 error, 3 warning legacy.
+- GS Debug/Release: 0 error, 133 warning legacy.
+- `tools/test_launcher_compat.py`: 5/5 PASS.
+- `tools/test_ls_v25_select.py`: PASS.
+
 ## 10.1 Phoenix staging package
 
 Đã tạo staging package tại `GS/staging/phoenix_datas/` gồm 89 asset Phoenix được copy nguyên trạng từ Client V25 và kiểm tra SHA-256 trong `MANIFEST.json`.

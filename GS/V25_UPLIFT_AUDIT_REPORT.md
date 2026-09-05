@@ -115,6 +115,20 @@ DB `PublicDB.dbo.TBL_XWWL_KONGFU` hiện có 1.370 dòng. Đã có:
 
 **Kết luận batch:** Phoenix là ứng viên port đầu tiên. Chưa ghi DB trong batch audit.
 
+### 4.4 Resource mã hóa của V25
+
+Các file `resource.cfg`, `resource_weapon.cfg`, `resource_pet.cfg`, `resource_soulpet.cfg` dùng họ mã hóa riêng (header `7D 85 84 F2`), không thể áp dụng `YbiDecrypt`. So sánh header cho thấy V25 có thêm record/section:
+
+| File | V24 | V25 | Chênh lệch |
+|---|---:|---:|---:|
+| `resource_pet.cfg` | 15.804 B | 20.356 B | +4.552 B |
+| `resource_soulpet.cfg` | 16.300 B | 18.960 B | +2.660 B |
+| `resource_weapon.cfg` | 77.485 B | 105.219 B | +27.734 B |
+| `resource_weapon_match.cfg` | không có | 823 B | mới ở V25 |
+| `resource_mob.cfg` | 98.748 B | 120.995 B | +22.247 B |
+
+Byte count trong header tăng ở V25, nhưng record mapping chưa được giải mã. Vì vậy chưa thể khẳng định resource mới là model job14 hay chỉ là pet/weapon/map bổ sung. Đây là blocker kỹ thuật trước khi port job14; không được đổi resource mã hóa bằng hex đoán.
+
 ### 4.2 SKILL
 
 DB `PublicDB.dbo.TBL_XWWL_SKILL` hiện có 168 dòng. Scan YBi V25 cho thấy nhiều PID mới nhưng lẫn:

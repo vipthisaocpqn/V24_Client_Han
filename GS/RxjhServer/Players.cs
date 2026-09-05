@@ -36159,13 +36159,18 @@ catch (Exception exLog)
 			DataTable dBToDataTable = DBA.GetDBToDataTable("select  *  from  [TBL_XWWL_Char]  where  FLD_ID=@Userid", new SqlParameter[1] { SqlDBA.MakeInParam("@Userid", SqlDbType.VarChar, 30, base.Userid) });
 			if (dBToDataTable != null)
 			{
-				if (dBToDataTable.Rows.Count == 0)
-				{
-					if (base.Client != null)
+					if (dBToDataTable.Rows.Count == 0)
 					{
-						base.Client.Send(array, array.Length);
+						if (base.Client != null)
+						{
+							// V25 Korea expects the full legacy 0x0011 template even when
+							// the account has zero characters; the 19-byte fallback is
+							// accepted by older V24 clients only.
+							byte[] emptyList = BuildV24CharacterListTemplate(Converter.hexStringToByte(hex));
+							base.Client.Send(emptyList, emptyList.Length);
+						}
 					}
-				}
+
 				else
 				{
 					if (dBToDataTable.Rows.Count > 4)

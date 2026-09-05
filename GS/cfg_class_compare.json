@@ -1,0 +1,608 @@
+{
+  "v24": {
+    "abusechat.cfg": {
+      "size": 1,
+      "kind": "BINARY/OTHER",
+      "header_hex": "31"
+    },
+    "abusename.cfg": {
+      "size": 22799,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ascategory.cfg": {
+      "size": 17588,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "auction.cfg": {
+      "size": 2530,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "cooltime.cfg": {
+      "size": 3620,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "emoticon.cfg": {
+      "size": 2103,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "expansionoption.cfg": {
+      "size": 8730,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "fotune.cfg": {
+      "size": 129024,
+      "kind": "BINARY/OTHER",
+      "header_hex": "824861d8024b4178"
+    },
+    "gradetext.cfg": {
+      "size": 80812,
+      "kind": "BINARY/OTHER",
+      "header_hex": "1101000000000000"
+    },
+    "gradetext_type2.cfg": {
+      "size": 58612,
+      "kind": "BINARY/OTHER",
+      "header_hex": "c600000000000000"
+    },
+    "guidelinklist.cfg": {
+      "size": 7301,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "intermsg.cfg": {
+      "size": 82952,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0200000051000000"
+    },
+    "mark.cfg": {
+      "size": 1786,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "mugong.cfg": {
+      "size": 18965,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "murim_resource_user_weapon.cfg": {
+      "size": 3524,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource.cfg": {
+      "size": 798403,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource1.cfg": {
+      "size": 1016919,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource2.cfg": {
+      "size": 987078,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource3.cfg": {
+      "size": 1146535,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "resource4.cfg": {
+      "size": 1146257,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "resource5.cfg": {
+      "size": 725918,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource6.cfg": {
+      "size": 725750,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_mob.cfg": {
+      "size": 98748,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_pet.cfg": {
+      "size": 15804,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_soulpet.cfg": {
+      "size": 16300,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_weapon.cfg": {
+      "size": 77485,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "return_instruction.cfg": {
+      "size": 246,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "riding_attack.cfg": {
+      "size": 9394,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "setitem.cfg": {
+      "size": 794444,
+      "kind": "BINARY/OTHER",
+      "header_hex": "cf0000001e000000"
+    },
+    "speechinfo.cfg": {
+      "size": 153036,
+      "kind": "BINARY/OTHER",
+      "header_hex": "8b01000078030000"
+    },
+    "text.cfg": {
+      "size": 10448,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1166b"
+    },
+    "transformation.cfg": {
+      "size": 4033,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ybc.cfg": {
+      "size": 488,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0000000000000000"
+    },
+    "ybdrop.cfg": {
+      "size": 2195456,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0000000400000000"
+    },
+    "ybi.cfg": {
+      "size": 47187776,
+      "kind": "BINARY/OTHER",
+      "header_hex": "50120000d94d0200"
+    },
+    "ybmapinfo.cfg": {
+      "size": 1200,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ybmsg.cfg": {
+      "size": 4047512,
+      "kind": "BINARY/OTHER",
+      "header_hex": "03000000a41e0000"
+    },
+    "ybnpcinfo.cfg": {
+      "size": 19284,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "ybnpcmail.cfg": {
+      "size": 1390,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ybopt.cfg": {
+      "size": 147,
+      "kind": "BINARY/OTHER",
+      "header_hex": "1c00010101000200"
+    },
+    "ybopt2.cfg": {
+      "size": 1762,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_ test1.cfg": {
+      "size": 188,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_001.cfg": {
+      "size": 138,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_001100.cfg": {
+      "size": 338,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_1.cfg": {
+      "size": 219,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_11.cfg": {
+      "size": 145,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_2.cfg": {
+      "size": 137,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_3.cfg": {
+      "size": 137,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_8.cfg": {
+      "size": 137,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_emlaai.cfg": {
+      "size": 184,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_test1.cfg": {
+      "size": 184,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_vipthisaocp.cfg": {
+      "size": 182,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybplayer.cfg": {
+      "size": 2088,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0100000000000000"
+    },
+    "ybpos3.cfg": {
+      "size": 276,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0000000001000000"
+    },
+    "ybq.cfg": {
+      "size": 2305194,
+      "kind": "TEXT",
+      "header_hex": "766965746e616d20"
+    },
+    "ybq_type2.cfg": {
+      "size": 2258292,
+      "kind": "TEXT",
+      "header_hex": "6b6f726561203230"
+    },
+    "ybti.cfg": {
+      "size": 28,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "ybtutorial.cfg": {
+      "size": 0,
+      "kind": "BINARY/OTHER",
+      "header_hex": ""
+    },
+    "yospeech.cfg": {
+      "size": 63936,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    }
+  },
+  "v25": {
+    "abusechat.cfg": {
+      "size": 4588,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "abusename.cfg": {
+      "size": 2620,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ascategory.cfg": {
+      "size": 16635,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "auction.cfg": {
+      "size": 2530,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "cooltime.cfg": {
+      "size": 3620,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "emoticon.cfg": {
+      "size": 2103,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "expansionoption.cfg": {
+      "size": 8730,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "fotune.cfg": {
+      "size": 129024,
+      "kind": "BINARY/OTHER",
+      "header_hex": "824861d8024b4178"
+    },
+    "gradetext.cfg": {
+      "size": 80812,
+      "kind": "BINARY/OTHER",
+      "header_hex": "1101000000000000"
+    },
+    "gradetext_type2.cfg": {
+      "size": 58612,
+      "kind": "BINARY/OTHER",
+      "header_hex": "c600000000000000"
+    },
+    "guidelinklist.cfg": {
+      "size": 7618,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "intermsg.cfg": {
+      "size": 82952,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0200000051000000"
+    },
+    "mark.cfg": {
+      "size": 1786,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "mugong.cfg": {
+      "size": 19833,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "murim_resource_user_weapon.cfg": {
+      "size": 3697,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource.cfg": {
+      "size": 958874,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource1.cfg": {
+      "size": 1117534,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource2.cfg": {
+      "size": 1005813,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource3.cfg": {
+      "size": 1267573,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource4.cfg": {
+      "size": 1170589,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource5.cfg": {
+      "size": 970553,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource6.cfg": {
+      "size": 907778,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_mob.cfg": {
+      "size": 120995,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_pet.cfg": {
+      "size": 20356,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_soulpet.cfg": {
+      "size": 18960,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_weapon.cfg": {
+      "size": 105219,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "resource_weapon_match.cfg": {
+      "size": 823,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "return_instruction.cfg": {
+      "size": 213,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "riding_attack.cfg": {
+      "size": 10068,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "setitem.cfg": {
+      "size": 840380,
+      "kind": "BINARY/OTHER",
+      "header_hex": "db0000001e000000"
+    },
+    "speechinfo.cfg": {
+      "size": 153364,
+      "kind": "BINARY/OTHER",
+      "header_hex": "9701000076030000"
+    },
+    "transformation.cfg": {
+      "size": 4033,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ybc.cfg": {
+      "size": 488,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0000000001000000"
+    },
+    "ybdrop.cfg": {
+      "size": 2195456,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0000000400000000"
+    },
+    "ybi.cfg": {
+      "size": 47967812,
+      "kind": "BINARY/OTHER",
+      "header_hex": "50120000d94d0200"
+    },
+    "ybi_type2.cfg": {
+      "size": 36298168,
+      "kind": "BINARY/OTHER",
+      "header_hex": "50120000d94d0200"
+    },
+    "ybmapinfo.cfg": {
+      "size": 1261,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "ybmsg-new.cfg": {
+      "size": 4073828,
+      "kind": "BINARY/OTHER",
+      "header_hex": "03000000d71e0000"
+    },
+    "ybmsg.cfg": {
+      "size": 4073828,
+      "kind": "BINARY/OTHER",
+      "header_hex": "03000000d71e0000"
+    },
+    "ybnpcinfo.cfg": {
+      "size": 19940,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "ybnpcmail.cfg": {
+      "size": 1410,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f228d1a96b"
+    },
+    "ybopt.cfg": {
+      "size": 147,
+      "kind": "BINARY/OTHER",
+      "header_hex": "1a00010101000200"
+    },
+    "ybopt2.cfg": {
+      "size": 1803,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_2.cfg": {
+      "size": 329,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybopt2_vipthisao.cfg": {
+      "size": 359,
+      "kind": "XML",
+      "header_hex": "3c3f786d6c207665"
+    },
+    "ybplayer.cfg": {
+      "size": 2088,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0100000000000000"
+    },
+    "ybpos3.cfg": {
+      "size": 276,
+      "kind": "BINARY/OTHER",
+      "header_hex": "0000000001000000"
+    },
+    "ybq.cfg": {
+      "size": 12456,
+      "kind": "BINARY/OTHER",
+      "header_hex": "6368696e61203230"
+    },
+    "ybq_type2.cfg": {
+      "size": 2258292,
+      "kind": "TEXT",
+      "header_hex": "6b6f726561203230"
+    },
+    "ybti.cfg": {
+      "size": 28,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "ybtutorial.cfg": {
+      "size": 6570,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    },
+    "ygdel.cfg": {
+      "size": 0,
+      "kind": "BINARY/OTHER",
+      "header_hex": ""
+    },
+    "yospeech.cfg": {
+      "size": 61086,
+      "kind": "RESOURCE-ENC",
+      "header_hex": "7d8584f2e51da56b"
+    }
+  },
+  "only_v25": [
+    "resource_weapon_match.cfg",
+    "ybi_type2.cfg",
+    "ybmsg-new.cfg",
+    "ybopt2_vipthisao.cfg",
+    "ygdel.cfg"
+  ],
+  "changed": [
+    "abusechat.cfg",
+    "abusename.cfg",
+    "ascategory.cfg",
+    "guidelinklist.cfg",
+    "mugong.cfg",
+    "murim_resource_user_weapon.cfg",
+    "resource.cfg",
+    "resource1.cfg",
+    "resource2.cfg",
+    "resource3.cfg",
+    "resource4.cfg",
+    "resource5.cfg",
+    "resource6.cfg",
+    "resource_mob.cfg",
+    "resource_pet.cfg",
+    "resource_soulpet.cfg",
+    "resource_weapon.cfg",
+    "return_instruction.cfg",
+    "riding_attack.cfg",
+    "setitem.cfg",
+    "speechinfo.cfg",
+    "ybc.cfg",
+    "ybi.cfg",
+    "ybmapinfo.cfg",
+    "ybmsg.cfg",
+    "ybnpcinfo.cfg",
+    "ybnpcmail.cfg",
+    "ybopt.cfg",
+    "ybopt2.cfg",
+    "ybopt2_2.cfg",
+    "ybq.cfg",
+    "ybtutorial.cfg",
+    "yospeech.cfg"
+  ]
+}

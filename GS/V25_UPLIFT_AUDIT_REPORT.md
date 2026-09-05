@@ -47,6 +47,16 @@ Tool không thực hiện SQL ghi dữ liệu.
 
 ### 2.3 Inventory dữ liệu
 
+V25 có thêm các CFG quan trọng không xuất hiện trong Client V24:
+
+- `resource_weapon_match.cfg`: resource mapping vũ khí mới.
+- `ybi_type2.cfg`: YBi-family type2, giải mã/encode round-trip thành công bằng `ybi_tool.py`; decoded header có PID/count `0x2633` = 9779 và layout item stride 852.
+- `ybmsg-new.cfg`: message table mới.
+- `ybopt2_vipthisao.cfg`: cấu hình XML riêng của client V25.
+- `ygdel.cfg`: file rỗng.
+
+`ybi_type2.cfg` là candidate cần kiểm tra tiếp vì Client V24 không có file tương ứng. Chưa copy file này sang V24 khi chưa xác minh executable V24 có loader và resource path tương ứng.
+
 So sánh `Client/` và `datas/` tương ứng:
 
 - Client tree: V24 966 file, V25 298 file theo thư mục client đã bàn giao; chênh lệch chịu ảnh hưởng V25 có ít file phụ trợ hơn và nhiều dữ liệu nằm ở root/datas.
@@ -388,5 +398,13 @@ Kiểm tra:
 - [ ] Chưa thay YBi V24.
 - [ ] Chưa port job14.
 - [ ] Chưa gọi runtime upgrade thành công.
+
+## 10.1 Phoenix staging package
+
+Đã tạo staging package tại `GS/staging/phoenix_datas/` gồm 89 asset Phoenix được copy nguyên trạng từ Client V25 và kiểm tra SHA-256 trong `MANIFEST.json`.
+
+- Chỉ dùng để staging; **chưa copy vào Client V24**.
+- Không thay đổi DB, YBi, GS binary hoặc LS.
+- Dùng package này làm nguồn triển khai sau khi chốt resource pet/YBi conversion.
 
 **Kết luận:** batch này hoàn thành phần kiểm kê và nền tảng kỹ thuật. Bước triển khai đầu tiên nên là Phoenix theo một migration/package riêng, vì đây là nội dung mới có bằng chứng đầy đủ nhất và ít phụ thuộc hơn job14. Mọi thay đổi DB/client tiếp theo phải tạo commit riêng, kèm rollback và bằng chứng runtime.

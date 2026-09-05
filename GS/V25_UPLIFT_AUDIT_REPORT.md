@@ -338,7 +338,26 @@ Chỉ làm khi đã xác định đủ:
 
 **Phòng tránh:** mỗi batch phải có Debug/Release build, log GS/LS, packet capture và test runtime riêng.
 
-## 10. Trạng thái sau batch audit
+## 10. Batch Phoenix — đã chuẩn bị, chưa apply production
+
+Ngày 2026-09-05 đã tạo:
+
+- `GS/migrations/20260905_phoenix_kongfu.sql`: migration transactional có backup table, guard `IF NOT EXISTS`, và `ROLLBACK TRANSACTION` mặc định.
+- `GS/migrations/20260905_phoenix_assets.manifest.txt`: 89 asset Phoenix có path tương đối, kích thước và SHA-256 nguồn V25.
+- `tools/generate_phoenix_migration.py`: generator tái tạo migration.
+
+Kiểm tra:
+
+- Generator chạy thành công.
+- SQL chứa đủ PID `790100-790103`.
+- Migration mặc định rollback, chưa thay đổi DB.
+- GS Debug build: 0 error, 133 warning legacy.
+- GS Release build: 0 error, 133 warning legacy.
+
+**Chưa apply vì:** YBi đã xác nhận PID/tên nhưng chưa có field map đầy đủ từ record YBi V25 sang toàn bộ metadata `TBL_XWWL_KONGFU`; đặc biệt `FLD_JOB` của Phoenix chưa được xác nhận. Migration generator hiện để `FLD_JOB=0` và ghi rõ REVIEW REQUIRED, không được coi là dữ liệu production hoàn chỉnh.
+
+**Cổng nghiệm thu trước khi apply:** xác định mapping Phoenix job/pet bằng resource/client hoặc capture; xác nhận 4 record DB với owner; chạy SQL trên backup/staging; reload `SetKONGFU`; copy asset theo manifest; test triệu hồi/animation/skill; kiểm tra packet client không chứa PID ngoài YBi V24.
+
 
 - [x] Inventory Client V24/V25.
 - [x] Hash executable V24/V25.

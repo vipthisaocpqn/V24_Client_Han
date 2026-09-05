@@ -1,0 +1,21 @@
+{
+  "capture": "tools/hkfree_capture.pcapng",
+  "remote_gs": ["14.180.187.230:29901", "14.180.187.230:29904"],
+  "flows": {
+    "login_server_29904": {
+      "client_to_server": ["0x8000 len49", "0x8051 len38", "0x800C len13"],
+      "server_to_client": ["0x8001 len30+session continuation", "0x8017 server list", "0x8064 endpoint/selection"]
+    },
+    "game_server_29901": {
+      "client_to_server_initial": ["0x055F len309", "0x0001 len134", "0x1606 len14", "0x0010 len14", "0x0016 len36", "0x0180 len20", "0x008F len14", "0x0005 len19", "0x0211", "0x054D", "0x0344", "0x3073"],
+      "server_to_client_initial": ["0x0560 len309", "0x0002 len72", "0x2015 len34", "0x0169 len16", "0x0011 character list x3 len3491", "0x00C0 world/character data", "0x0212 skill list len9628", "0x0071 item/inventory records"]
+    }
+  },
+  "important_findings": [
+    "V25 first GS packet 0x055F receives server response 0x0560 with same 309-byte frame shape.",
+    "V25 then sends legacy-compatible AA55 opcode 0x0001 len134; server responds 0x0002/0x2015/0x0169 and character list 0x0011.",
+    "Character list uses opcode 0x0011 and 3491-byte records, so existing V24 character-list builder may be reusable after V25 connection handshake.",
+    "V25 server sends 0x0212 skill payload and 0x0071 inventory/item payload; these must be compared field-by-field with local GS before DB changes.",
+    "The capture contains both directions and enough frames for login/map/inventory/item-flow analysis."
+  ]
+}

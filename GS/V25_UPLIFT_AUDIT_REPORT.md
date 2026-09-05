@@ -364,7 +364,8 @@ Kiểm tra:
 
 - Generator chạy thành công.
 - SQL chứa đủ PID `790100-790103`.
-- Migration mặc định rollback, chưa thay đổi DB.
+- Probe schema SQL trong transaction staging tạo được record mẫu và trả `COUNT=1`; transaction đã rollback hoàn toàn.
+- Migration mặc định rollback, chưa thay đổi DB production.
 - GS Debug build: 0 error, 133 warning legacy.
 - GS Release build: 0 error, 133 warning legacy.
 

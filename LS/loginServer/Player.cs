@@ -521,9 +521,22 @@ namespace loginServer
 						Client.Send(array4, array4.Length);
 						return;
 					}
-					int num = data[4];
-					int num2 = data[8];
-					ServerClass serverClass = World.ServerList[num - 1];
+						// V25 wire: 0x800C + body_len, then u32 zone/channel indexes and 0xE8.
+						// The previous byte reads only worked for indexes whose low byte matched.
+						if (length < 13)
+						{
+							Form1.WriteLine(1, "0x800C thiếu payload: " + length);
+							return;
+						}
+						int num = BitConverter.ToInt32(data, 4);
+						int num2 = BitConverter.ToInt32(data, 8);
+						if (num <= 0 || num > World.ServerList.Count || num2 <= 0 || num2 > World.ServerList[num - 1].ServerCount)
+						{
+							Form1.WriteLine(1, "0x800C index ngoài phạm vi: zone=" + num + " channel=" + num2);
+							return;
+						}
+						ServerClass serverClass = World.ServerList[num - 1];
+
 					byte[] bytes = Encoding.Default.GetBytes(serverClass.ServerList[num2 - 1].SERVER_IP);
 					byte[] bytes2 = BitConverter.GetBytes(int.Parse(serverClass.ServerList[num2 - 1].SERVER_PORT));
 					byte[] bytes3 = Encoding.Default.GetBytes(serverClass.ServerList[num2 - 1].SERVER_NAME);

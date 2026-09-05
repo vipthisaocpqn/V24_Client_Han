@@ -108,7 +108,8 @@ namespace loginServer
 		public byte[] SetMsg(string msg)
 		{
 			byte[] array = Converter.hexStringToByte("0180040017000300");
-			byte[] bytes = Encoding.Default.GetBytes(msg);
+			// ROUND-15d: client doc thong bao theo GBK — Encoding.Default tren may VN (1258) lam chu Trung thanh mojibake ("lằng ngoàng"). Fix: encode GBK cu the.
+			byte[] bytes = Encoding.GetEncoding(936).GetBytes(msg);
 			byte[] array2 = new byte[array.Length + bytes.Length + 1];
 			Buffer.BlockCopy(array, 0, array2, 0, array.Length);
 			Buffer.BlockCopy(bytes, 0, array2, 8, bytes.Length);
@@ -425,9 +426,9 @@ namespace loginServer
 					try
 					{
 						string session = "KRN60B" + DateTime.Now.ToString("yyyyMMddHHmmss");
-						byte[] uB = Encoding.Default.GetBytes(text2);
-						byte[] pB = Encoding.Default.GetBytes(text3);
-						byte[] sB = Encoding.Default.GetBytes(session);
+						byte[] uB = Encoding.GetEncoding(936).GetBytes(text2);
+						byte[] pB = Encoding.GetEncoding(936).GetBytes(text3);
+						byte[] sB = Encoding.GetEncoding(936).GetBytes(session);
 						byte[] pk = new byte[4 + 4 + 2 + 2 + uB.Length + 2 + pB.Length + 2 + sB.Length + 2];
 						pk[0] = 1;
 						pk[1] = 128;

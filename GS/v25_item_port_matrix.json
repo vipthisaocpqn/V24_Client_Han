@@ -1,0 +1,3611 @@
+{
+  "count": 460,
+  "items": [
+    {
+      "pid": 307,
+      "name": "Xích Hồng Nhĩ Hoàn - Toái (Mai Liễu Chân) (Không thể giao\u0002",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 309,
+      "name": "Phân Hồn Nhĩ Hoàn - Toái (Mai Liễu Chân) (Không thể giao d\u0002",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 311,
+      "name": "Huyền Thiên Nhĩ Hoàn - Toái (Mai Liễu Chân) (Không thể gia\u0002",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 313,
+      "name": "Khiên Ti Hoặc Nhĩ Hoàn - Toái (Mai Liễu Chân) (Không thể g\u0002",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 315,
+      "name": "Phi Lam Nhĩ Hoàn - Toái [Sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 13964,
+      "name": "",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 700937,
+      "name": "Sinh Tử Hoàn Kỷ Niệm 21 Năm - Hồng",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 700938,
+      "name": "Sinh Tử Hoàn Kỷ Niệm 21 Năm - Lục",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 700939,
+      "name": "Sinh Tử Hoàn Kỷ Niệm 21 Năm - Hắc",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 700940,
+      "name": "Sinh Tử Hoàn Kỷ Niệm 21 Năm - Ngân",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 700941,
+      "name": "Sinh Tử Hoàn Kỷ Niệm 21 Năm - Kim",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 1104032,
+      "name": "Phi Lam Chỉ Hoàn - Ma (Mai Liễu Chân) [Có thời hạn]",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 1600202,
+      "name": "Cầu Đá [Tạp hóa sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "other"
+    },
+    {
+      "pid": 1600203,
+      "name": "Bóng Dưa Hấu [Tạp hóa sự kiện]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/1600203.d2s"
+      ],
+      "classification": "other"
+    },
+    {
+      "pid": 16903627,
+      "name": "Xuân Nhật Võ Sĩ Dị Sắc (Nam) [Sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904910,
+      "name": "Kỵ Sĩ Mô Tô (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904911,
+      "name": "Kỵ Sĩ Mô Tô (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16904911,
+        "FLD_NAME": "摩托车手(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904912,
+      "name": "Kỵ Sĩ Mô Tô (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904913,
+      "name": "Kỵ Sĩ Mô Tô (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904914,
+      "name": "Kỵ Sĩ Mô Tô (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904915,
+      "name": "Kỵ Sĩ Mô Tô (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904916,
+      "name": "Kỵ Sĩ Mô Tô (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 16904950,
+      "name": "Ô Nha Tướng Quân (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904951,
+      "name": "Ô Nha Tướng Quân (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16904951,
+        "FLD_NAME": "夜影战鸦(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904952,
+      "name": "Ô Nha Tướng Quân (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904953,
+      "name": "Ô Nha Tướng Quân (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904954,
+      "name": "Ô Nha Tướng Quân (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904955,
+      "name": "Ô Nha Tướng Quân (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16904956,
+      "name": "Ô Nha Tướng Quân (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905000,
+      "name": "Hiện Đại Tinh Linh (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905001,
+      "name": "Hiện Đại Tinh Linh (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905001,
+        "FLD_NAME": "蝶舞流光(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905002,
+      "name": "Hiện Đại Tinh Linh (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905003,
+      "name": "Hiện Đại Tinh Linh (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905004,
+      "name": "Hiện Đại Tinh Linh (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905005,
+      "name": "Hiện Đại Tinh Linh (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905006,
+      "name": "Hiện Đại Tinh Linh (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905010,
+      "name": "Tiểu Hổ (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905011,
+      "name": "Tiểu Hổ (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905012,
+      "name": "Tiểu Hổ (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905013,
+      "name": "Tiểu Hổ (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905014,
+      "name": "Tiểu Hổ (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905015,
+      "name": "Tiểu Hổ (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905016,
+      "name": "Tiểu Hổ (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905020,
+      "name": "Họa Sư (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905021,
+      "name": "Họa Sư (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905021,
+        "FLD_NAME": "小画家(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905022,
+      "name": "Họa Sư (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905023,
+      "name": "Họa Sư (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905024,
+      "name": "Họa Sư (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905025,
+      "name": "Họa Sư (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905026,
+      "name": "Họa Sư (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905030,
+      "name": "Thỏ Trùm Đầu (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905031,
+      "name": "Thỏ Trùm Đầu (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905031,
+        "FLD_NAME": "萌兔帽衫(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905032,
+      "name": "Thỏ Trùm Đầu (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905033,
+      "name": "Thỏ Trùm Đầu (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905034,
+      "name": "Thỏ Trùm Đầu (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905035,
+      "name": "Thỏ Trùm Đầu (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905036,
+      "name": "Thỏ Trùm Đầu (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905040,
+      "name": "Anh Nhi (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905041,
+      "name": "Anh Nhi (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905041,
+        "FLD_NAME": "童趣奶宝(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905042,
+      "name": "Anh Nhi (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905043,
+      "name": "Anh Nhi (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905044,
+      "name": "Anh Nhi (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905045,
+      "name": "Anh Nhi (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905046,
+      "name": "Anh Nhi (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905050,
+      "name": "Tình Yêu Truy Kích Giả (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905051,
+      "name": "Tình Yêu Truy Kích Giả (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905051,
+        "FLD_NAME": "爱情追逐者(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905052,
+      "name": "Tình Yêu Truy Kích Giả (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905053,
+      "name": "Tình Yêu Truy Kích Giả (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905054,
+      "name": "Tình Yêu Truy Kích Giả (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905055,
+      "name": "Tình Yêu Truy Kích Giả (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905056,
+      "name": "Tình Yêu Truy Kích Giả (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905060,
+      "name": "Ám Sát Giả (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905061,
+      "name": "Ám Sát Giả (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905061,
+        "FLD_NAME": "玄影迷踪(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905062,
+      "name": "Ám Sát Giả (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905063,
+      "name": "Ám Sát Giả (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905064,
+      "name": "Ám Sát Giả (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905065,
+      "name": "Ám Sát Giả (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905066,
+      "name": "Ám Sát Giả (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905070,
+      "name": "Bạch Cương (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905071,
+      "name": "Bạch Cương (Nam) [Liên]",
+      "db": {
+        "FLD_PID": 16905071,
+        "FLD_NAME": "白罡战衣(男)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905072,
+      "name": "Bạch Cương (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905073,
+      "name": "Bạch Cương (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905074,
+      "name": "Bạch Cương (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905075,
+      "name": "Bạch Cương (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905076,
+      "name": "Bạch Cương (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905090,
+      "name": "Đại Ác Ma (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905091,
+      "name": "Đại Ác Ma (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905092,
+      "name": "Đại Ác Ma (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905093,
+      "name": "Đại Ác Ma (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905094,
+      "name": "Đại Ác Ma (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905095,
+      "name": "Đại Ác Ma (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905096,
+      "name": "Đại Ác Ma (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905120,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905121,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905122,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905123,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905124,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905125,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905126,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905130,
+      "name": "Thỏ Vận Động Phục (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905131,
+      "name": "Thỏ Vận Động Phục (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905132,
+      "name": "Thỏ Vận Động Phục (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905133,
+      "name": "Thỏ Vận Động Phục (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905134,
+      "name": "Thỏ Vận Động Phục (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905135,
+      "name": "Thỏ Vận Động Phục (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905136,
+      "name": "Thỏ Vận Động Phục (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905140,
+      "name": "Kiếm Đấu Sĩ (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905141,
+      "name": "Kiếm Đấu Sĩ (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905142,
+      "name": "Kiếm Đấu Sĩ (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905143,
+      "name": "Kiếm Đấu Sĩ (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905144,
+      "name": "Kiếm Đấu Sĩ (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905145,
+      "name": "Kiếm Đấu Sĩ (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905146,
+      "name": "Kiếm Đấu Sĩ (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905150,
+      "name": "Kỹ Thuật Phục (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905150.d2s",
+        "datas/interface/item/16905150_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905151,
+      "name": "Kỹ Thuật Phục (Nam) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905151.d2s",
+        "datas/interface/item/16905151_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905152,
+      "name": "Kỹ Thuật Phục (Nam) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905152.d2s",
+        "datas/interface/item/16905152_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905153,
+      "name": "Kỹ Thuật Phục (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905153.d2s",
+        "datas/interface/item/16905153_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905154,
+      "name": "Kỹ Thuật Phục (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905154.d2s",
+        "datas/interface/item/16905154_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905155,
+      "name": "Kỹ Thuật Phục (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905155.d2s",
+        "datas/interface/item/16905155_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905156,
+      "name": "Kỹ Thuật Phục (Nam) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905156.d2s",
+        "datas/interface/item/16905156_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905160,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905161,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905162,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905163,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905164,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905165,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905166,
+      "name": "Tiên Nữ Và Tiều Phu (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905180,
+      "name": "Xuân Nhật Vũ Y (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905181,
+      "name": "Xuân Nhật Vũ Y (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905182,
+      "name": "Xuân Nhật Vũ Y (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905183,
+      "name": "Xuân Nhật Vũ Y (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905184,
+      "name": "Xuân Nhật Vũ Y (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905185,
+      "name": "Xuân Nhật Vũ Y (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905186,
+      "name": "Xuân Nhật Vũ Y (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905190,
+      "name": "Na Tra (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905190.d2s",
+        "datas/interface/item/16905190_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905191,
+      "name": "Na Tra (Nam) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905191.d2s",
+        "datas/interface/item/16905191_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905192,
+      "name": "Na Tra (Nam) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905192.d2s",
+        "datas/interface/item/16905192_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905193,
+      "name": "Na Tra (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905193.d2s",
+        "datas/interface/item/16905193_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905194,
+      "name": "Na Tra (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905194.d2s",
+        "datas/interface/item/16905194_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905195,
+      "name": "Na Tra (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905195.d2s",
+        "datas/interface/item/16905195_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905196,
+      "name": "Na Tra (Nam) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905196.d2s",
+        "datas/interface/item/16905196_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905200,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905201,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905202,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905203,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905204,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905205,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905206,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905210,
+      "name": "Long Tộc (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905211,
+      "name": "Long Tộc (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905212,
+      "name": "Long Tộc (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905213,
+      "name": "Long Tộc (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905214,
+      "name": "Long Tộc (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905215,
+      "name": "Long Tộc (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905216,
+      "name": "Long Tộc (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905220,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905220.d2s",
+        "datas/interface/item/16905220_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905221,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905221.d2s",
+        "datas/interface/item/16905221_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905222,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905222.d2s",
+        "datas/interface/item/16905222_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905223,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905223.d2s",
+        "datas/interface/item/16905223_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905224,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905224.d2s",
+        "datas/interface/item/16905224_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905225,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905225.d2s",
+        "datas/interface/item/16905225_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905226,
+      "name": "Hỏa Cửu Vĩ Hồ (Nam) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905226.d2s",
+        "datas/interface/item/16905226_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905240,
+      "name": "Tiểu Sa Ngư (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905241,
+      "name": "Tiểu Sa Ngư (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905242,
+      "name": "Tiểu Sa Ngư (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905243,
+      "name": "Tiểu Sa Ngư (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905244,
+      "name": "Tiểu Sa Ngư (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905245,
+      "name": "Tiểu Sa Ngư (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905246,
+      "name": "Tiểu Sa Ngư (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905260,
+      "name": "Reggae (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905261,
+      "name": "Reggae (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905262,
+      "name": "Reggae (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905263,
+      "name": "Reggae (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905264,
+      "name": "Reggae (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905265,
+      "name": "Reggae (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905266,
+      "name": "Reggae (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905270,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905270.d2s",
+        "datas/interface/item/16905270_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905271,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905271.d2s",
+        "datas/interface/item/16905271_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905272,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905272.d2s",
+        "datas/interface/item/16905272_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905273,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905273.d2s",
+        "datas/interface/item/16905273_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905274,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905274.d2s",
+        "datas/interface/item/16905274_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905275,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905275.d2s",
+        "datas/interface/item/16905275_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905276,
+      "name": "Đô Vật Chuyên Nghiệp (Nam) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905276.d2s",
+        "datas/interface/item/16905276_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905300,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905301,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905302,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905303,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905304,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905305,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905306,
+      "name": "Luận Kiếm Đường Ngân Kết (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905320,
+      "name": "Xuân Hoa Hàn Phục (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905321,
+      "name": "Xuân Hoa Hàn Phục (Nam) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905322,
+      "name": "Xuân Hoa Hàn Phục (Nam) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905323,
+      "name": "Xuân Hoa Hàn Phục (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905324,
+      "name": "Xuân Hoa Hàn Phục (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905325,
+      "name": "Xuân Hoa Hàn Phục (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905326,
+      "name": "Xuân Hoa Hàn Phục (Nam) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905530,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905530.d2s",
+        "datas/interface/item/16905530_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905531,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905531.d2s",
+        "datas/interface/item/16905531_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905532,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905532.d2s",
+        "datas/interface/item/16905532_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905533,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905533.d2s",
+        "datas/interface/item/16905533_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905534,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905534.d2s",
+        "datas/interface/item/16905534_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905535,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905535.d2s",
+        "datas/interface/item/16905535_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16905536,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nam) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16905536.d2s",
+        "datas/interface/item/16905536_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909001,
+      "name": "Tân Lục Lam Quang Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909002,
+      "name": "Thiên Sứ Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909003,
+      "name": "Mật Phong Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909004,
+      "name": "Vũ Động Lam Sắc Vũ Sức",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909005,
+      "name": "Vũ Động Thiển Lục Vũ Sức",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909006,
+      "name": "Vũ Động Thiên Lam Vũ Sức",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909007,
+      "name": "Chu Tước Hỏa Diệm Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909008,
+      "name": "Hắc Ám Yêu Tinh Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909009,
+      "name": "Đọa Lạc Thiên Sứ Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909010,
+      "name": "Tử Vong Kỵ Sĩ Cốt Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909011,
+      "name": "Mộng Ma Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909012,
+      "name": "Thánh Chiến Sĩ Kim Quang Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909013,
+      "name": "Dược Tiên Chi Hồ",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909014,
+      "name": "Thư Sinh Chi Bối Giá",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909015,
+      "name": "Quy Giáp",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909016,
+      "name": "Hồ La Bặc Thỏ Nhân Ngẫu",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909017,
+      "name": "Đại Ác Ma Hắc Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909018,
+      "name": "Hỏa Băng Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909019,
+      "name": "Xích Long Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909020,
+      "name": "Yêu Tinh Hắc Ma Pháp Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909021,
+      "name": "Tiểu Hổ Bánh Gạo Hành Nang",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909022,
+      "name": "Cửu Vĩ Hồ Xích Vĩ",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/16909022.d2s",
+        "datas/interface/item/16909022_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909501,
+      "name": "Yêu Hóa - Hải Sản (1)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909502,
+      "name": "Yêu Hóa - Hải Sản (2)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909503,
+      "name": "Yêu Hóa - Hải Sản (3)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909504,
+      "name": "Yêu Hóa - Ma Võ (4)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909505,
+      "name": "Yêu Hóa - Ma Võ (5)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909506,
+      "name": "Yêu Hóa - Ma Võ (6)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909507,
+      "name": "Yêu Hóa - Ma Võ (6)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909508,
+      "name": "Yêu Hóa - Gậy Cổ Võ (7)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909509,
+      "name": "Yêu Hóa - Gậy Cổ Vũ (8)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909510,
+      "name": "Yêu Hóa - Gậy Cổ Vũ (9)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909511,
+      "name": "Yêu Hóa - Rau Củ (10)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909512,
+      "name": "Biến Đổi Vũ Khí (Rau Củ) [Không thể giao dịch]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909513,
+      "name": "Biến Đổi Vũ Khí (Miêu Tộc)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909514,
+      "name": "Biến Đổi Vũ Khí (Miêu Tộc) [Sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909515,
+      "name": "Biến Đổi Vũ Khí (Miêu Tộc) [Không thể giao dịch]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909516,
+      "name": "Biến Đổi Vũ Khí (Kẹo)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909517,
+      "name": "Biến Đổi Vũ Khí (Kẹo) [Sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909518,
+      "name": "Biến Đổi Vũ Khí (Kẹo) [Không thể giao dịch]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909519,
+      "name": "Biến Đổi Vũ Khí (Tân Thủ)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909520,
+      "name": "Biến Đổi Vũ Khí (Tân Thủ) [Sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 16909521,
+      "name": "Biến Đổi Vũ Khí (Tân Thủ) [Không thể giao dịch]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26903627,
+      "name": "Xuân Nhật Giai Nhân Dị Sắc (Nữ) [Sự kiện]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904910,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904911,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26904911,
+        "FLD_NAME": "摩托车手(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904912,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904913,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904914,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904915,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904916,
+      "name": "Kỵ Sĩ Mô Tô (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "mount_or_fashion"
+    },
+    {
+      "pid": 26904950,
+      "name": "Ô Nha Tướng Quân (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904951,
+      "name": "Ô Nha Tướng Quân (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26904951,
+        "FLD_NAME": "夜影战鸦(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904952,
+      "name": "Ô Nha Tướng Quân (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904953,
+      "name": "Ô Nha Tướng Quân (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904954,
+      "name": "Ô Nha Tướng Quân (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904955,
+      "name": "Ô Nha Tướng Quân (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26904956,
+      "name": "Ô Nha Tướng Quân (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905000,
+      "name": "Hiện Đại Tinh Linh (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905001,
+      "name": "Hiện Đại Tinh Linh (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905001,
+        "FLD_NAME": "蝶舞流光(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905002,
+      "name": "Hiện Đại Tinh Linh (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905003,
+      "name": "Hiện Đại Tinh Linh (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905004,
+      "name": "Hiện Đại Tinh Linh (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905005,
+      "name": "Hiện Đại Tinh Linh (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905006,
+      "name": "Hiện Đại Tinh Linh (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905010,
+      "name": "Tiểu Hổ Nữ (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905011,
+      "name": "Tiểu Hổ Nữ (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905012,
+      "name": "Tiểu Hổ Nữ (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905013,
+      "name": "Tiểu Hổ Nữ (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905014,
+      "name": "Tiểu Hổ Nữ (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905015,
+      "name": "Tiểu Hổ Nữ (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905016,
+      "name": "Tiểu Hổ Nữ (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905020,
+      "name": "Họa Sư (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905021,
+      "name": "Họa Sư (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905021,
+        "FLD_NAME": "小画家(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905022,
+      "name": "Họa Sư (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905023,
+      "name": "Họa Sư (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905024,
+      "name": "Họa Sư (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905025,
+      "name": "Họa Sư (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905026,
+      "name": "Họa Sư (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905030,
+      "name": "Thỏ Trùm Đầu (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905031,
+      "name": "Thỏ Trùm Đầu (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905031,
+        "FLD_NAME": "萌兔帽衫(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905032,
+      "name": "Thỏ Trùm Đầu (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905033,
+      "name": "Thỏ Trùm Đầu (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905034,
+      "name": "Thỏ Trùm Đầu (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905035,
+      "name": "Thỏ Trùm Đầu (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905036,
+      "name": "Thỏ Trùm Đầu (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905040,
+      "name": "Anh Nhi (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905041,
+      "name": "Anh Nhi (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905041,
+        "FLD_NAME": "童趣奶宝(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905042,
+      "name": "Anh Nhi (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905043,
+      "name": "Anh Nhi (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905044,
+      "name": "Anh Nhi (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905045,
+      "name": "Anh Nhi (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905046,
+      "name": "Anh Nhi (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905050,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905051,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905051,
+        "FLD_NAME": "爱情追逐者(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905052,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905053,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905054,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905055,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905056,
+      "name": "Tình Yêu Truy Kích Giả (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905060,
+      "name": "Ám Sát Giả (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905061,
+      "name": "Ám Sát Giả (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905061,
+        "FLD_NAME": "玄影迷踪(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905062,
+      "name": "Ám Sát Giả (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905063,
+      "name": "Ám Sát Giả (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905064,
+      "name": "Ám Sát Giả (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905065,
+      "name": "Ám Sát Giả (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905066,
+      "name": "Ám Sát Giả (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905070,
+      "name": "Bạch Cương (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905071,
+      "name": "Bạch Cương (Nữ) [Liên]",
+      "db": {
+        "FLD_PID": 26905071,
+        "FLD_NAME": "白罡战衣(女)[斗战]",
+        "FLD_RESIDE1": 0,
+        "FLD_RESIDE2": 12,
+        "FLD_LEVEL": 1,
+        "FLD_JOB_LEVEL": 0,
+        "FLD_TYPE": 0,
+        "FLD_LOCK": 0
+      },
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905072,
+      "name": "Bạch Cương (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905073,
+      "name": "Bạch Cương (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905074,
+      "name": "Bạch Cương (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905075,
+      "name": "Bạch Cương (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905076,
+      "name": "Bạch Cương (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905090,
+      "name": "Đại Ác Ma (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905091,
+      "name": "Đại Ác Ma (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905092,
+      "name": "Đại Ác Ma (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905093,
+      "name": "Đại Ác Ma (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905094,
+      "name": "Đại Ác Ma (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905095,
+      "name": "Đại Ác Ma (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905096,
+      "name": "Đại Ác Ma (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905120,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905121,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905122,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905123,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905124,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905125,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905126,
+      "name": "Y Phục Kỷ Niệm 20 Năm (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905130,
+      "name": "Thỏ Vận Động Phục (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905131,
+      "name": "Thỏ Vận Động Phục (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905132,
+      "name": "Thỏ Vận Động Phục (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905133,
+      "name": "Thỏ Vận Động Phục (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905134,
+      "name": "Thỏ Vận Động Phục (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905135,
+      "name": "Thỏ Vận Động Phục (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905136,
+      "name": "Thỏ Vận Động Phục (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905140,
+      "name": "Kiếm Đấu Sĩ (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905141,
+      "name": "Kiếm Đấu Sĩ (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905142,
+      "name": "Kiếm Đấu Sĩ (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905143,
+      "name": "Kiếm Đấu Sĩ (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905144,
+      "name": "Kiếm Đấu Sĩ (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905145,
+      "name": "Kiếm Đấu Sĩ (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905146,
+      "name": "Kiếm Đấu Sĩ (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905150,
+      "name": "Kỹ Thuật Phục (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905150.d2s",
+        "datas/interface/item/26905150_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905151,
+      "name": "Kỹ Thuật Phục (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905151.d2s",
+        "datas/interface/item/26905151_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905152,
+      "name": "Kỹ Thuật Phục (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905152.d2s",
+        "datas/interface/item/26905152_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905153,
+      "name": "Kỹ Thuật Phục (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905153.d2s",
+        "datas/interface/item/26905153_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905154,
+      "name": "Kỹ Thuật Phục (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905154.d2s",
+        "datas/interface/item/26905154_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905155,
+      "name": "Kỹ Thuật Phục (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905155.d2s",
+        "datas/interface/item/26905155_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905156,
+      "name": "Kỹ Thuật Phục (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905156.d2s",
+        "datas/interface/item/26905156_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905160,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905161,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905162,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905163,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905164,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905165,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905166,
+      "name": "Tiên Nữ Và Tiều Phu (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905180,
+      "name": "Xuân Nhật Vũ Y (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905181,
+      "name": "Xuân Nhật Vũ Y (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905182,
+      "name": "Xuân Nhật Vũ Y (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905183,
+      "name": "Xuân Nhật Vũ Y (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905184,
+      "name": "Xuân Nhật Vũ Y (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905185,
+      "name": "Xuân Nhật Vũ Y (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905186,
+      "name": "Xuân Nhật Vũ Y (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905190,
+      "name": "Na Tra (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905190.d2s",
+        "datas/interface/item/26905190_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905191,
+      "name": "Na Tra (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905191.d2s",
+        "datas/interface/item/26905191_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905192,
+      "name": "Na Tra (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905192.d2s",
+        "datas/interface/item/26905192_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905193,
+      "name": "Na Tra (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905193.d2s",
+        "datas/interface/item/26905193_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905194,
+      "name": "Na Tra (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905194.d2s",
+        "datas/interface/item/26905194_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905195,
+      "name": "Na Tra (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905195.d2s",
+        "datas/interface/item/26905195_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905196,
+      "name": "Na Tra (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905196.d2s",
+        "datas/interface/item/26905196_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905200,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905201,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905202,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905203,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905204,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905205,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905206,
+      "name": "Nghệ Sĩ Đồ Họa Đường Phố (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905210,
+      "name": "Long Tộc (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905211,
+      "name": "Long Tộc (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905212,
+      "name": "Long Tộc (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905213,
+      "name": "Long Tộc (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905214,
+      "name": "Long Tộc (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905215,
+      "name": "Long Tộc (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905216,
+      "name": "Long Tộc (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905220,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905220.d2s",
+        "datas/interface/item/26905220_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905221,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905221.d2s",
+        "datas/interface/item/26905221_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905222,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905222.d2s",
+        "datas/interface/item/26905222_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905223,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905223.d2s",
+        "datas/interface/item/26905223_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905224,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905224.d2s",
+        "datas/interface/item/26905224_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905225,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905225.d2s",
+        "datas/interface/item/26905225_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905226,
+      "name": "Hỏa Cửu Vĩ Hồ (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905226.d2s",
+        "datas/interface/item/26905226_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905240,
+      "name": "Tiểu Sa Ngư (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905241,
+      "name": "Tiểu Sa Ngư (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905242,
+      "name": "Tiểu Sa Ngư (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905243,
+      "name": "Tiểu Sa Ngư (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905244,
+      "name": "Tiểu Sa Ngư (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905245,
+      "name": "Tiểu Sa Ngư (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905246,
+      "name": "Tiểu Sa Ngư (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905260,
+      "name": "Reggae (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905261,
+      "name": "Reggae (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905262,
+      "name": "Reggae (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905263,
+      "name": "Reggae (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905264,
+      "name": "Reggae (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905265,
+      "name": "Reggae (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905266,
+      "name": "Reggae (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905270,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905270.d2s",
+        "datas/interface/item/26905270_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905271,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905271.d2s",
+        "datas/interface/item/26905271_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905272,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905272.d2s",
+        "datas/interface/item/26905272_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905273,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905273.d2s",
+        "datas/interface/item/26905273_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905274,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905274.d2s",
+        "datas/interface/item/26905274_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905275,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905275.d2s",
+        "datas/interface/item/26905275_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905276,
+      "name": "Đô Vật Chuyên Nghiệp (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905276.d2s",
+        "datas/interface/item/26905276_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905300,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905301,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905302,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905303,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905304,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905305,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905306,
+      "name": "Luận Kiếm Đường Ngân Kết (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905320,
+      "name": "Xuân Hoa Hàn Phục (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905321,
+      "name": "Xuân Hoa Hàn Phục (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905322,
+      "name": "Xuân Hoa Hàn Phục (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905323,
+      "name": "Xuân Hoa Hàn Phục (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905324,
+      "name": "Xuân Hoa Hàn Phục (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905325,
+      "name": "Xuân Hoa Hàn Phục (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905326,
+      "name": "Xuân Hoa Hàn Phục (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905530,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) [Thiên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905530.d2s",
+        "datas/interface/item/26905530_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905531,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) [Liên]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905531.d2s",
+        "datas/interface/item/26905531_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905532,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) [Chân]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905532.d2s",
+        "datas/interface/item/26905532_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905533,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) [Nhiệt]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905533.d2s",
+        "datas/interface/item/26905533_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905534,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) [Đấu]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905534.d2s",
+        "datas/interface/item/26905534_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905535,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) (Có thời hạn)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905535.d2s",
+        "datas/interface/item/26905535_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26905536,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ (Nữ) (Thường)",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26905536.d2s",
+        "datas/interface/item/26905536_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909001,
+      "name": "Tân Lục Tử Quang Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909002,
+      "name": "Hắc Ám Chi Phối Giả Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909003,
+      "name": "Thiên Sứ Tình Yêu Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909004,
+      "name": "Vũ Động Tử Sắc Vũ Sức",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909005,
+      "name": "Vũ Động Hoàng Sắc Vũ Sức",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909006,
+      "name": "Vũ Động Xích Sắc Vũ Sức",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909007,
+      "name": "Khả Ái Phấn Hồng Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909008,
+      "name": "Hắc Ám Thiên Sứ Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909009,
+      "name": "Đại Thiên Sứ Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909010,
+      "name": "Tinh Linh Đấu Sĩ Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909011,
+      "name": "Đọa Thiên Sứ Hỗn Độn Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909012,
+      "name": "Thánh Chiến Sĩ Lam Quang Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909013,
+      "name": "Khả Ái Chú Xạ Khí",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909014,
+      "name": "Tinh Quang Điện Cát Tha",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909015,
+      "name": "Hùng Miêu Thu Nguyệt Bính",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909016,
+      "name": "Hạ Nhật Thiên Sứ Lam Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909017,
+      "name": "Ô Nha Hắc Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909018,
+      "name": "Yêu Tinh Thủy Tinh Chi Dực",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909019,
+      "name": "Đại Sư Tứ Diệp Thảo",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909020,
+      "name": "Tiểu Hổ Nữ Đăng Kỳ Đức Trường Cổ",
+      "db": null,
+      "asset_files": [],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909021,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ Chi Dực",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26909021.d2s",
+        "datas/interface/item/26909021_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909022,
+      "name": "Âm Sâm Trúc Phu Nhân",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26909022.d2s",
+        "datas/interface/item/26909022_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    },
+    {
+      "pid": 26909221,
+      "name": "Xích Hồng Hạ Nhật Thiên Sứ Chi Dực [Sự kiện]",
+      "db": null,
+      "asset_files": [
+        "datas/interface/item/26909221.d2s",
+        "datas/interface/item/26909221_64.d2s"
+      ],
+      "classification": "fashion_or_visual"
+    }
+  ]
+}

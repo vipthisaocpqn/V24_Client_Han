@@ -173,6 +173,15 @@ Cần phân loại theo:
 
 Không được dùng tên để join; phải dùng `FLD_PID`/ID. Không được dùng các dòng `?` hiện có trong DB làm nguồn dịch ngược.
 
+Ma trận chi tiết `GS/v25_item_port_matrix.json` cho thấy trong 460 PID V25-only:
+
+- 432 PID là nhóm fashion/visual (chủ yếu 169/269xxxx).
+- 14 PID là mount/motor nam-nữ.
+- 14 PID là event/MLC/type marker.
+- Chỉ 18 PID đã có record DB do overlap/định danh khác.
+
+Vì vậy batch item tiếp theo phải chọn theo gameplay cụ thể; không đồng bộ 460 PID hàng loạt.
+
 ## 5. Thần thú, thú cưỡi và asset
 
 ### 5.1 Phoenix

@@ -32,7 +32,11 @@ def main():
  # stop Launcher/YGOnline/LS/GS processes; it only stops the capture driver.
  subprocess.run(['pktmon','stop'],capture_output=True,text=True)
  pkt('filter','remove')
- for port in ['1303','13140','1991']: pkt('filter','add','-p',port,'-t','TCP')
+ # Capture both the local test path and the authorized HKFree remote GS path.
+ # pktmon filters are port-oriented; monitor.jsonl records the remote IP/PID.
+ for port in ['1303','13140','1991','29901','29904']:
+  pkt('filter','add','-p',port,'-t','TCP')
+
  pkt('start','--capture','--pkt-size','0','--file-name',str(etl),'--file-size','1024');print('CAPTURE_STARTED',out,flush=True)
  try:
   deadline=time.monotonic()+a.duration if a.duration else None

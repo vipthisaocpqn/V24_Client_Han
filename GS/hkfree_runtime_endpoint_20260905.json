@@ -1,0 +1,14 @@
+{
+  "source": "tools/hkfree_monitor_fixed.jsonl",
+  "captured_at": "2026-09-05T17:17:55+07:00",
+  "launcher": {
+    "pid": 294508,
+    "remote_endpoints": ["104.21.81.10:80", "104.21.81.10:443"]
+  },
+  "ygonline": {
+    "pid": 294508,
+    "remote_gs_endpoints": ["14.180.187.230:29904", "14.180.187.230:29901"]
+  },
+  "payload_capture": false,
+  "note": "Monitor is read-only endpoint/process telemetry; it does not capture packet payloads. A separate authorized Wireshark/pktmon/transparent proxy capture is required for GS wire analysis."
+}

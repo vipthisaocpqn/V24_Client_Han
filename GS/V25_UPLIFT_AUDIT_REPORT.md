@@ -424,7 +424,18 @@ Kiểm tra:
 - [ ] Chưa port job14.
 - [ ] Chưa gọi runtime upgrade thành công.
 
-## 10.2 Chuyển mục tiêu runtime sang Client V25
+## 10.3 Endpoint Hiệp Khách Free đã xác định
+
+Phiên test ngày 2026-09-05 đã xác định bằng monitor read-only:
+
+- launcher web/API: `104.21.81.10:80` và `104.21.81.10:443`;
+- Client V25 GameServer sockets: `14.180.187.230:29904` và `14.180.187.230:29901`;
+- PID quan sát: `YGOnline.exe`/launcher process group `294508` trong snapshot Windows.
+
+Artifact: `GS/hkfree_runtime_endpoint_20260905.json`.
+
+Monitor chỉ lấy process/endpoint, **không bắt payload packet**. Vì vậy chưa thể dùng snapshot này để viết GS handler. Cần một capture được phép bằng Wireshark/pktmon hoặc transparent proxy cho hai port `29904/29901`, có cả Client→Server và Server→Client.
+
 
 Baseline V25 và parser LS đã được commit ở `e1679d1c`.
 

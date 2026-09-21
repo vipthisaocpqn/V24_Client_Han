@@ -107,6 +107,29 @@ public class PlayersBes : 气功属性
 		return playerJob;
 	}
 
+	// V25 class 23 (Jinpungbaek / server Job14) does not use the copied
+	// Job4 qigong PIDs.  The order below is proven twice: the decoded V25
+	// YBi class-23 table and repeated remote C0/006B status bodies.  Keep the
+	// table isolated from V24 and from effect coefficients; the latter still
+	// follow the existing compatibility branch until each native effect is
+	// implemented from evidence.
+	private static readonly int[] V25Job14BaseQigongIds = new int[12]
+	{
+		470, 471, 472, 473, 474, 194, 475, 476, 477, 478, 479, 480
+	};
+
+	public static bool IsV25Job14BaseQigongId(int qigongId)
+	{
+		for (int i = 0; i < V25Job14BaseQigongIds.Length; i++)
+		{
+			if (V25Job14BaseQigongIds[i] == qigongId)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Job 14 shares the verified TBL_XWWL_SKILL rows of job 4.  Keep this
 	// diagnostic one-shot so frequent status recalculations do not add latency.
 	private int _v25Job14QigongLogOnce;
@@ -9052,6 +9075,12 @@ public class PlayersBes : 气功属性
 		bool v25Job14 = Client != null && Client.LaV25 && job == 14;
 		if (v25Job14)
 		{
+			if (i >= 0 && i < V25Job14BaseQigongIds.Length)
+			{
+				result = V25Job14BaseQigongIds[i];
+				Form1.WriteLine(7, "V25PROMOTION_QIGONG|phase=resolve_base_qigong|rawJob=14|lookupJob=23|index=" + i + "|pid=" + result + "|source=v25_ybi_class23_and_remote_006B");
+				return result;
+			}
 			lookupJob = ResolveV25BaseQigongJob(job, true);
 		}
 		foreach (气功加成属性 value in World.气功加成.Values)
@@ -18090,7 +18119,31 @@ public class PlayersBes : 气功属性
 		int num = 0;
 		if (Player_Job == 14 && Client != null && Client.LaV25 && Interlocked.Exchange(ref _v25Job14StatusLogOnce, 1) == 0)
 		{
-			Form1.WriteLine(7, "V25JOB14_STATUS|phase=build|job=14|extraBlock=job13_only|fallbackBranch=zero_block|reason=layout_unproven");
+			Form1.WriteLine(7, "V25JOB14_STATUS|phase=build|job=14|extraBlock=job13_only|fallbackBranch=zero_block|wireDialect=c0_inner_006B|reason=remote_body_1384");
+		}
+		if (Player_Job == 14 && Client != null && Client.LaV25)
+		{
+			StringBuilder v25State = new StringBuilder();
+			for (int q = 0; q < 12; q++)
+			{
+				if (q > 0)
+				{
+					v25State.Append(',');
+				}
+				v25State.Append(KhiCong[q].气功ID).Append(':').Append(KhiCong[q].气功量);
+			}
+			int v25MartialCount = 0;
+			for (int type = 0; type < VoCongMoi.GetLength(0); type++)
+			{
+				for (int index = 0; index < VoCongMoi.GetLength(1); index++)
+				{
+					if (VoCongMoi[type, index] != null)
+					{
+						v25MartialCount++;
+					}
+				}
+			}
+			Form1.WriteLine(7, "V25JOB14_SKILL_STATE|phase=status_build|qigongPoints=" + Player_Qigong_point + "|base=" + v25State + "|martialCount=" + v25MartialCount + "|ascensionCount=" + (NangCapKhiCongThangThien == null ? 0 : NangCapKhiCongThangThien.Count) + "|counterCount=" + (KhiCongPhanChe == null ? 0 : KhiCongPhanChe.Count) + "|counterPoints=" + FLD_DiemPhanKhangKhiCong + "|jobLevel=" + Player_Job_leve);
 		}
 		bool flag = false;
 		bool flag2 = false;
@@ -18523,7 +18576,26 @@ public class PlayersBes : 气功属性
 			num = 14;
 			if (Client != null)
 			{
-				Client.SendPak(发包类, 27392, ID_ToanServerCuaNhanVat);
+				// Remote V25 uses a compressed C0 envelope for the status/skill
+				// snapshot. Its decoded inner 0x006B body is exactly the first
+				// 1384 bytes of the legacy serializer; the final 110-byte V24
+				// counter-qigong tail is not part of this V25 dialect. Sending
+				// the 1494-byte legacy frame makes the client render the catalog
+				// but leaves the skill/qigong point state unavailable to the UI.
+				if (Client.LaV25)
+				{
+					const int v25StatusBodyLength = 1384;
+					byte[] sourceBody = 发包类.ToArray3();
+					byte[] v25StatusBody = new byte[v25StatusBodyLength];
+					Buffer.BlockCopy(sourceBody, 0, v25StatusBody, 0, Math.Min(sourceBody.Length, v25StatusBody.Length));
+					byte[] v25StatusFrame = BuildV25C0Frame(0x006B, v25StatusBody, (uint)Math.Max(0, ID_ToanServerCuaNhanVat));
+					Client.SendFullPacket_V22(v25StatusFrame);
+					Form1.WriteLine(100, "V25SKILL_STATUS_WIRE|phase=send|outerOp=0x00C0|innerOp=0x006B|sourceBodyBytes=" + sourceBody.Length + "|innerBodyBytes=" + v25StatusBody.Length + "|excludedLegacyTailBytes=" + Math.Max(0, sourceBody.Length - v25StatusBody.Length) + "|qigongPoints=" + Player_Qigong_point + "|ascensionCount=" + (NangCapKhiCongThangThien == null ? 0 : NangCapKhiCongThangThien.Count) + "|counterQigongCount=" + (KhiCongPhanChe == null ? 0 : KhiCongPhanChe.Count) + "|counterQigongPoints=" + FLD_DiemPhanKhangKhiCong + "|supportPointField=" + 神女武功点数);
+				}
+				else
+				{
+					Client.SendPak(发包类, 27392, ID_ToanServerCuaNhanVat);
+				}
 			}
 		}
 		catch (Exception ex)

@@ -73221,6 +73221,7 @@ catch (Exception exLog)
 			封包修改(封包数据, 封包大小);
 			short num;
 			byte b;
+			string v25QigongKind = "unknown";
 			if (base.Client != null && base.Client.LaV25)
 			{
 				// ManagePacket removes raw bytes 6..7 before dispatch.  Remote
@@ -73242,12 +73243,19 @@ catch (Exception exLog)
 			}
 			LoaiNangCapKhiCongThangThien value;
 			LoaiKhiCongPhanChe value2;
-			if (World.普通气功ID.Contains(num))
+			bool v25Job14NativeBaseQigong = base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && PlayersBes.IsV25Job14BaseQigongId(num);
+			if (World.普通气功ID.Contains(num) || v25Job14NativeBaseQigong)
 			{
+				v25QigongKind = "base";
 				if (base.Player_Qigong_point < 1)
 				{
+					if (base.Client != null && base.Client.LaV25)
+					{
+						Form1.WriteLine(7, "V25QIGONG_REJECT|kind=base|target=" + num + "|mode=" + b + "|reason=no_qigong_points|points=" + base.Player_Qigong_point);
+					}
 					return;
 				}
+				bool baseFound = false;
 				for (int i = 0; i < 12; i++)
 				{
 					short num2 = BitConverter.ToInt16(封包数据, 10 + i * 4);
@@ -73255,8 +73263,13 @@ catch (Exception exLog)
 					{
 						continue;
 					}
+					baseFound = true;
 					if (KhiCong[i].气功量 >= 20)
 					{
+						if (base.Client != null && base.Client.LaV25)
+						{
+							Form1.WriteLine(7, "V25QIGONG_REJECT|kind=base|target=" + num + "|mode=" + b + "|reason=max_level|value=" + KhiCong[i].气功量);
+						}
 						return;
 					}
 					if (b == 1)
@@ -73280,11 +73293,20 @@ catch (Exception exLog)
 					}
 					break;
 				}
+				if (!baseFound && base.Client != null && base.Client.LaV25)
+				{
+					Form1.WriteLine(7, "V25QIGONG_REJECT|kind=base|target=" + num + "|mode=" + b + "|reason=target_not_in_12_slots");
+				}
 			}
 			else if (NangCapKhiCongThangThien.TryGetValue(num, out value))
 			{
+				v25QigongKind = "ascension";
 				if (base.Player_Qigong_point < 1 || value.气功量 >= 20)
 				{
+					if (base.Client != null && base.Client.LaV25)
+					{
+						Form1.WriteLine(7, "V25QIGONG_REJECT|kind=ascension|target=" + num + "|mode=" + b + "|reason=" + ((base.Player_Qigong_point < 1) ? "no_qigong_points" : "max_level") + "|points=" + base.Player_Qigong_point + "|value=" + value.气功量);
+					}
 					return;
 				}
 				if (b == 1)
@@ -73309,8 +73331,13 @@ catch (Exception exLog)
 			}
 			else if (KhiCongPhanChe.TryGetValue(num, out value2))
 			{
+				v25QigongKind = "counter";
 				if (base.FLD_DiemPhanKhangKhiCong < 1 || value2.反制气功量 >= 20)
 				{
+					if (base.Client != null && base.Client.LaV25)
+					{
+						Form1.WriteLine(7, "V25QIGONG_REJECT|kind=counter|target=" + num + "|mode=" + b + "|reason=" + ((base.FLD_DiemPhanKhangKhiCong < 1) ? "no_counter_points" : "max_level") + "|points=" + base.FLD_DiemPhanKhangKhiCong + "|value=" + value2.反制气功量);
+					}
 					return;
 				}
 				if (b == 1)
@@ -73332,6 +73359,14 @@ catch (Exception exLog)
 					value2.反制气功量 = Math.Min(value2.反制气功量 + 1, 20);
 					base.FLD_DiemPhanKhangKhiCong--;
 				}
+			}
+			else if (base.Client != null && base.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25QIGONG_REJECT|kind=unknown|target=" + num + "|mode=" + b + "|reason=target_not_in_catalog");
+			}
+			if (base.Client != null && base.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25QIGONG_APPLY|kind=" + v25QigongKind + "|target=" + num + "|mode=" + b + "|points=" + base.Player_Qigong_point + "|counterPoints=" + base.FLD_DiemPhanKhangKhiCong);
 			}
 			// V25 remote contract: 0x0043 is acknowledged as inner 0x0044
 			// inside a compressed 0x00C0 envelope.  The legacy path below copies
@@ -73861,11 +73896,19 @@ catch (Exception exLog)
 		int num = packetReader.ReadInt16();
 		packetReader.Seek(10, SeekOrigin.Begin);
 		int num2 = packetReader.ReadInt32();
+		if (base.Client != null && base.Client.LaV25 && base.Player_Job == 14)
+		{
+			Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_RX|phase=receive|target=" + num + "|skillPid=" + num2 + "|len=" + 封包大小 + "|jobLevel=" + base.Player_Job_leve + "|level=" + base.Player_Level);
+		}
 		LoaiVoCong value2;
 		if (num == base.ID_ToanServerCuaNhanVat)
 		{
 			if (!World.TBL_KONGFU.TryGetValue(num2, out var value))
 			{
+				if (base.Client != null && base.Client.LaV25 && base.Player_Job == 14)
+				{
+					Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=lookup|skillPid=" + num2 + "|reason=missing_TBL_XWWL_KONGFU_row|action=preserve_client_state");
+				}
 				return;
 			}
 			if (base.Player_Level < value.FLD_LEVEL)

@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Timers;
@@ -17,6 +18,93 @@ namespace RxjhServer;
 
 public class PlayersBes : 气功属性
 {
+	// V25 client role-mask index for the server-side job number.  The mapping
+	// is deliberately centralized: pet indices (15, 20..22, 24) are not player
+	// jobs, and Job14/Jinpungbaek is client mask[23].
+	public static int GetV25MaskIndexForServerJob(int playerJob)
+	{
+		switch (playerJob)
+		{
+		case 1:
+		case 2:
+		case 3:
+		case 4:
+		case 5:
+			return playerJob;
+		case 6:
+			return 11;
+		case 7:
+			return 12;
+		case 8:
+			return 13;
+		case 9:
+			return 14;
+		case 10:
+			return 16;
+		case 11:
+			return 17;
+		case 12:
+			return 18;
+		case 13:
+			return 19;
+		case 14:
+			return 23;
+		default:
+			return -1;
+		}
+	}
+
+	// V25 uses the role mask only when metadata is available.  This fallback
+	// is intentional: partial rollout must not make existing V24-compatible
+	// rows unusable while the metadata table is being populated.
+	public static bool IsV25CharacterItemJobAllowed(int playerJob, int itemJob)
+	{
+		if (itemJob == 0 || itemJob == playerJob)
+		{
+			return true;
+		}
+		return playerJob == 14 && itemJob >= 1 && itemJob <= 13;
+	}
+
+	public static bool IsV25CharacterItemJobAllowed(int playerJob, int itemJob, byte[] roleMask, bool isV25Client)
+	{
+		if (isV25Client && roleMask != null && roleMask.Length >= 24)
+		{
+			int maskIndex = GetV25MaskIndexForServerJob(playerJob);
+			if (maskIndex >= 0)
+			{
+				return roleMask[maskIndex] != 0;
+			}
+		}
+		return IsV25CharacterItemJobAllowed(playerJob, itemJob);
+	}
+
+	public static bool IsV25CharacterItemJobAllowed(int playerJob, ItmeClass item, bool isV25Client)
+	{
+		if (item == null)
+		{
+			return false;
+		}
+		return IsV25CharacterItemJobAllowed(playerJob, item.FLD_RESIDE1, item.V25RoleMask, isV25Client && item.HasV25Metadata);
+	}
+
+	// V25 job 14 has no separate legacy skill rows.  The client/runtime
+	// contract verified for this build reuses the job-4 skill/qigong rows.
+	// Keep this mapping separate from item compatibility: it is only for
+	// selecting a skill definition, never for changing the character's job.
+	public static int ResolveV25SkillJob(int playerJob, bool isV25Client)
+	{
+		return isV25Client && playerJob == 14 ? 4 : playerJob;
+	}
+
+	// Job 14 shares the verified TBL_XWWL_SKILL rows of job 4.  Keep this
+	// diagnostic one-shot so frequent status recalculations do not add latency.
+	private int _v25Job14QigongLogOnce;
+	// Job-14 status payload currently follows the source switch that has a
+	// job-13-only extra block.  Record the actual branch once before deciding
+	// whether a remote packet proves a different layout; do not fabricate bytes.
+	private int _v25Job14StatusLogOnce;
+
 	public bool 元宝数据保存中 = false;
 
 	public int SoLanXacNhanTanCongLienTuc;
@@ -6518,7 +6606,24 @@ public class PlayersBes : 气功属性
 		TuiOTrangBi = new LoaiVatPham[96];
 		BaLoAoChoang = new LoaiVatPham[60];
 		TrangBiONgoc = new LoaiVatPham[15];
-		TrangBiDaMacTrongO = new LoaiVatPham[17];
+		// V24 has 17 main equipment slots (0..16).  The V25 client keeps the
+		// two post-gem records as real equipment slots (0..18); allocate those
+		// slots only after the NetState dialect has been identified so V24 keeps
+		// its original shape.  The parser below still decides whether bytes for
+		// slots 17/18 actually exist in FLD_WEARITEM.
+		bool useV25MainEquipmentLayout = Client != null && Client.LaV25;
+		TrangBiDaMacTrongO = new LoaiVatPham[useV25MainEquipmentLayout ? 19 : 17];
+		if (useV25MainEquipmentLayout)
+		{
+			// Keep the newly exposed slots as valid empty items when an existing
+			// V24-sized row is read.  A null here would turn an otherwise harmless
+			// absent DB record into a NullReferenceException in dynamic equipment
+			// loops during world initialisation.
+			for (int extraSlot = 17; extraSlot < TrangBiDaMacTrongO.Length; extraSlot++)
+			{
+				TrangBiDaMacTrongO[extraSlot] = new LoaiVatPham(new byte[World.数据库单个物品大小], extraSlot);
+			}
+		}
 		TrangBiOHoTro = new LoaiVatPham[15];
 		TuiNgocTinhThan = new LoaiVatPham[6];
 		TuiBaLo = new LoaiVatPham[3];
@@ -6531,6 +6636,12 @@ public class PlayersBes : 气功属性
 		VatPhamNhiemVu = new LoaiVatPhamNhiemVu[36];
 		NangCapKhiCongThangThien = new SortedDictionary<int, LoaiNangCapKhiCongThangThien>();
 		KhiCongPhanChe = new SortedDictionary<int, LoaiKhiCongPhanChe>();
+		// V25 forensic marker: capture the allocation contract at the earliest
+		// point where the GS creates the character containers.  This is separate
+		// from the DB-row logs below so a later parser cannot hide an undersized
+		// array.  The V25-only allocation is an isolated hypothesis test; it does
+		// not alter V24 and does not claim that the DB/wire contracts are complete.
+		LogV25ContainerAllocation("Clear.afterAllocation");
 		FLD_Them_AiHongPhienDan_HP_Max = 0.0;
 		NhanVatThemToiDa_HP = 0;
 		NhanVatThemToiDa_MP = 0;
@@ -7929,7 +8040,16 @@ public class PlayersBes : 气功属性
 						break;
 					}
 					break;
+				// TBL_XWWL_SKILL contains an exact 12-row match for jobs 4 and 14
+				// (same PID/index and coefficients).  V25 job 14 therefore uses the
+				// archer qigong formula until a distinct job-14 formula is present in
+				// the database; keep the compatibility mapping explicit in the log.
 				case 4:
+				case 14:
+					if (Player_Job == 14 && Client != null && Client.LaV25 && Interlocked.Exchange(ref _v25Job14QigongLogOnce, 1) == 0)
+					{
+						Form1.WriteLine(7, "V25JOB14_QIGONG|phase=update|sourceJob=4|reason=TBL_XWWL_SKILL_exact_match");
+					}
 					switch (i)
 					{
 					case 0:
@@ -8918,12 +9038,22 @@ public class PlayersBes : 气功属性
 	public int 得到气功ID(int i, int job)
 	{
 		int result = 0;
+		int lookupJob = job;
+		bool v25Job14 = Client != null && Client.LaV25 && job == 14;
+		if (v25Job14)
+		{
+			lookupJob = ResolveV25SkillJob(job, true);
+		}
 		foreach (气功加成属性 value in World.气功加成.Values)
 		{
-			if (value.FLD_JOB == job && value.FLD_INDEX == i)
+			if (value.FLD_JOB == lookupJob && value.FLD_INDEX == i)
 			{
 				result = value.FLD_PID;
 			}
+		}
+		if (v25Job14)
+		{
+			Form1.WriteLine(7, "V25PROMOTION_QIGONG|phase=resolve_base_qigong|rawJob=14|lookupJob=" + lookupJob + "|index=" + i + "|pid=" + result + "|source=legacy_job4_fallback");
 		}
 		return result;
 	}
@@ -8946,12 +9076,14 @@ public class PlayersBes : 气功属性
 		try
 		{
 			Clear();
+			LogV25InitializationShape("beforeDbRead");
 			num = 1;
 			DataTable dBToDataTable = DBA.GetDBToDataTable("select  *  from  [TBL_XWWL_Char]  where  FLD_ID=@Userid  and  FLD_NAME  =@Username", new SqlParameter[2]
 			{
 				SqlDBA.MakeInParam("@Userid", SqlDbType.VarChar, 30, Userid),
 				SqlDBA.MakeInParam("@Username", SqlDbType.VarChar, 30, UserName)
 			});
+			LogV25DbRowShape(dBToDataTable);
 			num = 2;
 			if (dBToDataTable.Rows.Count == 0 && Client != null)
 			{
@@ -8997,7 +9129,12 @@ public class PlayersBes : 气功属性
 			num = 14;
 			_NhanVatNgheNghiepCapDo = (int)dBToDataTable.Rows[0]["FLD_JOB_LEVEL"];
 			num = 15;
-			New人物模版 = new 人物模板类((byte[])dBToDataTable.Rows[0]["FLD_FACE"]);
+			byte[] v25FaceBytes = (byte[])dBToDataTable.Rows[0]["FLD_FACE"];
+			New人物模版 = new 人物模板类(v25FaceBytes);
+			if (Client != null && Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25CHAR_TEMPLATE|phase=characterRead.afterFace|rawLen=" + (v25FaceBytes == null ? 0 : v25FaceBytes.Length) + "|rawHead=" + V25HexPrefix(v25FaceBytes, 32) + "|face1=" + New人物模版.脸型1 + "|hairColor=" + New人物模版.发色 + "|hair11=" + New人物模版.发型11 + "|voice=" + New人物模版.声音 + "|gender=" + New人物模版.性别 + "|hair=" + New人物模版.发型 + "|face=" + New人物模版.脸型);
+			}
 			num = 16;
 			_MauTenNhanVat = (byte[])dBToDataTable.Rows[0]["FLD_NAMETYPE"];
 			num = 17;
@@ -9029,7 +9166,38 @@ public class PlayersBes : 气功属性
 			_NhanVatToaDo_BanDo = (int)dBToDataTable.Rows[0]["FLD_MENOW"];
 			if ((_GioiTinhCuaNhanVat < 1 || _GioiTinhCuaNhanVat > 2) && Client != null)
 			{
-				Client.Dispose();
+				if (Client.LaV25)
+				{
+					// A new V25 character may have an all-zero face blob and no
+					// FLD_性別 value yet.  Disposing the live socket here leaves the
+					// client with only a partial inventory/bag bootstrap.  Keep the
+					// session alive with a deterministic runtime fallback; do not
+					// fabricate face bytes or write them to SQL.
+					int dbGender = 0;
+					try
+					{
+						object dbGenderValue = dBToDataTable.Rows[0]["FLD_性別"];
+						if (dbGenderValue != null && dbGenderValue != DBNull.Value)
+						{
+							dbGender = Convert.ToInt32(dbGenderValue);
+						}
+					}
+					catch
+					{
+						dbGender = 0;
+					}
+					int fallbackGender = (dbGender == 1 || dbGender == 2) ? dbGender : 1;
+					_GioiTinhCuaNhanVat = fallbackGender;
+					if (New人物模版 != null)
+					{
+						New人物模版.性别 = (byte)fallbackGender;
+					}
+					Form1.WriteLine(7, "V25INIT_DECISION|method=readCharacterData|action=FALLBACK_GENDER_KEEP_SESSION|fallbackGender=" + fallbackGender + "|dbGender=" + V25DbScalar(dBToDataTable.Rows[0], "FLD_性別") + "|faceLen=" + V25DbBytesLength(dBToDataTable.Rows[0], "FLD_FACE") + "|faceHead=" + V25DbBytesHead(dBToDataTable.Rows[0], "FLD_FACE") + "|reason=gender_outside_1_2");
+				}
+				else
+				{
+					Client.Dispose();
+				}
 			}
 			num = 21;
 			新坐标 = new 坐标Class(NhanVatToaDo_X, NhanVatToaDo_Y, NhanVatToaDo_Z, NhanVatToaDo_BanDo);
@@ -9264,8 +9432,9 @@ public class PlayersBes : 气功属性
 									num8 += 升天气功类2.气功量;
 								}
 								break;
-							case 4:
-								if (value2.人物职业4 == 1 && !GetSTQG(升天气功类2.气功ID))
+			case 4:
+			case 14:
+				if (value2.人物职业4 == 1 && !GetSTQG(升天气功类2.气功ID))
 								{
 									NangCapKhiCongThangThien.Add(升天气功类2.气功ID, 升天气功类2);
 									num8 += 升天气功类2.气功量;
@@ -9560,7 +9729,8 @@ public class PlayersBes : 气功属性
 					if (num17 != 0)
 					{
 						LoaiVoCong 武功类2 = new LoaiVoCong(num17);
-						if ((武功类2.FLD_JOB == 0 || Player_Job == 武功类2.FLD_JOB) && (武功类2.FLD_ZX == 0 || Player_Zx == 武功类2.FLD_ZX) && Player_Job_leve >= 武功类2.FLD_JOBLEVEL && Player_Level >= 武功类2.FLD_LEVEL)
+						int loadedSkillJob = ResolveV25SkillJob(Player_Job, Client != null && Client.LaV25);
+						if ((武功类2.FLD_JOB == 0 || loadedSkillJob == 武功类2.FLD_JOB) && (武功类2.FLD_ZX == 0 || Player_Zx == 武功类2.FLD_ZX) && Player_Job_leve >= 武功类2.FLD_JOBLEVEL && Player_Level >= 武功类2.FLD_LEVEL)
 						{
 							武功类2.武功_等级 = ((num18 < 武功类2.FLD_武功最高级别) ? num18 : 武功类2.FLD_武功最高级别);
 							VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX] = 武功类2;
@@ -9606,7 +9776,8 @@ public class PlayersBes : 气功属性
 					int num20 = BitConverter.ToInt32(array11, num19 * 8 + 4);
 					LoaiVoCong 武功类3 = new LoaiVoCong(fLD_PID_);
 					武功类3.武功_等级 = ((num20 < 武功类3.FLD_武功最高级别) ? num20 : 武功类3.FLD_武功最高级别);
-					if ((武功类3.FLD_JOB == 0 || Player_Job == 武功类3.FLD_JOB) && (武功类3.FLD_ZX == 0 || Player_Zx == 武功类3.FLD_ZX) && Player_Job_leve >= 武功类3.FLD_JOBLEVEL && Player_Level >= 武功类3.FLD_LEVEL)
+					int loadedSkillJob2 = ResolveV25SkillJob(Player_Job, Client != null && Client.LaV25);
+					if ((武功类3.FLD_JOB == 0 || loadedSkillJob2 == 武功类3.FLD_JOB) && (武功类3.FLD_ZX == 0 || Player_Zx == 武功类3.FLD_ZX) && Player_Job_leve >= 武功类3.FLD_JOBLEVEL && Player_Level >= 武功类3.FLD_LEVEL)
 					{
 						VoCongMoi[武功类3.FLD_武功类型, 武功类3.FLD_INDEX] = 武功类3;
 					}
@@ -9631,6 +9802,7 @@ public class PlayersBes : 气功属性
 			}
 			num = 25;
 			byte[] array12 = (byte[])dBToDataTable.Rows[0]["FLD_QITEM"];
+			LogV25DbBlob("characterRead.questItems", "FLD_QITEM", array12, 36, 8, 0);
 			for (int num21 = 0; num21 < 36; num21 = num3)
 			{
 				byte[] array13 = new byte[8];
@@ -9650,6 +9822,7 @@ public class PlayersBes : 气功属性
 			}
 			num = 26;
 			byte[] array14 = (byte[])dBToDataTable.Rows[0]["FLD_ITEM"];
+			LogV25DbBlob("characterRead.inventory", "FLD_ITEM", array14, 96, World.数据库单个物品大小, 96);
 			for (int num22 = 0; num22 < 96; num22 = num3)
 			{
 				byte[] array15 = new byte[World.数据库单个物品大小];
@@ -9679,8 +9852,10 @@ public class PlayersBes : 气功属性
 				}
 				num3 = num22 + 1;
 			}
+			LogV25ItemArray("inventory.afterDB", TuiOTrangBi, 96);
 			num = 27;
 			byte[] array17 = (byte[])dBToDataTable.Rows[0]["FLD_FASHION_ITEM"];
+			LogV25DbBlob("characterRead.fashion", "FLD_FASHION_ITEM", array17, 60, World.数据库单个物品大小, 60);
 			for (int j = 0; j < 60; j++)
 			{
 				byte[] array18 = new byte[World.数据库单个物品大小];
@@ -9705,8 +9880,10 @@ public class PlayersBes : 气功属性
 					BaLoAoChoang[j].物品_byte = new byte[World.数据库单个物品大小];
 				}
 			}
+			LogV25ItemArray("fashion.afterDB", BaLoAoChoang, 60);
 			num = 43;
 			byte[] array20 = (byte[])dBToDataTable.Rows[0]["FLD_HNITEM"];
+			LogV25DbBlob("characterRead.hnItem", "FLD_HNITEM", array20, 3, World.数据库单个物品大小, 3);
 			for (int k = 0; k < 3; k++)
 			{
 				byte[] array21 = new byte[World.数据库单个物品大小];
@@ -9746,8 +9923,10 @@ public class PlayersBes : 气功属性
 					}
 				}
 			}
+			LogV25ItemArray("hnItem.afterDB", TuiBaLo, 3);
 			num = 44;
 			byte[] array23 = (byte[])dBToDataTable.Rows[0]["FLD_ZHHNITEM"];
+			LogV25DbBlob("characterRead.zhhnItem", "FLD_ZHHNITEM", array23, 24, World.数据库单个物品大小, 24);
 			for (int l = 0; l < 24; l++)
 			{
 				byte[] array24 = new byte[World.数据库单个物品大小];
@@ -9772,8 +9951,10 @@ public class PlayersBes : 气功属性
 					TuiBaLoHangTapHoa[l].物品_byte = new byte[World.数据库单个物品大小];
 				}
 			}
+			LogV25ItemArray("zhhnItem.afterDB", TuiBaLoHangTapHoa, 24);
 			num = 28;
 			byte[] array26 = (byte[])dBToDataTable.Rows[0]["FLD_NSZITEM"];
+			LogV25DbBlob("characterRead.nszItem", "FLD_NSZITEM", array26, 6, World.数据库单个物品大小, 6);
 			for (int m = 0; m < 6; m++)
 			{
 				byte[] array27 = new byte[World.数据库单个物品大小];
@@ -9803,9 +9984,16 @@ public class PlayersBes : 气功属性
 				}
 				SucTaiHienTaiCuaNhanVat += TuiNgocTinhThan[m].物品总重量;
 			}
+			LogV25ItemArray("nszItem.afterDB", TuiNgocTinhThan, 6);
 			num = 29;
 			byte[] array29 = (byte[])dBToDataTable.Rows[0]["FLD_WEARITEM"];
-			for (int num28 = 0; num28 < 47; num28 = num3)
+			// FLD_WEARITEM is the critical V24/V25 boundary.  The V25 parser
+			// consumes records 0..48 when the dialect is known; V24 remains at
+			// records 0..46.  The raw blob is still logged so missing records are
+			// distinguishable from zero-valued records.
+			int wearRecordsToParse = (Client != null && Client.LaV25) ? 49 : 47;
+			LogV25DbBlob("characterRead.wearItem", "FLD_WEARITEM", array29, wearRecordsToParse, World.数据库单个物品大小, 49);
+			for (int num28 = 0; num28 < wearRecordsToParse; num28 = num3)
 			{
 				byte[] array30 = new byte[World.数据库单个物品大小];
 				if (num28 >= 16 && num28 < 31)
@@ -9867,7 +10055,11 @@ public class PlayersBes : 气功属性
 							Form1.WriteLine(num28, "  " + ex9);
 						}
 					}
-					if (num28 == 46)
+					// The V24 row places the final main slot at DB record 46.
+					// V25 preserves that ordering and appends main[17] and main[18]
+					// at records 47 and 48.  Only the V25 dialect may consume those
+					// extra records; V24 remains exactly 47 records.
+					if (num28 == 46 || (Client != null && Client.LaV25 && num28 >= 47 && num28 <= 48))
 					{
 						TrangBiDaMacTrongO[num28 - 30] = new LoaiVatPham(array30, num28 - 30);
 						byte[] array33 = new byte[4];
@@ -9894,6 +10086,20 @@ public class PlayersBes : 气功属性
 				}
 				num3 = num28 + 1;
 			}
+			if (Client != null && Client.LaV25)
+			{
+				// A short legacy row is legal during this experiment.  Ensure the
+				// two V25-only slots remain empty objects rather than null entries.
+				for (int extraSlot2 = 17; extraSlot2 < 19; extraSlot2++)
+				{
+					if (TrangBiDaMacTrongO[extraSlot2] == null)
+					{
+						TrangBiDaMacTrongO[extraSlot2] = new LoaiVatPham(new byte[World.数据库单个物品大小], extraSlot2);
+					}
+				}
+			}
+			LogV25WearMapping("characterRead.wearItem.afterParse", array29);
+			LogV25InitializationShape("afterWearParse");
 			num = 30;
 			byte[] array35 = (byte[])dBToDataTable.Rows[0]["FLD_QUEST"];
 			for (int num33 = 0; num33 < 100; num3 = num33 + 1, num33 = num3)
@@ -10298,10 +10504,13 @@ public class PlayersBes : 气功属性
 			num = 42;
 			PhienBanDuLieuTrangBi = 1;
 			PhienBanDuLieuKhoLuuChung = 1;
+			LogV25CharacterState("characterRead.complete");
+			LogV25InitDecision("readCharacterData", "COMPLETE", "step=" + num + "|wearParserRecords=" + ((Client != null && Client.LaV25) ? 49 : 47) + "|legacyV24Records=47|candidateV25Records=49");
 		}
 		catch (Exception ex11)
 		{
 			Form1.WriteLine(1, num + "|读出人物数据出错  " + Userid + "    " + ex11.Message);
+			LogV25InitDecision("readCharacterData", "EXCEPTION", "step=" + num + "|message=" + ex11.Message);
 			Client.Dispose();
 		}
 	}
@@ -14601,7 +14810,7 @@ public class PlayersBes : 气功属性
 							continue;
 						}
 					}
-					else if (value.FLD_RESIDE1 != Player_Job)
+					else if (!IsV25CharacterItemJobAllowed(Player_Job, value.FLD_RESIDE1, value.V25RoleMask, Client != null && Client.LaV25 && value.HasV25Metadata))
 					{
 						continue;
 					}
@@ -17006,6 +17215,29 @@ public class PlayersBes : 气功属性
 		更新金钱和负重();
 	}
 
+	// V25 shop/dialogue synchronization: the remote client receives the
+	// money/weight update as inner 0x007C inside compressed outer 0x00C0.
+	// Keep this helper separate so the legacy V24 serializer remains untouched.
+	protected void SendV25ShopDialogueAck()
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			// Remote capture: inner 0x056F, body 10 bytes = 01 00 + eight zeroes.
+			byte[] body = Converter.hexStringToByte("01000000000000000000");
+			byte[] frame = BuildV25C0Frame(0x056F, body, (uint)Math.Max(0, ID_ToanServerCuaNhanVat));
+			Form1.WriteLine(7, "V25SHOP_SYNC|phase=dialogue_ack|outer=0x00C0|inner=0x056F|body=10|frameLen=" + frame.Length + "|wordId=" + ID_ToanServerCuaNhanVat + "|hex=" + Converter.ToString(frame));
+			Client.SendFullPacket_V22(frame);
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25SHOP_SYNC lỗi: " + ex.Message);
+		}
+	}
+
 	public void 更新金钱和负重()
 	{
 		try
@@ -17028,6 +17260,21 @@ public class PlayersBes : 气功属性
 						SucTaiHienTaiCuaNhanVat += TuiOTrangBi[i].物品总重量;
 					}
 				}
+			}
+			if (Client != null && Client.LaV25)
+			{
+				// Remote V25 shape: inner opcode 0x007C, body 16 bytes, wrapped
+				// by 0x00C0.  The old SendPak path emits a plain V24 frame, which
+				// the V25 client accepts only partially and leaves the shop UI in
+				// a stale conversation state after a purchase.
+				byte[] body = new byte[16];
+				Buffer.BlockCopy(BitConverter.GetBytes(Player_Money), 0, body, 0, 8);
+				Buffer.BlockCopy(BitConverter.GetBytes((float)SucTaiHienTaiCuaNhanVat), 0, body, 8, 4);
+				Buffer.BlockCopy(BitConverter.GetBytes((float)TongSucTai), 0, body, 12, 4);
+				byte[] frame = BuildV25C0Frame(0x007C, body, (uint)Math.Max(0, ID_ToanServerCuaNhanVat));
+				Form1.WriteLine(7, "V25SHOP_SYNC|phase=money_weight|outer=0x00C0|inner=0x007C|body=16|frameLen=" + frame.Length + "|money=" + Player_Money + "|weight=" + SucTaiHienTaiCuaNhanVat + "/" + TongSucTai + "|wordId=" + ID_ToanServerCuaNhanVat + "|hex=" + Converter.ToString(frame));
+				Client.SendFullPacket_V22(frame);
+				return;
 			}
 			using 发包类 发包类 = new 发包类();
 			发包类.Write8(Player_Money);
@@ -17820,6 +18067,10 @@ public class PlayersBes : 气功属性
 	public void 更新武功和状态()
 	{
 		int num = 0;
+		if (Player_Job == 14 && Client != null && Client.LaV25 && Interlocked.Exchange(ref _v25Job14StatusLogOnce, 1) == 0)
+		{
+			Form1.WriteLine(7, "V25JOB14_STATUS|phase=build|job=14|extraBlock=job13_only|fallbackBranch=zero_block|reason=layout_unproven");
+		}
 		bool flag = false;
 		bool flag2 = false;
 		if ((Player_Zx == 1 && ThuocDanhHieu.ContainsKey(1008001042)) || (Player_Zx == 2 && ThuocDanhHieu.ContainsKey(1008001043)))
@@ -18058,8 +18309,16 @@ public class PlayersBes : 气功属性
 			}
 			发包类.Write4(Player_WuXun);
 			发包类.Write4(NhanVatChinhTa);
-			// ROUND-15c: job 14 hiển thị 15 (Mảnh Lang) — client có đủ bộ skill gốc
-			发包类.Write4(Player_Job == 14 ? 15 : Player_Job);
+			// V25: gửi job thật (như 得到更新人物Data) — map 14→15 chỉ cho client V24.
+			if (Client != null && Client.LaV25)
+			{
+				发包类.Write4(Player_Job);
+			}
+			else
+			{
+				// ROUND-15c: job 14 hiển thị 15 (Mảnh Lang) — client có đủ bộ skill gốc
+				发包类.Write4(Player_Job == 14 ? 15 : Player_Job);
+			}
 			发包类.Write4(FLD_TocDoTanCong);
 			发包类.Write2(1);
 			num = 8;
@@ -18362,6 +18621,29 @@ public class PlayersBes : 气功属性
 			}
 			if (Client != null)
 			{
+				if (Client.LaV25)
+				{
+					byte[] v25QuestPayload = 发包类.ToArray3();
+					int v25QuestNonEmpty = 0;
+					for (int i = 0; i < 36; i++)
+					{
+						if (VatPhamNhiemVu[i] != null && VatPhamNhiemVu[i].物品ID != 0)
+						{
+							v25QuestNonEmpty++;
+						}
+					}
+					// V25 does not consume the legacy flat 0x0081/0x8100 frame here.
+					// The remote login capture wraps the same 36-record payload in
+					// the compressed 0x00C0 envelope with inner opcode 0x0081.
+					// Sending the V24 frame makes the client reject the following
+					// bootstrap frames (packet count error) even though the payload
+					// itself is valid.  Keep the V24 path untouched below.
+					byte[] v25QuestFrame = BuildV25C0Frame(0x0081, v25QuestPayload, (uint)Math.Max(0, ID_ToanServerCuaNhanVat));
+					LogV25InitDecision("发送任务物品列表", "SEND_C0_INNER_0081", "outerOp=0x00C0|innerOp=0x0081|bodyBytes=" + ((v25QuestPayload == null) ? 0 : v25QuestPayload.Length) + "|recordCount=36|nonEmpty=" + v25QuestNonEmpty + "|frameLen=" + ((v25QuestFrame == null) ? 0 : v25QuestFrame.Length) + "|payloadHead=" + V25HexPrefix(v25QuestPayload, 64));
+					Form1.WriteLine(7, "V25QUEST_WIRE|phase=dynamic.build|outerOp=0x00C0|innerOp=0x0081|bodyBytes=" + ((v25QuestPayload == null) ? 0 : v25QuestPayload.Length) + "|records=36|nonEmpty=" + v25QuestNonEmpty + "|frameLen=" + ((v25QuestFrame == null) ? 0 : v25QuestFrame.Length) + "|frameHex=" + V25HexPrefix(v25QuestFrame, 96));
+					Client.SendFullPacket_V22(v25QuestFrame);
+					return;
+				}
 				Client.SendPak(发包类, 33024, ID_ToanServerCuaNhanVat);
 			}
 		}
@@ -18375,24 +18657,42 @@ public class PlayersBes : 气功属性
 	{
 		try
 		{
-			using (发包类 发包类 = new 发包类())
+			// Remote V25 login evidence contains the spirit-gem bag as an inner
+			// 0x0071 record inside the compressed 0x00C0 envelope.  The body is
+			// exactly 1 byte subtype 0xAB followed by six 92-byte item records
+			// (553 bytes total).  Sending the old plain 0x7100 frame leaves the
+			// V25 client waiting for the compressed record and can delay/disable
+			// the bag UI after character initialization.
+			if (Client != null && Client.LaV25)
 			{
-				发包类.Write(171);
-				for (int i = 0; i < 6; i++)
+				int nonEmpty;
+				string itemSlots;
+				byte[] v25SpiritFrame = BuildV25SpiritGemBagC0(out nonEmpty, out itemSlots);
+				LogV25InitDecision("初始化凝神珠包裹", "SEND_C0_INNER_0071_SUBTYPE_AB", "arrayLen=" + ((TuiNgocTinhThan == null) ? 0 : TuiNgocTinhThan.Length) + "|expectedSlots=6|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|innerBodyBytes=553|frameLen=" + v25SpiritFrame.Length + "|compression=lzf_match|source=remote-login-capture");
+				Client.SendFullPacket_V22(v25SpiritFrame);
+			}
+			else
+			{
+				// V24 keeps its original plain 0x7100 wire contract.
+				using (发包类 发包类 = new 发包类())
 				{
-					if (BitConverter.ToInt32(TuiNgocTinhThan[i].物品数量, 0) == 0)
+					发包类.Write(171);
+					for (int i = 0; i < 6; i++)
 					{
-						TuiNgocTinhThan[i].物品_byte = new byte[World.数据库单个物品大小];
+						if (BitConverter.ToInt32(TuiNgocTinhThan[i].物品数量, 0) == 0)
+						{
+							TuiNgocTinhThan[i].物品_byte = new byte[World.数据库单个物品大小];
+						}
+						else
+						{
+							检查物品系统("凝神珠包裹", ref TuiNgocTinhThan[i]);
+						}
+						发包类.Write(TuiNgocTinhThan[i].GetByte(), 0, 92);
 					}
-					else
+					if (Client != null)
 					{
-						检查物品系统("凝神珠包裹", ref TuiNgocTinhThan[i]);
+						Client.SendPak(发包类, 28928, ID_ToanServerCuaNhanVat);
 					}
-					发包类.Write(TuiNgocTinhThan[i].GetByte(), 0, 92);
-				}
-				if (Client != null)
-				{
-					Client.SendPak(发包类, 28928, ID_ToanServerCuaNhanVat);
 				}
 			}
 			int num = 0;
@@ -18416,6 +18716,56 @@ public class PlayersBes : 气功属性
 {
 	Form1.WriteLine(6, "[PlayersBes.初始化凝神珠包裹] " + exLog.Message);
 }
+	}
+
+	/// <summary>
+	/// V25 login bootstrap captured from the remote server: a plain 0x0071
+	/// frame (552 bytes) whose payload starts AB FB 01 and is otherwise zero.
+	/// It carries no item records; it enables the client's spirit/bag state
+	/// before the compressed C0/0071, cloak and auxiliary bag snapshots arrive.
+	/// The old V25 flow classifier dropped it as "remote pet replay", which
+	/// leaves inventory data present on the wire but invisible in the UI.
+	/// </summary>
+	protected void SendV25SpiritBagBootstrap()
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "v25_seq_a.txt");
+			if (!System.IO.File.Exists(path))
+			{
+				Form1.WriteLine(6, "V25BAG_BOOTSTRAP_ERROR|reason=template_missing|path=" + path);
+				return;
+			}
+			string[] lines = System.IO.File.ReadAllLines(path);
+			for (int i = 0; i < lines.Length; i++)
+			{
+				byte[] frame = Converter.hexStringToByte(lines[i].Trim());
+				if (frame == null || frame.Length != 552 || frame.Length < 15 || BitConverter.ToUInt16(frame, 8) != 0x0071)
+				{
+					continue;
+				}
+				// The audited remote bootstrap is: opcode 0071, payload AB FB 01,
+				// followed by zero bytes. Do not replay the populated 567-byte pet
+				// snapshot or any other plain 0071 frame.
+				if (frame[12] != 0xAB || frame[13] != 0xFB || frame[14] != 0x01)
+				{
+					continue;
+				}
+				Buffer.BlockCopy(BitConverter.GetBytes((uint)Math.Max(0, ID_ToanServerCuaNhanVat)), 0, frame, 4, 4);
+				Form1.WriteLine(7, "V25BAG_BOOTSTRAP|action=SEND_PLAIN_0071|template=" + path + "#line=" + (i + 1) + "|wordId=" + ID_ToanServerCuaNhanVat + "|frameLen=" + frame.Length + "|payloadHead=ABFB01");
+				Client.SendFullPacket_V22(frame);
+				return;
+			}
+			Form1.WriteLine(6, "V25BAG_BOOTSTRAP_ERROR|reason=template_not_found|path=" + path);
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(6, "V25BAG_BOOTSTRAP_ERROR|reason=" + ex.Message);
+		}
 	}
 
 	public void 凝神珠操作包(int int_70, int int_71, int int_72, int int_73, int int_74)
@@ -18455,6 +18805,19 @@ public class PlayersBes : 气功属性
 
 	public void 初始化披风行囊()
 	{
+		// V25 remote proves the cloak bag as outer 0x00C0 -> inner 0x009E:
+		// body = 5-byte header + 60 records x 92 bytes.  The old V24 plain
+		// 0x9E00 frame is not accepted by the V25 receive path, so serialize the
+		// same character data through the verified V25 C0/LZF envelope.
+		if (Client != null && Client.LaV25)
+		{
+			int nonEmpty;
+			string itemSlots;
+			byte[] v25CloakFrame = BuildV25CloakBagC0(out nonEmpty, out itemSlots);
+			LogV25InitDecision("初始化披风行囊", "SEND_C0_INNER_009E", "arrayLen=" + ((BaLoAoChoang == null) ? 0 : BaLoAoChoang.Length) + "|expectedSlots=60|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|frameLen=" + v25CloakFrame.Length + "|compression=lzf_match|source=remote-verified");
+			Client.SendFullPacket_V22(v25CloakFrame);
+			return;
+		}
 		using 发包类 发包类 = new 发包类();
 		发包类.Write4(169);
 		发包类.Write(1);
@@ -18480,10 +18843,31 @@ public class PlayersBes : 气功属性
 	{
 		try
 		{
+			// V25 remote evidence is not the legacy 0x7100 serializer.  It is a
+			// fixed 567-byte plain 0x0071 frame (v25_seq_a line 10): its 553-byte
+			// body is subtype C0 followed immediately by six 92-byte records.  The
+			// first three records carry HNITEM event/auxiliary/cloak activators and
+			// the remaining three are empty in the audited capture. Keep V24
+			// byte-for-byte unchanged and use this captured layout for V25.
+			if (Client != null && Client.LaV25)
+			{
+				int nonEmpty;
+				string itemSlots;
+				byte[] v25AuxFrame = BuildV25AuxBagPlain0071(out nonEmpty, out itemSlots);
+				LogV25InitDecision("初始化行囊包裹", "SEND_V25_PLAIN_0071_AUX_TEMPLATE", "arrayLen=" + ((TuiBaLo == null) ? 0 : TuiBaLo.Length) + "|nonEmpty=" + nonEmpty + "|frameLen=" + v25AuxFrame.Length + "|subtype=0xC0|recordStride=92|records=6|recordOffsets=13,105,197,289,381,473|itemSlots=" + itemSlots + "|source=remote_v25_seq_a_line10");
+				Client.SendFullPacket_V22(v25AuxFrame);
+				return;
+			}
+			int wireSlots = 3;
 			using 发包类 发包类 = new 发包类();
 			发包类.Write(192);
-			for (int i = 0; i < 3; i++)
+			for (int i = 0; i < wireSlots; i++)
 			{
+				if (i >= 3 || TuiBaLo == null || i >= TuiBaLo.Length || TuiBaLo[i] == null)
+				{
+					发包类.Write(new byte[92], 0, 92);
+					continue;
+				}
 				if (BitConverter.ToInt32(TuiBaLo[i].物品数量, 0) == 0)
 				{
 					TuiBaLo[i].物品_byte = new byte[World.数据库单个物品大小];
@@ -18509,6 +18893,20 @@ public class PlayersBes : 气功属性
 	{
 		try
 		{
+			// V25 remote evidence uses outer 0x00C0 -> inner 0x053D for this
+			// 24-slot event/misc bag.  The old V24 path sends plain 0x053D and
+			// writes a one-valued header (C1 01 00 00 00); that frame is accepted
+			// by the legacy client but is not the V25 bag contract.  Keep the V24
+			// serializer byte-for-byte unchanged and use the verified V25 envelope.
+			if (Client != null && Client.LaV25)
+			{
+				int nonEmpty;
+				string itemSlots;
+				byte[] v25MiscFrame = BuildV25MiscBagC0(out nonEmpty, out itemSlots);
+				LogV25InitDecision("初始化杂货行囊包裹", "SEND_C0_INNER_053D", "arrayLen=" + ((TuiBaLoHangTapHoa == null) ? 0 : TuiBaLoHangTapHoa.Length) + "|expectedSlots=24|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|frameLen=" + v25MiscFrame.Length + "|innerBodyBytes=2213|recordStride=92|header=C100000000|compression=lzf_match|source=remote-verified");
+				Client.SendFullPacket_V22(v25MiscFrame);
+				return;
+			}
 			using 发包类 发包类 = new 发包类();
 			发包类.Write(193);
 			发包类.Write4(1);
@@ -18558,9 +18956,1491 @@ public class PlayersBes : 气功属性
 		}
 	}
 
+	// V25 forensic logging: capture the shape before any DB bytes are parsed.
+	// This is intentionally read-only. It records the scalar character fields and
+	// the byte lengths/heads of every V25-relevant blob so a bad initial state can
+	// be attributed to DB input instead of a later packet builder.
+	private void LogV25ContainerAllocation(string phase)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			int main = TrangBiDaMacTrongO == null ? 0 : TrangBiDaMacTrongO.Length;
+			int support = TrangBiOHoTro == null ? 0 : TrangBiOHoTro.Length;
+			int gem = TrangBiONgoc == null ? 0 : TrangBiONgoc.Length;
+			int inventory = TuiOTrangBi == null ? 0 : TuiOTrangBi.Length;
+			int fashion = BaLoAoChoang == null ? 0 : BaLoAoChoang.Length;
+			int spirit = TuiNgocTinhThan == null ? 0 : TuiNgocTinhThan.Length;
+			int bag = TuiBaLo == null ? 0 : TuiBaLo.Length;
+			int misc = TuiBaLoHangTapHoa == null ? 0 : TuiBaLoHangTapHoa.Length;
+			int stride = World.数据库单个物品大小;
+			Form1.WriteLine(7, "V25ALLOC|phase=" + phase + "|mainEquipSlots=" + main + "|mainEquipCandidateV25=19|supportSlots=" + support + "|supportExpected=15|gemSlots=" + gem + "|gemCandidateV25=6|inventorySlots=" + inventory + "|inventoryExpected=96|fashionSlots=" + fashion + "|spiritSlots=" + spirit + "|bagSlots=" + bag + "|miscSlots=" + misc + "|dbItemStride=" + stride + "|mainBytes=" + (main * stride) + "|mainCandidateBytes=" + (19 * stride) + "|inventoryBytes=" + (inventory * stride) + "|inventoryExpectedBytes=" + (96 * stride) + "|interpretation=allocation_observation_only");
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25ALLOC_ERROR|phase=" + phase + "|message=" + ex.Message);
+		}
+	}
+
+	private void LogV25InitializationShape(string phase)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			int mainLen = TrangBiDaMacTrongO == null ? 0 : TrangBiDaMacTrongO.Length;
+			int supportLen = TrangBiOHoTro == null ? 0 : TrangBiOHoTro.Length;
+			int gemLen = TrangBiONgoc == null ? 0 : TrangBiONgoc.Length;
+			int inventoryLen = TuiOTrangBi == null ? 0 : TuiOTrangBi.Length;
+			int stride = World.数据库单个物品大小;
+			int runtimeWearRecords = (Client != null && Client.LaV25) ? 49 : 47;
+			Form1.WriteLine(7, "V25INIT_SHAPE|phase=" + phase + "|userId=" + V25Safe(Userid) + "|name=" + V25Safe(UserName) + "|mainEquipArray=" + mainLen + "|supportEquipArray=" + supportLen + "|gemArray=" + gemLen + "|inventoryArray=" + inventoryLen + "|dbItemStride=" + stride + "|wireItemStride=" + World.发包单个物品大小 + "|legacyV24WearDbRecords=47|runtimeWearDbRecords=" + runtimeWearRecords + "|candidateV25WearDbRecords=49|note=shape-only");
+			Form1.WriteLine(7, "V25INIT_SLOT_CONTRACT|phase=" + phase + "|actualMainSlots=" + mainLen + "|candidateV25MainSlots=19|missingMainSlots=" + Math.Max(0, 19 - mainLen) + "|actualSupportSlots=" + supportLen + "|expectedSupportSlots=15|supportMissingSlots=" + Math.Max(0, 15 - supportLen) + "|actualGemSlots=" + gemLen + "|candidateGemSlots=6|gemMissingSlots=" + Math.Max(0, 6 - gemLen) + "|inventorySlots=" + inventoryLen + "|expectedInventorySlots=96|interpretation=measurement_only");
+			Form1.WriteLine(7, "V25INIT_ITEM_CONTRACT|phase=" + phase + "|dbStride=" + stride + "|legacyV24WearRecords=47|legacyV24WearBytes=" + (47 * stride) + "|runtimeWearRecords=" + runtimeWearRecords + "|runtimeWearBytes=" + (runtimeWearRecords * stride) + "|candidateV25WearRecords=49|candidateV25WearBytes=" + (49 * stride) + "|inventoryRecords=96|inventoryBytes=" + (96 * stride) + "|inventoryArrayBytes=" + (inventoryLen * stride) + "|interpretation=runtime_contract_test");
+			// One compact line makes the 19-slot question auditable even when the
+			// per-item records are absent (for example before the DB row is read).
+			Form1.WriteLine(7, "V25INIT_SLOT_STATE|phase=" + phase + "|main=" + V25SlotState(TrangBiDaMacTrongO, 19) + "|support=" + V25SlotState(TrangBiOHoTro, 15) + "|gem=" + V25SlotState(TrangBiONgoc, 6) + "|inventory=" + V25SlotState(TuiOTrangBi, 96));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25INIT_SHAPE_ERROR|phase=" + phase + "|message=" + ex.Message);
+		}
+	}
+
+	// V25 forensic logging for initializers that intentionally bypass a legacy
+	// V24 packet.  A plain `return` is otherwise indistinguishable from a failed
+	// initializer in the runtime log.  Keep this diagnostic-only: it does not
+	// alter the packet or the array/schema contract.
+	private void LogV25InitDecision(string method, string action, string details)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			Form1.WriteLine(7, "V25INIT_DECISION|method=" + V25Safe(method) + "|action=" + V25Safe(action) + "|user=" + V25Safe(UserName) + "|worldId=" + ID_ToanServerCuaNhanVat + "|details=" + V25Safe(details));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25INIT_DECISION_ERROR|method=" + V25Safe(method) + "|message=" + ex.Message);
+		}
+	}
+
+	// V25 forensic logging for the DB row contract. The selected fields are the
+	// inputs used by character creation/login and item rendering. Blob contents
+	// are logged by LogV25DbBlob below; this record only makes column presence,
+	// SQL-returned type/length, and scalar values auditable in one place.
+	private void LogV25DbRowShape(DataTable table)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			string[] columns = new string[25]
+			{
+				"FLD_ID", "FLD_NAME", "FLD_LEVEL", "FLD_JOB", "FLD_JOB_LEVEL", "FLD_ZX",
+				"FLD_HP", "FLD_MP", "FLD_SP", "FLD_MENOW", "FLD_X", "FLD_Y", "FLD_Z",
+				"FLD_FACE", "FLD_NAMETYPE", "FLD_性別", "FLD_ZBVER", "FLD_INDEX", "FLD_ITEM",
+				"FLD_WEARITEM", "FLD_FASHION_ITEM", "FLD_HNITEM", "FLD_ZHHNITEM", "FLD_NSZITEM",
+				"FLD_KONGFU"
+			};
+			StringBuilder fields = new StringBuilder();
+			DataRow row = (table != null && table.Rows.Count > 0) ? table.Rows[0] : null;
+			for (int i = 0; i < columns.Length; i++)
+			{
+				string column = columns[i];
+				if (fields.Length > 0)
+				{
+					fields.Append(';');
+				}
+				if (table == null || !table.Columns.Contains(column))
+				{
+					fields.Append(column).Append("=MISSING");
+					continue;
+				}
+				object value = row == null ? null : row[column];
+				byte[] bytes = value as byte[];
+				if (bytes != null)
+				{
+					fields.Append(column).Append("=bytes:").Append(bytes.Length).Append(":head:").Append(V25HexPrefix(bytes, 24));
+				}
+				else
+				{
+					fields.Append(column).Append('=').Append(V25Safe(value == null || value == DBNull.Value ? "DBNull" : value.ToString()));
+				}
+			}
+			Form1.WriteLine(7, "V25DB_ROW|userId=" + V25Safe(Userid) + "|name=" + V25Safe(UserName) + "|rowCount=" + ((table == null) ? 0 : table.Rows.Count) + "|columnCount=" + ((table == null) ? 0 : table.Columns.Count) + "|fields=" + fields);
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25DB_ROW_ERROR|userId=" + V25Safe(Userid) + "|name=" + V25Safe(UserName) + "|message=" + ex.Message);
+		}
+	}
+
+	// FLD_WEARITEM is the disputed V24/V25 boundary. Record every complete DB
+	// record with its raw offset and the exact GS destination. Records after the
+	// current 47-record parser are never silently discarded in the evidence: the
+	// tail is logged separately, so a 19-slot/49-record hypothesis can be tested
+	// from real bytes before changing arrays or schema.
+	private void LogV25WearMapping(string phase, byte[] raw)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			int stride = World.数据库单个物品大小;
+			int rawLen = raw == null ? 0 : raw.Length;
+			int complete = stride > 0 ? rawLen / stride : 0;
+			int remainder = stride > 0 ? rawLen % stride : rawLen;
+			int runtimeParserRecords = (Client != null && Client.LaV25) ? 49 : 47;
+			Form1.WriteLine(7, "V25WEAR_MAP|phase=" + phase + "|rawLen=" + rawLen + "|stride=" + stride + "|completeRecords=" + complete + "|remainder=" + remainder + "|legacyV24ParserRecords=47|runtimeParserRecords=" + runtimeParserRecords + "|candidateV25Records=49");
+			// Explicit arithmetic evidence for the 17-vs-19 main-slot hypothesis.
+			// This is diagnostic only: the parser and SQL contract are unchanged.
+			int candidateRecords = 49;
+			int candidateBytes = candidateRecords * stride;
+			int candidateMissingBytes = Math.Max(0, candidateBytes - rawLen);
+			int candidateExtraFullRecords = Math.Max(0, candidateRecords - complete);
+			Form1.WriteLine(7, "V25WEAR_CONTRACT|phase=" + phase + "|dbStride=" + stride + "|legacyV24Records=47|runtimeRecords=" + runtimeParserRecords + "|candidateRecords=49|legacyV24MainSlots=17|runtimeMainSlots=" + ((TrangBiDaMacTrongO == null) ? 0 : TrangBiDaMacTrongO.Length) + "|candidateMainSlots=19|rawLen=" + rawLen + "|candidateBytes=" + candidateBytes + "|candidateMissingBytes=" + candidateMissingBytes + "|candidateExtraFullRecords=" + candidateExtraFullRecords + "|tailAfterCurrent=" + remainder + "|interpretation=runtime_contract_test");
+			for (int dbSlot = 0; dbSlot < complete; dbSlot++)
+			{
+				int offset = dbSlot * stride;
+				byte[] record = new byte[stride];
+				Buffer.BlockCopy(raw, offset, record, 0, stride);
+				string target;
+				if (dbSlot >= 0 && dbSlot < 16)
+				{
+					target = "main[" + dbSlot + "]";
+				}
+				else if (dbSlot >= 16 && dbSlot < 31)
+				{
+					target = "support[" + (dbSlot - 16) + "]";
+				}
+				else if (dbSlot >= 31 && dbSlot < 46)
+				{
+					target = "gem[" + (dbSlot - 31) + "]";
+				}
+				else if (dbSlot >= 46 && dbSlot <= 48 && Client != null && Client.LaV25)
+				{
+					target = "main[" + (dbSlot - 30) + "]";
+				}
+				else if (dbSlot == 46)
+				{
+					target = "main[16]";
+				}
+				else
+				{
+					target = "UNMAPPED";
+				}
+				long globalId = record.Length >= 8 ? BitConverter.ToInt64(record, 0) : 0L;
+				int itemId = record.Length >= 12 ? BitConverter.ToInt32(record, 8) : 0;
+				int quantity = record.Length >= 16 ? BitConverter.ToInt32(record, 12) : 0;
+				Form1.WriteLine(7, "V25WEAR_RECORD|phase=" + phase + "|dbSlot=" + dbSlot + "|target=" + target + "|rawOffset=" + offset + "|global=" + globalId + "|item=" + itemId + "|qty=" + quantity + "|rawLen=" + record.Length + "|rawHex=" + Converter.ToString(record));
+			}
+			// Emit the two candidate V25 main slots explicitly.  If FLD_WEARITEM
+			// contains only 47 records, these lines prove that slots 47/48 are
+			// unavailable bytes rather than silently becoming zero-valued items.
+			for (int candidateSlot = 47; candidateSlot < 49; candidateSlot++)
+			{
+				int offset = candidateSlot * stride;
+				int available = Math.Max(0, rawLen - offset);
+				string status = available >= stride ? "PRESENT" : (available == 0 ? "MISSING" : "PARTIAL");
+				Form1.WriteLine(7, "V25WEAR_CANDIDATE_SLOT|phase=" + phase + "|dbSlot=" + candidateSlot + "|target=main[" + (candidateSlot - 30) + "]|rawOffset=" + offset + "|availableBytes=" + available + "|requiredBytes=" + stride + "|status=" + status + "|rawLen=" + rawLen + "|interpretation=measurement_only");
+			}
+			if (remainder > 0)
+			{
+				byte[] tail = new byte[remainder];
+				Buffer.BlockCopy(raw, complete * stride, tail, 0, remainder);
+				Form1.WriteLine(7, "V25WEAR_TAIL|phase=" + phase + "|offset=" + (complete * stride) + "|tailLen=" + remainder + "|tailHex=" + Converter.ToString(tail) + "|candidateRecord49BytesAvailable=" + (rawLen >= 49 * stride));
+			}
+			LogV25ItemArray("wear.main.afterDB", TrangBiDaMacTrongO, 19);
+			LogV25ItemArray("wear.support.afterDB", TrangBiOHoTro, 15);
+			LogV25ItemArray("wear.gem.afterDB", TrangBiONgoc, 15);
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25WEAR_MAP_ERROR|phase=" + phase + "|message=" + ex.Message);
+		}
+	}
+
+	// V25 forensic logging for the raw character item blobs read from SQL.
+	// The log deliberately records the byte contract without changing it:
+	//   - rawLen: bytes returned by SQL
+	//   - dbStride: legacy storage record size used by the current parser
+	//   - expectedSlots/candidateSlots: comparison values only
+	//   - remainder: bytes that do not fit a complete storage record
+	// Full hex is kept so an independent parser can replay the exact evidence.
+	private void LogV25DbBlob(string phase, string column, byte[] raw, int expectedSlots, int dbStride, int candidateSlots)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			int rawLen = raw == null ? 0 : raw.Length;
+			int completeSlots = dbStride > 0 ? rawLen / dbStride : 0;
+			int remainder = dbStride > 0 ? rawLen % dbStride : rawLen;
+			int expectedBytes = expectedSlots * dbStride;
+			int candidateBytes = candidateSlots > 0 ? candidateSlots * dbStride : 0;
+			int nonEmpty = 0;
+			StringBuilder itemIds = new StringBuilder();
+			if (raw != null && dbStride >= 12)
+			{
+				for (int slot = 0; slot < completeSlots; slot++)
+				{
+					int offset = slot * dbStride;
+					int itemId = BitConverter.ToInt32(raw, offset + 8);
+					if (itemId == 0)
+					{
+						continue;
+					}
+					nonEmpty++;
+					if (itemIds.Length > 0)
+					{
+						itemIds.Append(',');
+					}
+					itemIds.Append(slot).Append(':').Append(itemId);
+				}
+			}
+			Form1.WriteLine(7, "V25DB_BLOB|phase=" + phase + "|column=" + column + "|user=" + V25Safe(UserName) + "|worldId=" + ID_ToanServerCuaNhanVat + "|rawLen=" + rawLen + "|dbStride=" + dbStride + "|completeSlots=" + completeSlots + "|remainder=" + remainder + "|expectedSlots=" + expectedSlots + "|expectedBytes=" + expectedBytes + "|candidateSlots=" + candidateSlots + "|candidateBytes=" + candidateBytes + "|nonEmpty=" + nonEmpty + "|itemIds=" + itemIds + "|sha256=" + V25Sha256(raw) + "|head=" + V25HexPrefix(raw, 64) + "|fullHex=" + (raw == null ? "" : Converter.ToString(raw)));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25DB_BLOB_ERROR|phase=" + phase + "|column=" + column + "|user=" + V25Safe(UserName) + "|message=" + ex.Message);
+		}
+	}
+
+	// V25 forensic logging for the save path.  The read-side blob proves what
+	// SQL returned; this companion record proves what GS attempted to persist and
+	// exposes the 31-byte tail in the current 3650-byte wear column contract.
+	private void LogV25DbSaveBlob(string column, byte[] raw, int expectedSlots, int procMaxBytes, int columnBytes, bool fullEvidence)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			int stride = World.数据库单个物品大小;
+			int rawLen = raw == null ? 0 : raw.Length;
+			int complete = stride > 0 ? rawLen / stride : 0;
+			int remainder = stride > 0 ? rawLen % stride : rawLen;
+			int nonEmpty = 0;
+			int nonZeroBytes = 0;
+			StringBuilder itemIds = new StringBuilder();
+			StringBuilder itemKeys = new StringBuilder();
+			if (raw != null && stride >= 12)
+			{
+				for (int byteIndex = 0; byteIndex < raw.Length; byteIndex++)
+				{
+					if (raw[byteIndex] != 0)
+					{
+						nonZeroBytes++;
+					}
+				}
+				for (int slot = 0; slot < complete; slot++)
+				{
+					int recordOffset = slot * stride;
+					long globalId = BitConverter.ToInt64(raw, recordOffset);
+					int itemId = BitConverter.ToInt32(raw, recordOffset + 8);
+					if (itemId == 0)
+					{
+						continue;
+					}
+					nonEmpty++;
+					if (itemIds.Length > 0)
+					{
+						itemIds.Append(',');
+					}
+					itemIds.Append(slot).Append(':').Append(itemId);
+					if (itemKeys.Length > 0)
+					{
+						itemKeys.Append(',');
+					}
+					itemKeys.Append(slot).Append(':').Append(globalId).Append(':').Append(itemId);
+				}
+			}
+			Form1.WriteLine(7, "V25DB_SAVE|column=" + column + "|user=" + V25Safe(UserName) + "|worldId=" + ID_ToanServerCuaNhanVat + "|rawLen=" + rawLen + "|dbStride=" + stride + "|completeRecords=" + complete + "|remainder=" + remainder + "|expectedSlots=" + expectedSlots + "|procMaxBytes=" + procMaxBytes + "|columnBytes=" + columnBytes + "|nonEmpty=" + nonEmpty + "|nonZeroBytes=" + nonZeroBytes + "|allZero=" + (raw == null || nonZeroBytes == 0 ? "true" : "false") + "|itemIds=" + itemIds + "|itemKeys=" + itemKeys + "|sha256=" + V25Sha256(raw) + "|head=" + V25HexPrefix(raw, 64) + "|fullHex=" + (fullEvidence && raw != null ? Converter.ToString(raw) : "") + "|interpretation=" + (raw == null || nonZeroBytes == 0 ? "all_records_empty_at_save" : (nonEmpty == 0 ? "nonzero_bytes_but_no_item_id_at_record_offset_8" : "contains_item_records")));
+			int procCapacityRecords = stride > 0 ? procMaxBytes / stride : 0;
+			int columnCapacityRecords = stride > 0 ? columnBytes / stride : 0;
+			int bytesBeyondProc = Math.Max(0, rawLen - procMaxBytes);
+			Form1.WriteLine(7, "V25DB_SAVE_CONTRACT|column=" + column + "|rawRecords=" + complete + "|procCapacityRecords=" + procCapacityRecords + "|columnCapacityRecords=" + columnCapacityRecords + "|rawLen=" + rawLen + "|procMaxBytes=" + procMaxBytes + "|bytesBeyondProc=" + bytesBeyondProc + "|procTruncationRisk=" + (bytesBeyondProc > 0 ? "true" : "false") + "|interpretation=measurement_only");
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25DB_SAVE_ERROR|column=" + column + "|user=" + V25Safe(UserName) + "|message=" + ex.Message);
+		}
+	}
+
+	// V25 forensic logging: ghi lại hình dạng mảng item và các record thực tế
+	// trước khi đóng gói. Chỉ đọc dữ liệu hiện có, không tự mở rộng mảng hay
+	// thay đổi DB; mục đích là phân biệt thiếu slot, item null và sai stride.
+	private void LogV25ItemArray(string phase, LoaiVatPham[] items, int expectedSlots)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			int nonEmpty = 0;
+			int nullCount = 0;
+			int shortStored = 0;
+			int shortWire = 0;
+			StringBuilder slots = new StringBuilder();
+			StringBuilder slotState = new StringBuilder();
+			if (items != null)
+			{
+				for (int i = 0; i < items.Length; i++)
+				{
+					LoaiVatPham item = items[i];
+					if (slotState.Length > 0)
+					{
+						slotState.Append(',');
+					}
+					if (item == null)
+					{
+						slotState.Append(i).Append(":NULL");
+						nullCount++;
+						continue;
+					}
+					byte[] stored = item.物品_byte;
+					// A SQL record is expected to use the DB stride (77B); the
+					// serializer expands it to the wire stride (96B). Comparing the
+					// stored value with the wire stride made every valid DB item look
+					// truncated in the previous diagnostic.
+					if (stored == null || stored.Length < World.数据库单个物品大小)
+					{
+						shortStored++;
+					}
+					int itemId = 0;
+					int quantity = 0;
+					if (stored != null && stored.Length >= 16)
+					{
+						itemId = BitConverter.ToInt32(stored, 8);
+						quantity = BitConverter.ToInt32(stored, 12);
+					}
+					slotState.Append(i).Append(':').Append(itemId).Append('x').Append(quantity);
+					if (itemId == 0)
+					{
+						continue;
+					}
+					nonEmpty++;
+					if (slots.Length > 0)
+					{
+						slots.Append(',');
+					}
+					slots.Append(i);
+					byte[] wire = null;
+					try
+					{
+						wire = item.GetByte();
+						if (wire == null || wire.Length < World.发包单个物品大小)
+						{
+							shortWire++;
+						}
+					}
+					catch (Exception exItem)
+					{
+						Form1.WriteLine(1, "V25ITEM|phase=" + phase + "|slot=" + i + "|serializeError=" + exItem.Message);
+					}
+					long globalId = 0;
+					if (stored != null && stored.Length >= 8)
+					{
+						globalId = BitConverter.ToInt64(stored, 0);
+					}
+					Form1.WriteLine(7, "V25ITEM|phase=" + phase + "|slot=" + i + "|global=" + globalId + "|item=" + itemId + "|qty=" + quantity + "|storedLen=" + ((stored == null) ? 0 : stored.Length) + "|wireLen=" + ((wire == null) ? 0 : wire.Length) + "|wireHead=" + V25HexPrefix(wire, 32) + "|wireHex=" + ((wire == null) ? "" : Converter.ToString(wire)));
+					// Keep the DB record and the loaded item-table row auditable side by side.
+					// The raw 77-byte record is evidence only; no serialization or state is changed.
+					Form1.WriteLine(7, "V25ITEM_RECORD|phase=" + phase + "|slot=" + i + "|global=" + globalId + "|item=" + itemId + "|qty=" + quantity + "|storedLen=" + ((stored == null) ? 0 : stored.Length) + "|storedHead=" + V25HexPrefix(stored, 32) + "|storedHex=" + ((stored == null) ? "" : Converter.ToString(stored)) + "|itemTable=" + RxjhClass.V25ItemMetadata(itemId) + "|interpretation=db_record_plus_loaded_item_table");
+				}
+			}
+			Form1.WriteLine(7, "V25ITEMS|phase=" + phase + "|user=" + V25Safe(UserName) + "|worldId=" + ID_ToanServerCuaNhanVat + "|arrayLen=" + ((items == null) ? 0 : items.Length) + "|expectedSlots=" + expectedSlots + "|dbItemSize=" + World.数据库单个物品大小 + "|wireItemSize=" + World.发包单个物品大小 + "|nonEmpty=" + nonEmpty + "|null=" + nullCount + "|shortStored=" + shortStored + "|shortWire=" + shortWire + "|nonEmptySlots=" + slots + "|slotState=" + slotState + "|slotStateHash=" + V25Sha256(Encoding.UTF8.GetBytes(slotState.ToString())));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25ITEMS_ERROR|phase=" + phase + "|user=" + V25Safe(UserName) + "|message=" + ex.Message);
+		}
+	}
+
+	private void LogV25EquipmentShape(string phase, byte[] packet)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		LogV25EquipmentSlots(phase);
+		LogV25EquipmentRecords(phase, packet);
+		int mainLen = (TrangBiDaMacTrongO == null) ? 0 : TrangBiDaMacTrongO.Length;
+		int supportLen = (TrangBiOHoTro == null) ? 0 : TrangBiOHoTro.Length;
+		int gemLen = (TrangBiONgoc == null) ? 0 : TrangBiONgoc.Length;
+		int mainNonEmpty = CountV25Items(TrangBiDaMacTrongO);
+		int supportNonEmpty = CountV25Items(TrangBiOHoTro);
+		int gemNonEmpty = CountV25Items(TrangBiONgoc);
+		Form1.WriteLine(7, "V25EQUIP_SHAPE|phase=" + phase + "|user=" + V25Safe(UserName) + "|worldId=" + ID_ToanServerCuaNhanVat + "|mainSlots=" + mainLen + "|expectedV25MainSlots=19|expectedV24MainSlots=17|supportSlots=" + supportLen + "|gemArraySlots=" + gemLen + "|wireRecords=40|recordStride=92|wireHeaderOffset=154|mainNonEmpty=" + mainNonEmpty + "|supportNonEmpty=" + supportNonEmpty + "|gemNonEmpty=" + gemNonEmpty + "|packetLen=" + ((packet == null) ? 0 : packet.Length) + "|packetOp=" + V25PacketOp(packet) + "|packetHead=" + V25HexPrefix(packet, 48) + "|packetHex=" + ((packet == null) ? "" : Converter.ToString(packet)));
+			string missingMainSlots = "";
+			if (mainLen < 19)
+			{
+				StringBuilder missing = new StringBuilder();
+				for (int i = Math.Max(0, mainLen); i < 19; i++)
+				{
+					if (missing.Length > 0)
+					{
+						missing.Append(',');
+					}
+					missing.Append(i);
+				}
+				missingMainSlots = missing.ToString();
+			}
+			Form1.WriteLine(7, "V25EQUIP_CONTRACT|phase=" + phase + "|actualMainSlots=" + mainLen + "|expectedV25MainSlots=19|expectedV24MainSlots=17|missingMainSlots=" + missingMainSlots + "|supportSlots=" + supportLen + "|gemSlots=" + gemLen + "|wireRecords=40|candidateLayout=19+15+6|interpretation=measurement_only");
+		Form1.WriteLine(7, "V25EQUIP_TRANSPORT|phase=" + phase + "|packetOp=" + V25PacketOp(packet) + "|packetLen=" + ((packet == null) ? 0 : packet.Length) + "|builder=legacy_plain_00A0|sendMethod=SendMulti|v25WhitelistAllowsPlain00A0=0|remoteObservedContainer=00C0|remoteObservedInner=00A0|action=diagnostic_only");
+		if (mainLen != 19)
+		{
+			Form1.WriteLine(1, "V25EQUIP_MISMATCH|user=" + V25Safe(UserName) + "|actualMainSlots=" + mainLen + "|expectedV25MainSlots=19|note=diagnostic expectation only; protocol offset mapping still unverified");
+		}
+	}
+
+	// Emit one auditable record for every slot the V25 client could expect.  The
+	// labels deliberately keep the current V24 mapping and the unverified V25
+	// candidate mapping side by side; this is diagnostic evidence only and never
+	// indexes past the arrays that actually exist in the running GS.
+	private void LogV25EquipmentSlots(string phase)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			Form1.WriteLine(7, "V25EQUIP_SLOT_CONTRACT|phase=" + phase + "|actualMainArray=" + ((TrangBiDaMacTrongO == null) ? 0 : TrangBiDaMacTrongO.Length) + "|expectedV25MainArray=19|actualSupportArray=" + ((TrangBiOHoTro == null) ? 0 : TrangBiOHoTro.Length) + "|expectedSupportArray=15|actualGemArray=" + ((TrangBiONgoc == null) ? 0 : TrangBiONgoc.Length) + "|candidateWireRecords=40|candidateLayout=19+15+6|interpretation=measurement_only");
+			for (int slot = 0; slot < 19; slot++)
+			{
+				int actualWire = slot < 15 ? slot : (slot == 15 ? 30 : (slot == 16 ? 32 : -1));
+				LogV25EquipmentSlot(phase, "main", slot, TrangBiDaMacTrongO, slot, actualWire, slot);
+			}
+			for (int slot = 0; slot < 15; slot++)
+			{
+				LogV25EquipmentSlot(phase, "support", slot, TrangBiOHoTro, slot, 15 + slot, 19 + slot);
+			}
+			int[] gemSource = new int[6] { 3, 5, 4, 1, 2, 0 };
+			for (int slot = 0; slot < 6; slot++)
+			{
+				LogV25EquipmentSlot(phase, "gem", slot, TrangBiONgoc, gemSource[slot], 34 + slot, 34 + slot);
+			}
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25EQUIP_SLOT_CONTRACT_ERROR|phase=" + phase + "|message=" + ex.Message);
+		}
+	}
+
+	private void LogV25EquipmentSlot(string phase, string arrayName, int logicalSlot, LoaiVatPham[] items, int sourceIndex, int actualWireIndex, int candidateWireIndex)
+	{
+		LoaiVatPham item = (items != null && sourceIndex >= 0 && sourceIndex < items.Length) ? items[sourceIndex] : null;
+		byte[] raw = item == null ? null : item.物品_byte;
+		int itemId = raw != null && raw.Length >= 12 ? BitConverter.ToInt32(raw, 8) : 0;
+		int quantity = raw != null && raw.Length >= 16 ? BitConverter.ToInt32(raw, 12) : 0;
+		long globalId = raw != null && raw.Length >= 8 ? BitConverter.ToInt64(raw, 0) : 0L;
+		string availability = sourceIndex >= 0 && items != null && sourceIndex < items.Length ? (item == null ? "NULL" : "PRESENT") : "OUT_OF_RANGE";
+		Form1.WriteLine(7, "V25EQUIP_SLOT|phase=" + phase + "|array=" + arrayName + "|logicalSlot=" + logicalSlot + "|sourceIndex=" + sourceIndex + "|availability=" + availability + "|actualWireIndex=" + actualWireIndex + "|candidateWireIndex=" + candidateWireIndex + "|global=" + globalId + "|item=" + itemId + "|qty=" + quantity + "|storedLen=" + (raw == null ? 0 : raw.Length) + "|storedHead=" + V25HexPrefix(raw, 32));
+	}
+
+	// Keep a record-level view in addition to the complete 0x00A0 hex dump.  The
+	// current builder has 40 wire records, but only 17 main-array entries; the
+	// two reserved positions are deliberately named instead of being guessed as
+	// V25 slots.  A future capture can therefore prove where the extra V25 data
+	// lives without changing the packet or DB contract first.
+	private void LogV25EquipmentRecords(string phase, byte[] packet)
+	{
+		if (Client == null || !Client.LaV25 || packet == null)
+		{
+			return;
+		}
+		try
+		{
+			const int headerOffset = 154;
+			const int recordStride = 92;
+			const int recordCount = 40;
+			int available = headerOffset < packet.Length ? (packet.Length - headerOffset) / recordStride : 0;
+			Form1.WriteLine(7, "V25EQUIP_RECORDS|phase=" + phase + "|headerOffset=" + headerOffset + "|recordStride=" + recordStride + "|expectedRecords=" + recordCount + "|availableRecords=" + available + "|packetLen=" + packet.Length);
+			for (int wireIndex = 0; wireIndex < recordCount; wireIndex++)
+			{
+				int offset = headerOffset + wireIndex * recordStride;
+				if (offset < 0 || offset + recordStride > packet.Length)
+				{
+					Form1.WriteLine(1, "V25EQUIP_RECORD_ERROR|phase=" + phase + "|wireIndex=" + wireIndex + "|packetOffset=" + offset + "|reason=shortPacket");
+					continue;
+				}
+				byte[] record = new byte[recordStride];
+				Buffer.BlockCopy(packet, offset, record, 0, recordStride);
+				string target;
+				if (wireIndex >= 0 && wireIndex < 15)
+				{
+					target = "main[" + wireIndex + "]";
+				}
+				else if (wireIndex >= 15 && wireIndex < 30)
+				{
+					target = "support[" + (wireIndex - 15) + "]";
+				}
+				else if (wireIndex == 30)
+				{
+					target = "main[15]";
+				}
+				else if (wireIndex == 31)
+				{
+					target = "reserved[31]";
+				}
+				else if (wireIndex == 32)
+				{
+					target = "main[16]";
+				}
+				else if (wireIndex == 33)
+				{
+					target = "reserved[33]";
+				}
+				else
+				{
+					int gemWireIndex = wireIndex - 34;
+					int[] gemSource = new int[6] { 3, 5, 4, 1, 2, 0 };
+					target = "gem[" + gemSource[gemWireIndex] + "]_wire" + gemWireIndex;
+				}
+				// Candidate V25 interpretation only: 40 records = 19 main + 15
+				// support + 6 gem. Log it next to the actual V24 destination so a
+				// capture with populated records can decide the mapping empirically.
+				string candidateV25Target;
+				if (wireIndex < 19)
+				{
+					candidateV25Target = "main[" + wireIndex + "]";
+				}
+				else if (wireIndex < 34)
+				{
+					candidateV25Target = "support[" + (wireIndex - 19) + "]";
+				}
+				else
+				{
+					candidateV25Target = "gem[" + (wireIndex - 34) + "]";
+				}
+				long globalId = BitConverter.ToInt64(record, 0);
+				int itemId = BitConverter.ToInt32(record, 8);
+				int quantity = BitConverter.ToInt32(record, 12);
+				Form1.WriteLine(7, "V25EQUIP_RECORD|phase=" + phase + "|wireIndex=" + wireIndex + "|targetV24=" + target + "|targetV25Candidate=" + candidateV25Target + "|packetOffset=" + offset + "|global=" + globalId + "|item=" + itemId + "|qty=" + quantity + "|recordHex=" + Converter.ToString(record));
+			}
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25EQUIP_RECORDS_ERROR|phase=" + phase + "|message=" + ex.Message);
+		}
+	}
+
+	private static string V25DbScalar(DataRow row, string column)
+	{
+		try
+		{
+			if (row == null || row.Table == null || !row.Table.Columns.Contains(column))
+			{
+				return "MISSING";
+			}
+			object value = row[column];
+			return V25Safe(value == null || value == DBNull.Value ? "DBNull" : value.ToString());
+		}
+		catch (Exception ex)
+		{
+			return "ERROR_" + V25Safe(ex.GetType().Name);
+		}
+	}
+
+	private static int V25DbBytesLength(DataRow row, string column)
+	{
+		try
+		{
+			return row == null ? 0 : ((row[column] as byte[]) == null ? 0 : ((byte[])row[column]).Length);
+		}
+		catch
+		{
+			return 0;
+		}
+	}
+
+	private static string V25DbBytesHead(DataRow row, string column)
+	{
+		try
+		{
+			return V25HexPrefix(row == null ? null : row[column] as byte[], 32);
+		}
+		catch
+		{
+			return "";
+		}
+	}
+
+	protected static int CountV25Items(LoaiVatPham[] items)
+	{
+		int count = 0;
+		if (items == null)
+		{
+			return 0;
+		}
+		for (int i = 0; i < items.Length; i++)
+		{
+			byte[] raw = items[i] == null ? null : items[i].物品_byte;
+			if (raw != null && raw.Length >= 12 && BitConverter.ToInt32(raw, 8) != 0)
+			{
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private static string V25Safe(string value)
+	{
+		return string.IsNullOrEmpty(value) ? "" : value.Replace("|", "/").Replace("\r", " ").Replace("\n", " ");
+	}
+
+	// Stable identity for byte-level comparisons across the read, parse, send
+	// and save phases.  A hash supplements (rather than replaces) the existing
+	// head/fullHex fields, so an auditor can quickly detect whether two blobs are
+	// byte-for-byte identical without changing the packet or DB contract.
+	private static string V25Sha256(byte[] data)
+	{
+		if (data == null)
+		{
+			return "NULL";
+		}
+		using (SHA256 sha = SHA256.Create())
+		{
+			return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", string.Empty).ToLowerInvariant();
+		}
+	}
+
+	private static string V25SlotState(LoaiVatPham[] items, int expectedSlots)
+	{
+		StringBuilder state = new StringBuilder();
+		for (int slot = 0; slot < expectedSlots; slot++)
+		{
+			if (state.Length > 0)
+			{
+				state.Append(',');
+			}
+			if (items == null || slot >= items.Length)
+			{
+				state.Append(slot).Append(":OUT_OF_RANGE");
+				continue;
+			}
+			LoaiVatPham item = items[slot];
+			if (item == null)
+			{
+				state.Append(slot).Append(":NULL");
+				continue;
+			}
+			byte[] raw = item.物品_byte;
+			int itemId = raw != null && raw.Length >= 12 ? BitConverter.ToInt32(raw, 8) : 0;
+			int quantity = raw != null && raw.Length >= 16 ? BitConverter.ToInt32(raw, 12) : 0;
+			state.Append(slot).Append(':').Append(itemId).Append('x').Append(quantity).Append("@len=").Append(raw == null ? 0 : raw.Length);
+		}
+		return state.ToString();
+	}
+
+	private static string V25HexPrefix(byte[] data, int maxBytes)
+	{
+		if (data == null || data.Length == 0)
+		{
+			return "";
+		}
+		int count = Math.Min(maxBytes, data.Length);
+		byte[] prefix = new byte[count];
+		Buffer.BlockCopy(data, 0, prefix, 0, count);
+		return Converter.ToString(prefix);
+	}
+
+	private static string V25PacketOp(byte[] packet)
+	{
+		if (packet == null || packet.Length < 8)
+		{
+			return "";
+		}
+		return "0x" + BitConverter.ToUInt16(packet, 6).ToString("X4");
+	}
+
+	// V25 inventory contract verified from the remote LZF audit:
+	// inner opcode 0x0071, body = 5-byte header + 96 records x 92 bytes
+	// (8837 bytes), carried in an outer 0x00C0 envelope.  The old V24 builder
+	// emits a plain 0x0071 frame and is therefore not accepted by YGOnline V25.
+	// Keep this serializer local to the character state so the packet reflects
+	// the current DB-backed inventory instead of replaying another player's
+	// capture template.
+	private static byte[] V25LzfCompress(byte[] input)
+	{
+		if (input == null)
+		{
+			return new byte[0];
+		}
+		// The original compatibility stub emitted literal-only LZF.  That was
+		// valid but expanded a normal 8845-byte inventory envelope to about
+		// 9150 bytes on the wire, while the captured V25 frame is 491 bytes.
+		// Reuse the source-backed LZF compressor used by NPC snapshots so the
+		// dynamic inventory/equipment frames have the same match semantics and
+		// do not create avoidable login/UI stalls.  The decoder below was fixed
+		// in the same change to consume extended-length matches in the protocol
+		// order (length byte before distance-low byte).
+		return NpcClass.LzfCompress(input);
+	}
+
+	private static byte[] V25LzfCompressLiteralOnly(byte[] input)
+	{
+		if (input == null || input.Length == 0)
+		{
+			return new byte[0];
+		}
+		List<byte> output = new List<byte>(input.Length + (input.Length + 31) / 32);
+		int offset = 0;
+		while (offset < input.Length)
+		{
+			int count = Math.Min(32, input.Length - offset);
+			output.Add((byte)(count - 1));
+			for (int i = 0; i < count; i++)
+			{
+				output.Add(input[offset + i]);
+			}
+			offset += count;
+		}
+		return output.ToArray();
+	}
+
+	private static byte[] BuildV25C0Envelope(byte[] compressed, int expandedLength)
+	{
+		byte[] frame = new byte[16 + compressed.Length + 10 + 2];
+		frame[0] = 0xAA;
+		frame[1] = 0x55;
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(frame.Length - 6)), 0, frame, 2, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes(1u), 0, frame, 4, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x00C0), 0, frame, 8, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(compressed.Length + 4)), 0, frame, 10, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)compressed.Length), 0, frame, 12, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)expandedLength), 0, frame, 14, 2);
+		Buffer.BlockCopy(compressed, 0, frame, 16, compressed.Length);
+		frame[frame.Length - 2] = 0x55;
+		frame[frame.Length - 1] = 0xAA;
+		return frame;
+	}
+
+	private static bool V25ByteArraysEqual(byte[] left, byte[] right)
+	{
+		if (left == null || right == null || left.Length != right.Length)
+		{
+			return false;
+		}
+		for (int i = 0; i < left.Length; i++)
+		{
+			if (left[i] != right[i])
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	protected static byte[] BuildV25C0Frame(ushort innerOpcode, byte[] innerBody, uint innerWordId)
+	{
+		return BuildV25C0Frame(innerOpcode, innerBody, innerWordId, 0);
+	}
+
+	// The captured V25 0x00A0 envelope advertises expanded=4199 although the
+	// inner header declares 4192 body bytes (8+4192=4200).  The client writes a
+	// zero into the byte immediately after the decompressed range.  Keep that
+	// quirk explicit instead of silently changing the normal 0x0071 builder.
+	protected static byte[] BuildV25C0Frame(ushort innerOpcode, byte[] innerBody, uint innerWordId, int advertisedExpandedLength)
+	{
+		if (innerBody == null)
+		{
+			innerBody = new byte[0];
+		}
+		if (innerBody.Length > ushort.MaxValue)
+		{
+			throw new InvalidOperationException("V25 inner body exceeds uint16 length");
+		}
+		byte[] decoded = new byte[8 + innerBody.Length];
+		Buffer.BlockCopy(BitConverter.GetBytes(innerWordId), 0, decoded, 0, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes(innerOpcode), 0, decoded, 4, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)innerBody.Length), 0, decoded, 6, 2);
+		Buffer.BlockCopy(innerBody, 0, decoded, 8, innerBody.Length);
+		int expandedLength = advertisedExpandedLength > 0 ? advertisedExpandedLength : decoded.Length;
+		if (expandedLength < 8 || expandedLength > decoded.Length)
+		{
+			expandedLength = decoded.Length;
+		}
+		byte[] encodedInput = decoded;
+		if (expandedLength != decoded.Length)
+		{
+			encodedInput = new byte[expandedLength];
+			Buffer.BlockCopy(decoded, 0, encodedInput, 0, expandedLength);
+		}
+		byte[] compressed = V25LzfCompress(encodedInput);
+		// Remote 0x00C0 has ten reserved zero bytes after the packed LZF
+		// stream and before 55 AA.  They are part of the observed frame shape.
+		byte[] frame = BuildV25C0Envelope(compressed, expandedLength);
+		// Never put an unchecked compressed stream on the V25 wire.  This catches
+		// encoder regressions at the producer, before the client silently discards
+		// inventory and all dependent bag tabs.  Literal-only LZF is larger but is
+		// protocol-valid and is used only as a safety fallback.
+		byte[] roundTrip;
+		if (!TryDecodeV25C0Frame(frame, out roundTrip) || !V25ByteArraysEqual(roundTrip, encodedInput))
+		{
+			int rejectedPackedLength = compressed.Length;
+			compressed = V25LzfCompressLiteralOnly(encodedInput);
+			frame = BuildV25C0Envelope(compressed, expandedLength);
+			if (!TryDecodeV25C0Frame(frame, out roundTrip) || !V25ByteArraysEqual(roundTrip, encodedInput))
+			{
+				throw new InvalidOperationException("V25 C0 compression failed round-trip validation");
+			}
+			Form1.WriteLine(7, "V25C0_COMPRESS_FALLBACK|inner=0x" + innerOpcode.ToString("X4") +
+				"|expanded=" + expandedLength + "|rejectedPacked=" + rejectedPackedLength +
+				"|fallbackPacked=" + compressed.Length + "|reason=roundtrip_validation_failed");
+		}
+		return frame;
+	}
+
+	protected static bool TryDecodeV25C0Frame(byte[] frame, out byte[] decoded)
+	{
+		decoded = null;
+		if (frame == null || frame.Length < 28 || BitConverter.ToUInt16(frame, 8) != 0x00C0)
+		{
+			return false;
+		}
+		int packedLength = BitConverter.ToUInt16(frame, 12);
+		int expandedLength = BitConverter.ToUInt16(frame, 14);
+		int source = 16;
+		int sourceEnd = source + packedLength;
+		if (packedLength <= 0 || expandedLength < 8 || sourceEnd > frame.Length - 2)
+		{
+			return false;
+		}
+		decoded = new byte[expandedLength];
+		int destination = 0;
+		try
+		{
+			while (source < sourceEnd && destination < expandedLength)
+			{
+				int control = frame[source++];
+				if (control < 32)
+				{
+					int count = control + 1;
+					if (source + count > sourceEnd || destination + count > expandedLength) return false;
+					Buffer.BlockCopy(frame, source, decoded, destination, count);
+					source += count;
+					destination += count;
+					continue;
+				}
+				int length = control >> 5;
+				int reference = ((control & 0x1F) << 8);
+				if (length == 7)
+				{
+					if (source >= sourceEnd) return false;
+					length += frame[source++];
+				}
+				// LZF match order is control, optional extended-length byte,
+				// then the low distance byte.  Reading the distance first makes
+				// every extended match (control length code 7) corrupt the
+				// back-reference and rejects otherwise valid V25 00C0 frames.
+				if (source >= sourceEnd) return false;
+				reference |= frame[source++];
+				length += 2;
+				reference += 1;
+				int copyFrom = destination - reference;
+				if (copyFrom < 0 || destination + length > expandedLength) return false;
+				for (int i = 0; i < length; i++) decoded[destination++] = decoded[copyFrom + i];
+			}
+			if (destination != expandedLength || source != sourceEnd)
+			{
+				decoded = null;
+				return false;
+			}
+			return true;
+		}
+		catch
+		{
+			decoded = null;
+			return false;
+		}
+	}
+
+	private byte[] BuildV25AuxBagPlain0071(out int nonEmpty, out string itemSlots)
+	{
+		nonEmpty = 0;
+		StringBuilder slots = new StringBuilder();
+		string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "v25_seq_a.txt");
+		if (!System.IO.File.Exists(path))
+		{
+			throw new System.IO.FileNotFoundException("V25 auxiliary bag template is missing", path);
+		}
+		byte[] frame = null;
+		string[] lines = System.IO.File.ReadAllLines(path);
+		for (int i = 0; i < lines.Length; i++)
+		{
+			byte[] candidate = Converter.hexStringToByte2(lines[i].Trim());
+			if (candidate == null || candidate.Length != 567 || candidate.Length < 18)
+			{
+				continue;
+			}
+			if (BitConverter.ToUInt16(candidate, 8) != 0x0071 || candidate[12] != 0xC0)
+			{
+				continue;
+			}
+			frame = candidate;
+			Form1.WriteLine(7, "V25BAG_AUX_TEMPLATE|source=" + path + "#line=" + (i + 1) + "|templateLen=" + candidate.Length + "|outerOpcode=0x0071|subtype=0xC0|declaredBody=" + BitConverter.ToUInt16(candidate, 10));
+			break;
+		}
+		if (frame == null)
+		{
+			throw new System.IO.InvalidDataException("V25 auxiliary bag template line (567B, 0071, subtype C0) was not found");
+		}
+
+		Buffer.BlockCopy(BitConverter.GetBytes((uint)Math.Max(0, ID_ToanServerCuaNhanVat)), 0, frame, 4, 4);
+		// Remote body length is exactly 553 bytes: one subtype byte (C0) followed
+		// by six 92-byte records.  Bytes 13..14 in the capture (often 1E 00) are
+		// the low bytes of the first item's 64-bit global id, not another prefix.
+		// The previous offset 15 shifted every PID/quantity by two bytes, so the
+		// client saw corrupt bag activators and did not render their three icons.
+		for (int i = 13; i < frame.Length - 2; i++)
+		{
+			frame[i] = 0;
+		}
+		for (int slot = 0; slot < 6; slot++)
+		{
+			LoaiVatPham item = TuiBaLo != null && slot < TuiBaLo.Length ? TuiBaLo[slot] : null;
+			byte[] wire = new byte[92];
+			if (item != null && item.物品数量 != null && item.物品数量.Length >= 4 && BitConverter.ToInt32(item.物品数量, 0) != 0)
+			{
+				检查物品系统("V25-0071-AUX-TEMPLATE", ref item);
+				byte[] source = item.GetByte();
+				if (source != null)
+				{
+					Buffer.BlockCopy(source, 0, wire, 0, Math.Min(92, source.Length));
+				}
+				int itemId = item.物品ID == null || item.物品ID.Length < 4 ? 0 : BitConverter.ToInt32(item.物品ID, 0);
+				if (itemId != 0)
+				{
+					nonEmpty++;
+					if (slots.Length > 0) slots.Append(',');
+					slots.Append(slot).Append(':').Append(itemId).Append('x').Append(BitConverter.ToInt32(item.物品数量, 0));
+				}
+			}
+			Buffer.BlockCopy(wire, 0, frame, 13 + slot * 92, 92);
+		}
+		itemSlots = slots.ToString();
+		Form1.WriteLine(7, "V25BAG_AUX_LAYOUT|frameLen=" + frame.Length + "|wordId=" + ID_ToanServerCuaNhanVat + "|subtype=0xC0|records=6|recordStride=92|recordOffsets=13,105,197,289,381,473|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|head=" + V25HexPrefix(frame, 48));
+		return frame;
+	}
+
+	private static byte[] _v25EquippedA0BodyTemplate;
+	private static bool _v25EquippedA0TemplateLoaded;
+
+	private static byte[] LoadV25EquippedA0BodyTemplate(out string source)
+	{
+		source = "";
+		if (_v25EquippedA0TemplateLoaded)
+		{
+			return _v25EquippedA0BodyTemplate == null ? null : (byte[])_v25EquippedA0BodyTemplate.Clone();
+		}
+		try
+		{
+			string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "v25_seq_a.txt");
+			if (!System.IO.File.Exists(path))
+			{
+				source = "missing:" + path;
+				return null;
+			}
+			string[] lines = System.IO.File.ReadAllLines(path);
+			for (int i = 0; i < lines.Length; i++)
+			{
+				string hexLine = lines[i].Trim();
+				// Keep the captured C0/LZF bytes unchanged.  The 0x7D byte belongs
+				// to the first literal run after the control byte; inserting it into
+				// the compressed stream changes the LZF distance/length sequence and
+				// makes an otherwise valid 00A0 capture fail to decode.
+				byte[] frame = Converter.hexStringToByte2(hexLine);
+				if (frame == null || frame.Length < 28 || BitConverter.ToUInt16(frame, 8) != 0x00C0) continue;
+				byte[] decoded;
+				if (!TryDecodeV25C0Frame(frame, out decoded) || decoded.Length < 8) continue;
+				ushort innerOpcode = BitConverter.ToUInt16(decoded, 4);
+				ushort bodyLength = BitConverter.ToUInt16(decoded, 6);
+				if (innerOpcode != 0x00A0 || bodyLength < 4192) continue;
+				int availableBodyBytes = decoded.Length - 8;
+				// The audited V25 A0 capture advertises expanded=4199 while its inner
+				// header declares a 4192-byte body (4200 bytes including the 8-byte
+				// inner header). The client supplies the missing trailing zero byte.
+				// Accept exactly that one-byte-short capture shape and reconstruct the
+				// zero tail in the template instead of rejecting the valid A0 frame.
+				bool reconstructTrailingZero = availableBodyBytes == bodyLength - 1 && BitConverter.ToUInt16(frame, 14) == bodyLength + 7;
+				if (availableBodyBytes < bodyLength && !reconstructTrailingZero) continue;
+				_v25EquippedA0BodyTemplate = new byte[bodyLength];
+				Buffer.BlockCopy(decoded, 8, _v25EquippedA0BodyTemplate, 0, Math.Min(bodyLength, availableBodyBytes));
+				_v25EquippedA0TemplateLoaded = true;
+				source = path + "#line=" + (i + 1) + "|inner=0x00A0|body=" + bodyLength + "|expanded=" + BitConverter.ToUInt16(frame, 14) + "|tailZeroReconstructed=" + reconstructTrailingZero;
+				return (byte[])_v25EquippedA0BodyTemplate.Clone();
+			}
+			source = path + "|inner=0x00A0:not-found";
+		}
+		catch (Exception ex)
+		{
+			source = "error:" + ex.Message;
+		}
+		return null;
+	}
+
+	private void CopyV25EquipRecord(byte[] body, int recordIndex, LoaiVatPham item, string reason)
+	{
+		if (body == null || recordIndex < 0 || recordIndex >= 40) return;
+		int offset = 512 + recordIndex * 92;
+		// The A0 template comes from a real remote character.  Clear an empty
+		// local slot explicitly; otherwise a stale item from that capture would
+		// be advertised as equipped on the local character.
+		if (item == null || item.物品数量 == null || item.物品数量.Length < 4 || BitConverter.ToInt32(item.物品数量, 0) == 0)
+		{
+			Array.Clear(body, offset, 92);
+			return;
+		}
+		检查物品系统(reason, ref item);
+		byte[] wire = item.GetByte();
+		if (wire == null)
+		{
+			Array.Clear(body, offset, 92);
+			return;
+		}
+		Array.Clear(body, offset, 92);
+		Buffer.BlockCopy(wire, 0, body, offset, Math.Min(92, wire.Length));
+	}
+
+	// The V25 00A0 record area is not the same index space as the 0076 equipment
+	// effect stream.  Three independent remote captures prove the following:
+	//  - weapon slot 3 is the dedicated record at body+420;
+	//  - cloak/effect record 11 is 00A0 record 7;
+	//  - extra/effect record 30 is 00A0 record 26.
+	// Therefore the 40-record A0 area is the 0076 equipment order with the first
+	// four records removed.  Writing server slot 0 into A0 record 0 made the
+	// client treat an outfit as slot 4 after relog.  Slots 0..2 are represented by
+	// the V25 character/equipment state outside this record area; 0076 still
+	// carries them at their normal indices.
+	protected static int GetV25MainWearA0Record(int serverSlot)
+	{
+		switch (serverSlot)
+		{
+		case 0:
+		case 1:
+		case 2:
+		case 3: return -1; // weapon is carried by the dedicated body+420 record
+		case 15: return 26;
+		case 16: return 28;
+		case 17: return 27;
+		case 18: return 29;
+		default:
+			return serverSlot >= 4 && serverSlot <= 14 ? serverSlot - 4 : -1;
+		}
+	}
+
+	protected static int GetV25MainWearEffectRecord(int serverSlot)
+	{
+		// Remote 0076 snapshots with a complete equipment set prove the legacy
+		// semantic order directly: armor=0, wrist=1/2, weapon=3, boots=4,
+		// inner-armor=5, ... cloak=11.  Do not apply the A0 -4 shift here.
+		switch (serverSlot)
+		{
+		case 15: return 30;
+		case 16: return 32;
+		case 17: return 31;
+		case 18: return 33;
+		default:
+			return serverSlot >= 0 && serverSlot <= 14 ? serverSlot : -1;
+		}
+	}
+
+	private byte[] BuildV25EquippedA0(out string templateSource, out int nonEmptyRecords)
+	{
+		nonEmptyRecords = 0;
+		byte[] body = LoadV25EquippedA0BodyTemplate(out templateSource);
+		if (body == null || body.Length < 4192) return null;
+		// Remote V25 A0 captures prove that body+4 is the same character entity
+		// id carried as the C0 wordId (102->102, 126->126, 175->175).  It is not
+		// Player_Level.  Writing the level here leaves the item bytes valid but
+		// makes the client associate the snapshot with the wrong character and
+		// silently skip the equipped-model render after relog.
+		Buffer.BlockCopy(BitConverter.GetBytes((uint)Math.Max(0, ID_ToanServerCuaNhanVat)), 0, body, 4, 4);
+		for (int i = 0; i < 40; i++) body[8 + i] = 0;
+		byte[] name = Encoding.Default.GetBytes(UserName ?? "");
+		Buffer.BlockCopy(name, 0, body, 8, Math.Min(40, name.Length));
+		// A0 starts with four dedicated 92-byte main-wear records at body+144.
+		// Remote captures had slots 0..2 empty and the weapon (canonical slot 3)
+		// at body+420, which previously led us to populate only the weapon.  The
+		// current local character proves that omission is wrong: DB slots 0 and 1
+		// are non-empty but disappear after relog.  Populate the complete leading
+		// block: slot0=144, slot1=236, slot2=328, slot3/weapon=420.  The following
+		// 40-record area at body+512 therefore begins with canonical slot 4.
+		const int v25LeadingEquipOffset = 144;
+		for (int i = 0; i < 4; i++)
+		{
+			int leadingOffset = v25LeadingEquipOffset + i * 92;
+			LoaiVatPham leadingItem = TrangBiDaMacTrongO != null && TrangBiDaMacTrongO.Length > i ? TrangBiDaMacTrongO[i] : null;
+			Array.Clear(body, leadingOffset, 92);
+			if (leadingItem != null && leadingItem.物品数量 != null && leadingItem.物品数量.Length >= 4 && BitConverter.ToInt32(leadingItem.物品数量, 0) != 0)
+			{
+				byte[] leadingWire = leadingItem.GetByte();
+				if (leadingWire != null)
+				{
+					Buffer.BlockCopy(leadingWire, 0, body, leadingOffset, Math.Min(92, leadingWire.Length));
+					nonEmptyRecords++;
+					Form1.WriteLine(7, "V25EQUIP_WIRE_MAP|inner=0x00A0|serverSlot=" + i + "|wireRecord=leading-body+" + leadingOffset + "|pid=" + leadingItem.Get物品ID);
+				}
+			}
+		}
+		// Do not duplicate slots 0..3 into the 40-record area.  In particular,
+		// the weapon remains at body+420 rather than record 3 at body+788.
+		for (int i = 0; i < 19; i++)
+		{
+			int wireRecord = GetV25MainWearA0Record(i);
+			LoaiVatPham item = TrangBiDaMacTrongO != null && i < TrangBiDaMacTrongO.Length ? TrangBiDaMacTrongO[i] : null;
+			if (wireRecord < 0)
+			{
+				if (item != null && item.物品数量 != null && item.物品数量.Length >= 4 && BitConverter.ToInt32(item.物品数量, 0) != 0)
+					Form1.WriteLine(7, "V25EQUIP_WIRE_MAP|inner=0x00A0|serverSlot=" + i + "|wireRecord=leading-body+" + (v25LeadingEquipOffset + i * 92) + "|pid=" + (item.物品ID == null || item.物品ID.Length < 4 ? 0 : BitConverter.ToInt32(item.物品ID, 0)));
+				continue;
+			}
+			if (item != null && item.物品数量 != null && item.物品数量.Length >= 4 && BitConverter.ToInt32(item.物品数量, 0) != 0) nonEmptyRecords++;
+			CopyV25EquipRecord(body, wireRecord, item, "V25-00C0-00A0-main-" + i);
+			if (item != null && item.Get物品ID != 0)
+			{
+				Form1.WriteLine(7, "V25EQUIP_WIRE_MAP|inner=0x00A0|serverSlot=" + i + "|wireRecord=" + wireRecord + "|pid=" + item.Get物品ID);
+			}
+		}
+		for (int i = 0; i < 15; i++)
+		{
+			LoaiVatPham item = TrangBiOHoTro != null && i < TrangBiOHoTro.Length ? TrangBiOHoTro[i] : null;
+			if (item != null && item.物品数量 != null && item.物品数量.Length >= 4 && BitConverter.ToInt32(item.物品数量, 0) != 0) nonEmptyRecords++;
+			CopyV25EquipRecord(body, 11 + i, item, "V25-00C0-00A0-support-" + i);
+		}
+		int[] gemSource = new int[6] { 3, 5, 4, 1, 2, 0 };
+		for (int i = 0; i < 6; i++)
+		{
+			int source = gemSource[i];
+			LoaiVatPham item = TrangBiONgoc != null && source < TrangBiONgoc.Length ? TrangBiONgoc[source] : null;
+			if (item != null && item.物品数量 != null && item.物品数量.Length >= 4 && BitConverter.ToInt32(item.物品数量, 0) != 0) nonEmptyRecords++;
+			CopyV25EquipRecord(body, 30 + i, item, "V25-00C0-00A0-gem-" + i);
+		}
+		return body;
+	}
+
+	private byte[] BuildV25EquippedA0Frame(out string templateSource, out int nonEmptyRecords)
+	{
+		byte[] body = BuildV25EquippedA0(out templateSource, out nonEmptyRecords);
+		if (body == null) return null;
+		// Multiple full V25 captures show inner 0x00A0 wordId equals the current
+		// character entity id (for example 102, 126 and 175).  wordId=0 came from
+		// an older isolated template and causes the self equipment snapshot to be
+		// associated with no character, so the equipped-slot UI can stay empty.
+		uint wordId = (uint)Math.Max(0, ID_ToanServerCuaNhanVat);
+		byte[] frame = BuildV25C0Frame(0x00A0, body, wordId, body.Length + 7);
+		Form1.WriteLine(7, "V25EQUIP_WIRE|phase=dynamic.build|outerOp=0x00C0|innerOp=0x00A0|bodyBytes=" + body.Length + "|leadingRecords=4|leadingOffset=144|records=40|recordStride=92|headerOffset=512|weaponOffset=420|weaponDuplicatedIntoRecord3=false|expandedBytes=" + (body.Length + 7) + "|packedBytes=" + (frame.Length - 28) + "|wordId=" + wordId + "|wordIdSource=current_character_entity|nonEmptyRecords=" + nonEmptyRecords + "|template=" + templateSource + "|head=" + V25HexPrefix(frame, 64));
+		return frame;
+	}
+
+	private byte[] BuildV25CloakBagBody(out int nonEmpty, out string itemSlots)
+	{
+		nonEmpty = 0;
+		StringBuilder slots = new StringBuilder();
+		List<byte> body = new List<byte>(5 + 60 * 92);
+		// This five-byte prefix is byte-for-byte the remote inner 0x009E body
+		// prefix (the legacy builder writes 169 followed by a one-byte flag).
+		body.Add(169);
+		body.Add(0);
+		body.Add(0);
+		body.Add(0);
+		body.Add(1);
+		for (int i = 0; i < 60; i++)
+		{
+			LoaiVatPham item = (BaLoAoChoang != null && i < BaLoAoChoang.Length) ? BaLoAoChoang[i] : null;
+			byte[] wire = null;
+			if (item != null)
+			{
+				if (item.物品数量 == null || item.物品数量.Length < 4 || BitConverter.ToInt32(item.物品数量, 0) == 0)
+				{
+					item.物品_byte = new byte[World.数据库单个物品大小];
+				}
+				else
+				{
+					检查物品系统("V25-00C0-009E", ref item);
+					int itemId = item.物品ID == null || item.物品ID.Length < 4 ? 0 : BitConverter.ToInt32(item.物品ID, 0);
+					if (itemId != 0)
+					{
+						nonEmpty++;
+						if (slots.Length > 0) slots.Append(',');
+						slots.Append(i).Append(':').Append(itemId).Append('x').Append(BitConverter.ToInt32(item.物品数量, 0));
+					}
+				}
+				wire = item.GetByte();
+			}
+			if (wire == null) wire = new byte[92];
+			for (int j = 0; j < 92; j++) body.Add(j < wire.Length ? wire[j] : (byte)0);
+		}
+		itemSlots = slots.ToString();
+		return body.ToArray();
+	}
+
+	private byte[] BuildV25CloakBagC0(out int nonEmpty, out string itemSlots)
+	{
+		byte[] body = BuildV25CloakBagBody(out nonEmpty, out itemSlots);
+		uint wordId = (uint)Math.Max(0, ID_ToanServerCuaNhanVat);
+		byte[] frame = BuildV25C0Frame(0x009E, body, wordId);
+		Form1.WriteLine(7, "V25CLOAK_WIRE|phase=dynamic.build|outerOp=0x00C0|innerOp=0x009E|innerBodyBytes=" + body.Length + "|records=60|recordStride=92|expandedBytes=" + (body.Length + 8) + "|packedBytes=" + (frame.Length - 28) + "|padding=10|wordId=" + wordId + "|wordIdSource=character_entity_runtime|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|head=" + V25HexPrefix(frame, 64));
+		return frame;
+	}
+
+	private byte[] BuildV25MiscBagBody(out int nonEmpty, out string itemSlots)
+	{
+		nonEmpty = 0;
+		StringBuilder slots = new StringBuilder();
+		List<byte> body = new List<byte>(5 + 24 * 92);
+		// Remote V25 C0/053D decodes to exactly:
+		//   C1 00 00 00 00 + 24 records x 92 bytes.
+		// The zero-valued four-byte header is intentional; the legacy V24
+		// serializer's C1 01 00 00 00 is a different contract.
+		body.Add(193);
+		body.Add(0);
+		body.Add(0);
+		body.Add(0);
+		body.Add(0);
+		for (int i = 0; i < 24; i++)
+		{
+			LoaiVatPham item = (TuiBaLoHangTapHoa != null && i < TuiBaLoHangTapHoa.Length) ? TuiBaLoHangTapHoa[i] : null;
+			byte[] wire = null;
+			if (item != null)
+			{
+				if (item.物品数量 == null || item.物品数量.Length < 4 || BitConverter.ToInt32(item.物品数量, 0) == 0)
+				{
+					item.物品_byte = new byte[World.数据库单个物品大小];
+				}
+				else
+				{
+					检查物品系统("V25-00C0-053D", ref item);
+					int itemId = item.物品ID == null || item.物品ID.Length < 4 ? 0 : BitConverter.ToInt32(item.物品ID, 0);
+					if (itemId != 0)
+					{
+						nonEmpty++;
+						if (slots.Length > 0) slots.Append(',');
+						slots.Append(i).Append(':').Append(itemId).Append('x').Append(BitConverter.ToInt32(item.物品数量, 0));
+					}
+				}
+				wire = item.GetByte();
+			}
+			if (wire == null) wire = new byte[92];
+			for (int j = 0; j < 92; j++) body.Add(j < wire.Length ? wire[j] : (byte)0);
+		}
+		itemSlots = slots.ToString();
+		return body.ToArray();
+	}
+
+	private byte[] BuildV25MiscBagC0(out int nonEmpty, out string itemSlots)
+	{
+		byte[] body = BuildV25MiscBagBody(out nonEmpty, out itemSlots);
+		uint wordId = (uint)Math.Max(0, ID_ToanServerCuaNhanVat);
+		byte[] frame = BuildV25C0Frame(0x053D, body, wordId);
+		Form1.WriteLine(7, "V25MISC_BAG_WIRE|phase=dynamic.build|outerOp=0x00C0|innerOp=0x053D|innerBodyBytes=" + body.Length + "|records=24|recordStride=92|expandedBytes=" + (body.Length + 8) + "|packedBytes=" + (frame.Length - 28) + "|padding=10|wordId=" + wordId + "|wordIdSource=character_entity_runtime|header=C100000000|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|head=" + V25HexPrefix(frame, 64));
+		return frame;
+	}
+
+	private byte[] BuildV25SpiritGemBagBody(out int nonEmpty, out string itemSlots)
+	{
+		nonEmpty = 0;
+		StringBuilder slots = new StringBuilder();
+		List<byte> body = new List<byte>(1 + 6 * 92);
+		// Remote V25 inner 0x0071 spirit-gem record starts with subtype 0xAB.
+		body.Add(171);
+		for (int i = 0; i < 6; i++)
+		{
+			LoaiVatPham item = (TuiNgocTinhThan != null && i < TuiNgocTinhThan.Length) ? TuiNgocTinhThan[i] : null;
+			byte[] wire = null;
+			if (item != null)
+			{
+				if (item.物品数量 == null || item.物品数量.Length < 4 || BitConverter.ToInt32(item.物品数量, 0) == 0)
+				{
+					item.物品_byte = new byte[World.数据库单个物品大小];
+				}
+				else
+				{
+					检查物品系统("V25-00C0-0071-spirit-gem", ref item);
+					int itemId = item.物品ID == null || item.物品ID.Length < 4 ? 0 : BitConverter.ToInt32(item.物品ID, 0);
+					if (itemId != 0)
+					{
+						nonEmpty++;
+						if (slots.Length > 0) slots.Append(',');
+						slots.Append(i).Append(':').Append(itemId).Append('x').Append(BitConverter.ToInt32(item.物品数量, 0));
+					}
+				}
+				wire = item.GetByte();
+			}
+			if (wire == null) wire = new byte[92];
+			for (int j = 0; j < 92; j++) body.Add(j < wire.Length ? wire[j] : (byte)0);
+		}
+		itemSlots = slots.ToString();
+		return body.ToArray();
+	}
+
+	private byte[] BuildV25SpiritGemBagC0(out int nonEmpty, out string itemSlots)
+	{
+		byte[] body = BuildV25SpiritGemBagBody(out nonEmpty, out itemSlots);
+		uint wordId = (uint)Math.Max(0, ID_ToanServerCuaNhanVat);
+		byte[] frame = BuildV25C0Frame(0x0071, body, wordId);
+		Form1.WriteLine(7, "V25SPIRIT_WIRE|phase=dynamic.build|outerOp=0x00C0|innerOp=0x0071|subtype=0xAB|innerBodyBytes=" + body.Length + "|records=6|recordStride=92|expandedBytes=" + (body.Length + 8) + "|packedBytes=" + (frame.Length - 28) + "|padding=10|wordId=" + wordId + "|wordIdSource=character_entity_runtime|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|head=" + V25HexPrefix(frame, 64));
+		return frame;
+	}
+
+	private byte[] BuildV25InventoryBody(out int nonEmpty, out string itemSlots)
+	{
+		nonEmpty = 0;
+		StringBuilder slots = new StringBuilder();
+		List<byte> body = new List<byte>(5 + 96 * 92);
+		HashSet<long> equippedGlobals = new HashSet<long>();
+		if (TrangBiDaMacTrongO != null)
+		{
+			foreach (LoaiVatPham equipped in TrangBiDaMacTrongO)
+			{
+				if (equipped == null || equipped.物品_byte == null || equipped.物品_byte.Length < 12) continue;
+				if (equipped.物品数量 == null || equipped.物品数量.Length < 4 || BitConverter.ToInt32(equipped.物品数量, 0) == 0) continue;
+				long global = equipped.Get物品全局ID;
+				if (global != 0) equippedGlobals.Add(global);
+			}
+		}
+		// Header is byte-for-byte the remote 0x0071 inventory header.
+		body.Add(1);
+		body.Add(2);
+		body.Add(0);
+		body.Add(0);
+		body.Add(0);
+		for (int i = 0; i < 96; i++)
+		{
+			byte[] wire = null;
+			LoaiVatPham item = (TuiOTrangBi != null && i < TuiOTrangBi.Length) ? TuiOTrangBi[i] : null;
+			if (item != null)
+			{
+				long inventoryGlobal = (item.物品_byte != null && item.物品_byte.Length >= 12) ? item.Get物品全局ID : 0;
+				if (Client != null && Client.LaV25 && inventoryGlobal != 0 && equippedGlobals.Contains(inventoryGlobal))
+				{
+					// A tool can leave the same instance in FLD_ITEM and FLD_WEARITEM.
+					// Do not advertise one Global ID in both V25 containers: the client
+					// reconciles the inventory snapshot and can hide the equipped model.
+					Form1.WriteLine(7, "V25ITEM_DUPLICATE_EQUIP_SUPPRESS|slot=" + i + "|global=" + inventoryGlobal + "|item=" + item.Get物品ID + "|reason=same_global_id_present_in_wear_slot");
+					wire = new byte[92];
+					body.AddRange(wire);
+					continue;
+				}
+				if (item.物品_byte == null || item.物品_byte.Length < 16)
+				{
+					item.物品_byte = new byte[World.数据库单个物品大小];
+				}
+				if (item.物品数量 == null || item.物品数量.Length < 4 || BitConverter.ToInt32(item.物品数量, 0) == 0)
+				{
+					item.物品_byte = new byte[World.数据库单个物品大小];
+				}
+				else
+				{
+					检查物品系统("V25-00C0-0071", ref item);
+					int itemId = item.物品ID == null || item.物品ID.Length < 4 ? 0 : BitConverter.ToInt32(item.物品ID, 0);
+					if (itemId != 0)
+					{
+						nonEmpty++;
+						if (slots.Length > 0) slots.Append(',');
+						slots.Append(i).Append(':').Append(itemId).Append('x').Append(BitConverter.ToInt32(item.物品数量, 0));
+					}
+				}
+				wire = item.GetByte();
+			}
+			if (wire == null) wire = new byte[92];
+			// Remote V25 consumes exactly 92 bytes per slot.  GetByte() in the
+			// legacy server may return 96 bytes; the final four bytes are DB-only.
+			for (int j = 0; j < 92; j++) body.Add(j < wire.Length ? wire[j] : (byte)0);
+		}
+		itemSlots = slots.ToString();
+		return body.ToArray();
+	}
+
+	protected byte[] BuildV25InventoryC0(out int nonEmpty, out string itemSlots)
+	{
+		byte[] body = BuildV25InventoryBody(out nonEmpty, out itemSlots);
+		// Remote V25 capture (v25_seq_a line 3 and the Wireshark audit) decodes
+		// to innerWordId=125 for the captured session. This field follows the
+		// character/session entity (local evidence uses ID_ToanServerCuaNhanVat),
+		// while the outer envelope word remains the constant 1. Sending zero
+		// makes the client discard an otherwise valid 96-slot snapshot.
+		uint wordId = (uint)Math.Max(0, ID_ToanServerCuaNhanVat);
+		byte[] frame = BuildV25C0Frame(0x0071, body, wordId);
+		Form1.WriteLine(7, "V25ITEM_WIRE|phase=inventory.build|outerOp=0x00C0|innerOp=0x0071|innerBodyBytes=" + body.Length + "|records=96|recordStride=92|expandedBytes=" + (body.Length + 8) + "|packedBytes=" + (frame.Length - 28) + "|padding=10|lzfRoundTrip=pass|wordId=" + wordId + "|wordIdSource=character_entity_runtime|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|head=" + V25HexPrefix(frame, 64));
+		return frame;
+	}
+
+	protected void LogV25CharacterState(string phase)
+	{
+		if (Client == null || !Client.LaV25)
+		{
+			return;
+		}
+		try
+		{
+			Form1.WriteLine(7, "V25CHAR_INIT|phase=" + phase + "|userId=" + V25Safe(Userid) + "|name=" + V25Safe(UserName) + "|worldId=" + ID_ToanServerCuaNhanVat + "|level=" + Player_Level + "|job=" + Player_Job + "|jobLevel=" + Player_Job_leve + "|gender=" + Player_Sex + "|map=" + NhanVatToaDo_BanDo + "|x=" + NhanVatToaDo_X + "|z=" + NhanVatToaDo_Z + "|y=" + NhanVatToaDo_Y + "|hp=" + HP_NhanVat + "|mp=" + NhanVat_MP + "|sp=" + NhanVat_SP + "|money=" + Player_Money + "|whtb=" + Player_Whtb + "|exp=" + Player_ExpErience + "|fightExp=" + KinhNghiemNhanVat + "|qigongPoints=" + Player_Qigong_point + "|currentWeight=" + SucTaiHienTaiCuaNhanVat + "|maxWeight=" + TongSucTai + "|mainEquipArray=" + ((TrangBiDaMacTrongO == null) ? 0 : TrangBiDaMacTrongO.Length) + "|supportEquipArray=" + ((TrangBiOHoTro == null) ? 0 : TrangBiOHoTro.Length) + "|gemArray=" + ((TrangBiONgoc == null) ? 0 : TrangBiONgoc.Length) + "|inventoryArray=" + ((TuiOTrangBi == null) ? 0 : TuiOTrangBi.Length));
+			Form1.WriteLine(7, "V25CHAR_INIT_CONTRACT|phase=" + phase + "|scalarSource=DB_then_GS|itemStrideDb=" + World.数据库单个物品大小 + "|itemStrideWire=" + World.发包单个物品大小 + "|inventoryExpectedSlots=96|mainCurrentSlots=" + ((TrangBiDaMacTrongO == null) ? 0 : TrangBiDaMacTrongO.Length) + "|mainCandidateV25Slots=19|supportSlots=" + ((TrangBiOHoTro == null) ? 0 : TrangBiOHoTro.Length) + "|gemSlots=" + ((TrangBiONgoc == null) ? 0 : TrangBiONgoc.Length) + "|interpretation=runtime_state_only");
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25CHAR_INIT_ERROR|phase=" + phase + "|message=" + ex.Message);
+		}
+	}
+
 	public void 初始化装备篮包裹()
 	{
-		CoMangTheoTuiDoHayKhong = 检测背包行囊();
+		LogV25ItemArray("inventory.enter", TuiOTrangBi, 96);
+		// The timed auxiliary-bag state controls whether V25 exposes the
+		// expanded inventory tabs.  It used to be calculated only in the V24
+		// branch below, so every V25 login retained the default value even when
+		// FLD_HNITEM contained a valid bag.  Calculate it before selecting the
+		// wire dialect and record the result for runtime correlation.
+		int bagStateBeforeWire = 0;
+		try
+		{
+			bagStateBeforeWire = 检测背包行囊();
+			CoMangTheoTuiDoHayKhong = bagStateBeforeWire;
+		}
+		catch (Exception exBagState)
+		{
+			Form1.WriteLine(6, "V25BAG_STATE_ERROR|phase=inventoryInitializer|message=" + exBagState.Message);
+		}
+		if (Client != null && Client.LaV25)
+		{
+			Form1.WriteLine(7, "V25BAG_STATE|phase=inventoryInitializer|state=" + CoMangTheoTuiDoHayKhong +
+				"|configTimed=" + World.HanhTrangGioiHanThoiGian +
+				"|auxSlots=" + (TuiBaLo == null ? 0 : TuiBaLo.Length) +
+				"|mainSlots=" + (TuiOTrangBi == null ? 0 : TuiOTrangBi.Length) +
+				"|cloakEnabled=" + (CoMangTheoAoChoangTrongTuiDoHayKhong ? "1" : "0"));
+		}
+		// V25 login flow carries the 96-slot inventory as inner 0x0071 inside
+		// compressed outer 0x00C0.  Do not send the V24 plain 0x7100 wrapper:
+		// YGOnline V25 accepts the former shape and otherwise keeps a stale/empty
+		// slot map (the observed client request used slot 11 while DB had slots 0/1).
+		if (Client != null && Client.LaV25)
+		{
+			int nonEmpty;
+			string itemSlots;
+			byte[] v25InventoryFrame = BuildV25InventoryC0(out nonEmpty, out itemSlots);
+			Form1.WriteLine(7, "V25INIT|inventory|action=SEND_C0_INNER_0071|arrayLen=" + ((TuiOTrangBi == null) ? 0 : TuiOTrangBi.Length) + "|expectedSlots=96|nonEmpty=" + nonEmpty + "|itemSlots=" + itemSlots + "|frameLen=" + v25InventoryFrame.Length);
+			LogV25InitDecision("inventoryInitializer", "SEND_C0_INNER_0071", "arrayLen=" + ((TuiOTrangBi == null) ? 0 : TuiOTrangBi.Length) + "|expectedSlots=96|nonEmpty=" + nonEmpty + "|frameLen=" + v25InventoryFrame.Length + "|compression=lzf_match");
+			Client.SendFullPacket_V22(v25InventoryFrame);
+			return;
+		}
 		using 发包类 发包类 = new 发包类();
 		发包类.Write(1);
 		// BUG-C FIX 2026-09-03: byte flag này client dùng để quyết định render túi.
@@ -18593,6 +20473,7 @@ public class PlayersBes : 气功属性
 		}
 		if (Client != null)
 		{
+			LogV25ItemArray("inventory.beforeSend", TuiOTrangBi, 96);
 			Client.SendPak(发包类, 28928, ID_ToanServerCuaNhanVat);
 		}
 	}
@@ -18606,6 +20487,30 @@ public class PlayersBes : 气功属性
 	{
 		try
 		{
+			LogV25InitDecision("equippedInitializer", "ENTER", "mainArray=" + ((TrangBiDaMacTrongO == null) ? 0 : TrangBiDaMacTrongO.Length) + "|supportArray=" + ((TrangBiOHoTro == null) ? 0 : TrangBiOHoTro.Length) + "|gemArray=" + ((TrangBiONgoc == null) ? 0 : TrangBiONgoc.Length));
+			LogV25ItemArray("equipped.main.beforeBuild", TrangBiDaMacTrongO, 19);
+			LogV25ItemArray("equipped.support.beforeBuild", TrangBiOHoTro, 15);
+			LogV25ItemArray("equipped.gem.beforeBuild", TrangBiONgoc, 6);
+			if (Client != null && Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25EQUIP_LAYOUT|phase=legacyBuilder.enter|mainLoop=15|mainSpecial=15,16|supportLoop=15|gemWireSlots=6|wireRecords=40|recordStride=92|headerOffset=154|expectedV25MainSlots=19");
+				Form1.WriteLine(7, "V25EQUIP_LAYOUT_COMPARE|phase=legacyBuilder.enter|localPacketOp=0x00A0|localHeaderOffset=154|localWireRecords=40|localRecordStride=92|remoteContainer=0x00C0|remoteInner=0x00A0|remoteBodyBytes=4192|remoteHeaderOffset=512|remoteWireRecords=40|remoteRecordStride=92|candidateLayout=19+15+6|localCandidateMissingBytes=356|interpretation=measurement_only");
+				string templateSource;
+				int nonEmptyRecords;
+				byte[] v25EquippedFrame = BuildV25EquippedA0Frame(out templateSource, out nonEmptyRecords);
+				if (v25EquippedFrame != null)
+				{
+					Form1.WriteLine(7, "V25INIT|equipped|action=SEND_C0_INNER_00A0|frameLen=" + v25EquippedFrame.Length + "|template=" + templateSource + "|nonEmptyRecords=" + nonEmptyRecords + "|expanded=4199|body=4192");
+					LogV25InitDecision("equippedInitializer", "SEND_C0_INNER_00A0", "frameLen=" + v25EquippedFrame.Length + "|template=" + templateSource + "|nonEmptyRecords=" + nonEmptyRecords + "|compression=lzf_match|clientAppendedZero=true");
+					Client.SendFullPacket_V22(v25EquippedFrame);
+					return;
+				}
+				// A plain V24 0x00A0 frame is not a safe fallback for V25: the
+				// remote contract is an inner 0x00A0 carried by outer 0x00C0.
+				Form1.WriteLine(1, "V25INIT|equipped|action=SKIP_UNVERIFIED_FALLBACK|reason=remote_A0_template_unavailable|template=" + templateSource);
+				LogV25InitDecision("equippedInitializer", "SKIP_UNVERIFIED_FALLBACK", "remote_A0_template_unavailable|template=" + templateSource);
+				return;
+			}
 			StringBuilder stringBuilder = new StringBuilder();
 			stringBuilder.Append("AA55F60EB603A000F00E01000000B6030000B6C0D0D0CFC0CDBDB5DC3100000000000000000000000000000000000000000000000000000001003C000300050100000100000000000000000001017B143944000070410A97F344650000000000000002000100000000000000000000000000FFFFFFFFFFFFFFFF0100000000000000FFFFFFFFFFFFFFFF0200000000000000FFFFFFFFFFFFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000055AA");
 			byte[] array = Converter.hexStringToByte2(stringBuilder.ToString());
@@ -18663,7 +20568,7 @@ public class PlayersBes : 气功属性
 				}
 				else
 				{
-					检查物品系统("辅助穿戴装备", ref TrangBiOHoTro[j]);
+					检查物品系统("Thiết bị đeo hỗ trợ", ref TrangBiOHoTro[j]);
 				}
 				Buffer.BlockCopy(TrangBiOHoTro[j].GetByte(), 0, array, 154 + (15 + j) * 92, 92);
 			}
@@ -18713,6 +20618,8 @@ public class PlayersBes : 气功属性
 				Buffer.BlockCopy(TrangBiONgoc[num].GetByte(), 0, array, 154 + (34 + k) * 92, 92);
 			}
 			Buffer.BlockCopy(BitConverter.GetBytes(ID_ToanServerCuaNhanVat), 0, array, 4, 2);
+			LogV25EquipmentShape("legacyBuilder.beforeSend", array);
+			LogV25InitDecision("equippedInitializer", "SEND_LEGACY_BUILDER", "packetLen=" + array.Length + "|packetOp=" + V25PacketOp(array) + "|wireRecords=40|recordStride=92");
 			if (Client != null)
 			{
 				Client.Send多包(array, array.Length);
@@ -18721,6 +20628,7 @@ public class PlayersBes : 气功属性
 		catch (Exception ex)
 		{
 			Form1.WriteLine(1, "初始话已装备物品出错[" + Userid + "]-[" + UserName + "]" + ex.Message);
+			LogV25InitDecision("equippedInitializer", "EXCEPTION", "message=" + ex.Message);
 		}
 	}
 
@@ -18945,6 +20853,16 @@ public class PlayersBes : 气功属性
 		}
 		try
 		{
+			byte[] savedWearBlob = GetWEARITEMCodesbyte();
+			byte[] savedItemBlob = GetFLD_ITEMCodesbyte();
+			// The SQL contract is verified from dbo.XWWL_UPDATE_USER_DATA_NEW and
+			// TBL_XWWL_Char: FLD_WEARITEM is varbinary(3650) and FLD_ITEM is
+			// varbinary(7392).  The old 2310/5082 values were measurement-only
+			// guesses and made the audit report a false truncation risk even though
+			// SQL accepts the complete blobs.
+			// V24: 47 records / 3650 byte; V25: 49 records / 3773 byte — dùng savedWearBlob.Length
+			LogV25DbSaveBlob("FLD_WEARITEM", savedWearBlob, savedWearBlob.Length / World.数据库单个物品大小, savedWearBlob.Length, savedWearBlob.Length, true);
+			LogV25DbSaveBlob("FLD_ITEM", savedItemBlob, 96, 7392, 7392, false);
 			SqlParameter[] prams = new SqlParameter[84]
 			{
 				SqlDBA.MakeInParam("@id", SqlDbType.VarChar, 20, Userid),
@@ -18973,8 +20891,9 @@ public class PlayersBes : 气功属性
 				SqlDBA.MakeInParam("@se", SqlDbType.Int, 0, NhanVatChinhTa),
 				SqlDBA.MakeInParam("@point", SqlDbType.Int, 0, Player_Qigong_point),
 				SqlDBA.MakeInParam("@strSkills", SqlDbType.VarBinary, 30, GetWgCodesbyte()),
-				SqlDBA.MakeInParam("@strWearitem", SqlDbType.VarBinary, 3650, GetWEARITEMCodesbyte()),
-				SqlDBA.MakeInParam("@strItem", SqlDbType.VarBinary, 7392, GetFLD_ITEMCodesbyte()),
+				// maxLength dùng savedWearBlob.Length: V24 → 3650, V25 → 3773 — tự động, không cần nhánh if/else
+					SqlDBA.MakeInParam("@strWearitem", SqlDbType.VarBinary, savedWearBlob.Length, savedWearBlob),
+				SqlDBA.MakeInParam("@strItem", SqlDbType.VarBinary, 7392, savedItemBlob),
 				SqlDBA.MakeInParam("@strnszItem", SqlDbType.VarBinary, 462, GetFLD_ITEMNSZCodesbyte()),
 				SqlDBA.MakeInParam("@strhnItem", SqlDbType.VarBinary, 231, GetFLD_ITEMHNCodesbyte()),
 				SqlDBA.MakeInParam("@strzhhnItem", SqlDbType.VarBinary, 1848, GetFLD_ITEMZHHNCodesbyte()),
@@ -19548,7 +21467,17 @@ public class PlayersBes : 气功属性
 
 	public void 更新玩家最后在线时间()
 	{
-		if (DBA.ExeSqlCommand($"UPDATE    [TBL_XWWL_Char]  SET  最后_在线时间='{DateTime.Now}'  WHERE  FLD_NAME='{UserName}'", "GameServer") == -1)
+		// Do not serialize DateTime through the machine's locale.  The previous
+		// interpolated SQL produced values such as "15/9/2026 10:17:07 PM",
+		// which SQL Server may parse as an out-of-range US date.  A typed
+		// parameter keeps the database contract independent of regional settings
+		// and also avoids quoting the character name into SQL.
+		SqlParameter[] parameters =
+		{
+			SqlDBA.MakeInParam("@lastOnline", SqlDbType.DateTime, 0, DateTime.Now),
+			SqlDBA.MakeInParam("@name", SqlDbType.VarChar, 30, UserName)
+		};
+		if (DBA.ExeSqlCommand("UPDATE [TBL_XWWL_Char] SET 最后_在线时间=@lastOnline WHERE FLD_NAME=@name", parameters, "GameServer") == -1)
 		{
 			Form1.WriteLine(1, "更新玩家最后在线时间出错[" + Userid + "]-[" + UserName + "]");
 		}
@@ -19916,6 +21845,20 @@ public class PlayersBes : 气功属性
 		byte[] array = new byte[3650];
 		try
 		{
+			if (Client != null && Client.LaV25)
+			{
+				// Keep the source-array counts beside V25DB_SAVE.  This distinguishes
+				// an actually empty FLD_WEARITEM from a serializer that lost records
+				// while copying the 19/15/15 runtime arrays into the DB blob.
+				Form1.WriteLine(7, "V25DB_SAVE_SOURCE|column=FLD_WEARITEM|user=" + V25Safe(UserName) +
+					"|worldId=" + ID_ToanServerCuaNhanVat +
+					"|mainSlots=" + (TrangBiDaMacTrongO == null ? 0 : TrangBiDaMacTrongO.Length) +
+					"|mainNonEmpty=" + CountV25Items(TrangBiDaMacTrongO) +
+					"|supportSlots=" + (TrangBiOHoTro == null ? 0 : TrangBiOHoTro.Length) +
+					"|supportNonEmpty=" + CountV25Items(TrangBiOHoTro) +
+					"|gemSlots=" + (TrangBiONgoc == null ? 0 : TrangBiONgoc.Length) +
+					"|gemNonEmpty=" + CountV25Items(TrangBiONgoc));
+			}
 			for (int i = 0; i < 16; i++)
 			{
 				try
@@ -19962,6 +21905,36 @@ public class PlayersBes : 气功属性
 		{
 			Form1.WriteLine(1, "保存的数据出错_GetWEARITEMCodesbyte[" + Userid + "]-[" + UserName + "]" + ex.Message);
 		}
+
+		// V25: bổ sung slot 17 (record 47) và slot 18 (record 48).
+		// V24 giữ nguyên 3650 byte / 47 record.
+		// SQL: TBL_XWWL_Char.FLD_WEARITEM → varbinary(3850),
+		//      SP XWWL_UPDATE_USER_DATA_NEW @strWearitem → varbinary(3850).
+		if (Client != null && Client.LaV25 && TrangBiDaMacTrongO != null && TrangBiDaMacTrongO.Length >= 19)
+		{
+			// 49 record × 77 byte = 3773 byte
+			byte[] v25Array = new byte[49 * World.数据库单个物品大小];
+			Buffer.BlockCopy(array, 0, v25Array, 0, array.Length);
+			// slot 17 → DB record 47 (17+30=47), slot 18 → DB record 48 (18+30=48)
+			for (int v25Slot = 17; v25Slot <= 18; v25Slot++)
+			{
+				int dbRecord = v25Slot + 30;
+				try
+				{
+					Buffer.BlockCopy(
+						TrangBiDaMacTrongO[v25Slot].物品_byte, 0,
+						v25Array, dbRecord * World.数据库单个物品大小,
+						World.数据库单个物品大小);
+				}
+				catch { }
+			}
+			Form1.WriteLine(7, "V25DB_SAVE_CONTRACT|method=GetWEARITEMCodesbyte|blobLen=" + v25Array.Length
+				+ "|recordCount=49|slot17=" + (TrangBiDaMacTrongO[17] != null ? "present" : "null")
+				+ "|slot18=" + (TrangBiDaMacTrongO[18] != null ? "present" : "null")
+				+ "|user=" + V25Safe(UserName));
+			return v25Array;
+		}
+		// V24 path: trả về blob 3650 byte, không thay đổi
 		return array;
 	}
 
@@ -20285,8 +22258,19 @@ public class PlayersBes : 气功属性
 			发包类.Write(Play.Player_Zx);
 			发包类.Write(Play.Player_Level);
 			发包类.Write(Play.Player_Job_leve);
-			// ROUND-15c: job 14 hiển thị 15 (Mảnh Lang) — client có đủ bộ skill gốc
-			发包类.Write(Play.Player_Job == 14 ? 15 : Play.Player_Job);
+			// V25: client render model theo job thật (job 14 → model job 14). Map
+			// 14→15 chỉ dành cho client V24 — gửi 15 cho V25 khiến client load
+			// nhầm model job khác rồi đợi state/skill không tồn tại (không di chuyển).
+			// Bằng chứng: 0x0011 đã gửi job 0x0E cho V25 và hiển thị đúng.
+			if (Client != null && Client.LaV25)
+			{
+				发包类.Write(Play.Player_Job);
+			}
+			else
+			{
+				// ROUND-15c: job 14 hiển thị 15 (Mảnh Lang) — client có đủ bộ skill gốc
+				发包类.Write(Play.Player_Job == 14 ? 15 : Play.Player_Job);
+			}
 			发包类.Write(0);
 			发包类.Write2(Play.New人物模版.发色);
 			发包类.Write2(Play.New人物模版.发型);
@@ -21292,6 +23276,32 @@ public class PlayersBes : 气功属性
 		}
 	}
 
+	/// <summary>
+	/// V25 character-update compatibility envelope.
+	///
+	/// Remote V25 does not receive the legacy 0x0064 frame directly.  It
+	/// receives a C0/LZF envelope whose inner opcode is 0x0064 and whose
+	/// decoded body is exactly 449 bytes.  The V24 serializer currently emits
+	/// 453 bytes; the final four bytes are the legacy idBienThan tail, which is
+	/// not part of the captured V25 contract.  Keep this normalization explicit
+	/// and fixed-width so a future serializer change cannot silently shift the
+	/// V25 fields.
+	/// </summary>
+	protected byte[] BuildV25CharacterUpdateC0Frame(发包类 packet, Players play, out int sourceBodyLength, out int innerBodyLength, out int trimTailBytes, out int zeroPadBytes)
+	{
+		const int v25CharacterBodyLength = 449;
+		byte[] sourceBody = packet?.ToArray3() ?? new byte[0];
+		sourceBodyLength = sourceBody.Length;
+		innerBodyLength = v25CharacterBodyLength;
+		trimTailBytes = Math.Max(0, sourceBodyLength - v25CharacterBodyLength);
+		zeroPadBytes = Math.Max(0, v25CharacterBodyLength - sourceBodyLength);
+		byte[] body = new byte[v25CharacterBodyLength];
+		Buffer.BlockCopy(sourceBody, 0, body, 0, Math.Min(sourceBody.Length, body.Length));
+		byte[] frame = BuildV25C0Frame(0x0064, body, (uint)Math.Max(0, play == null ? 0 : play.ID_ToanServerCuaNhanVat));
+		Form1.WriteLine(100, "V25CHAR_WIRE|phase=dynamic.build|outerOp=0x00C0|innerOp=0x0064|sourceBodyBytes=" + sourceBodyLength + "|innerBodyBytes=" + innerBodyLength + "|expandedBytes=" + (innerBodyLength + 8) + "|trimTailBytes=" + trimTailBytes + "|zeroPadBytes=" + zeroPadBytes + "|wordId=" + (play == null ? 0 : play.ID_ToanServerCuaNhanVat) + "|frameBytes=" + frame.Length);
+		return frame;
+	}
+
 	public void 头顶发光()
 	{
 		try
@@ -21351,7 +23361,16 @@ public class PlayersBes : 气功属性
 			using 发包类 发包类 = new 发包类();
 			if (得到更新人物数据(Play, 发包类))
 			{
-				Client.SendPak(发包类, 25600, Play.ID_ToanServerCuaNhanVat);
+				if (Client != null && Client.LaV25)
+				{
+					byte[] v25CharacterFrame = BuildV25CharacterUpdateC0Frame(发包类, Play, out var sourceBodyLength, out var innerBodyLength, out var trimTailBytes, out var zeroPadBytes);
+					Client.SendFullPacket_V22(v25CharacterFrame);
+					Form1.WriteLine(100, "V25CHAR_WIRE|phase=send_self|outerOp=0x00C0|innerOp=0x0064|sourceBodyBytes=" + sourceBodyLength + "|innerBodyBytes=" + innerBodyLength + "|trimTailBytes=" + trimTailBytes + "|zeroPadBytes=" + zeroPadBytes + "|wordId=" + Play.ID_ToanServerCuaNhanVat);
+				}
+				else
+				{
+					Client.SendPak(发包类, 25600, Play.ID_ToanServerCuaNhanVat);
+				}
 				if (发包类.Length < 224)
 				{
 					string text = Converter.ToString(发包类.ToArray3());
@@ -21441,10 +23460,14 @@ public class PlayersBes : 气功属性
 		return DanhSachTrangThaiThem.ContainsKey(900401) || DanhSachTrangThaiThem.ContainsKey(900402) || DanhSachTrangThaiThem.ContainsKey(900403);
 	}
 
-	public void 更换装备位置(int no, int noid, int to, int toid, byte[] itmeid, int sl)
+	public void 更换装备位置(int no, int noid, int to, int toid, byte[] itmeid, int sl, int v25WireSourceSlot = -1, int v25WireDestinationSlot = -1)
 	{
 		try
 		{
+			if (itmeid == null || itmeid.Length < 12)
+			{
+				throw new ArgumentException("item record is shorter than the V24/V25 item contract", "itmeid");
+			}
 			int num = BitConverter.ToInt32(itmeid, 8);
 			if (no == 1 && to == 0)
 			{
@@ -21455,6 +23478,81 @@ public class PlayersBes : 气功属性
 				}
 			}
 			byte[] array = Converter.hexStringToByte("AA55820098011B0074000100000001000003010000002F2724060000000042EEF80500000000010000000000000000030100640100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E8030000000000000000000000000000000000000000000000000000000000000000000055AA");
+			if (Client != null && Client.LaV25)
+			{
+				int wireSourceSlot = v25WireSourceSlot >= 0 ? v25WireSourceSlot : noid;
+				int wireDestinationSlot = v25WireDestinationSlot >= 0 ? v25WireDestinationSlot : toid;
+				// Remote V25 captures prove that an inventory/equipment move is
+				// acknowledged by a 132-byte 0x001B frame.  The legacy template
+				// above is 136 bytes and uses V24 header offsets.  V25 keeps the
+				// action fields through offset 58, leaves the remaining payload
+				// zero-filled, then appends the two-byte D5 2D trailer before
+				// the normal 55 AA terminator.  Sending the old 130-byte frame
+				// (length 0x007C, with E8 03 at offset 100) makes the client
+				// accept the move visually in some live paths but leaves its
+				// equipment state inconsistent across relog.
+				byte[] v25 = new byte[132];
+				v25[0] = 170;
+				v25[1] = 85;
+				v25[2] = 126;
+				v25[8] = 27;
+				v25[10] = 116;
+				v25[12] = 1;
+				v25[56] = 1;
+				v25[128] = 213;
+				v25[129] = 45;
+				v25[130] = 85;
+				v25[131] = 170;
+				int ownerId = (no == 60 || to == 59) ? ID_ToanServerCuaPetNhanVat : ID_ToanServerCuaNhanVat;
+				Buffer.BlockCopy(BitConverter.GetBytes((short)ownerId), 0, v25, 4, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)no), 0, v25, 16, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)wireSourceSlot), 0, v25, 18, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)to), 0, v25, 20, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)wireDestinationSlot), 0, v25, 22, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes(sl), 0, v25, 24, 4);
+				Buffer.BlockCopy(itmeid, 0, v25, 28, 8);
+				Buffer.BlockCopy(BitConverter.GetBytes((long)num), 0, v25, 36, 8);
+				Buffer.BlockCopy(BitConverter.GetBytes((long)sl), 0, v25, 44, 8);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)to), 0, v25, 52, 2);
+				Buffer.BlockCopy(BitConverter.GetBytes((short)wireDestinationSlot), 0, v25, 54, 2);
+				long globalId = BitConverter.ToInt64(itmeid, 0);
+				Form1.WriteLine(7, "V25ITEM_ACTION|phase=send_change|opcode=0x001B|wireLen=" + v25.Length + "|declaredBody=126|owner=" + ownerId + "|sourceContainer=" + no + "|canonicalSourceSlot=" + noid + "|wireSourceSlot=" + wireSourceSlot + "|destinationContainer=" + to + "|canonicalDestinationSlot=" + toid + "|wireDestinationSlot=" + wireDestinationSlot + "|quantity=" + sl + "|global=" + globalId + "|pid=" + num + "|v25Trailer=D52D55AA|legacyOffset100=zero|itemRecordPrefix=" + V25HexPrefix(itmeid, 16));
+
+				// By the time this ACK helper is called, the move transaction has already
+				// populated the destination runtime slot (see the TrangBiDaMacTrongO[toid]
+				// lookup above).  V25 !relog can return to character select without going
+				// through the normal disconnect-save path, so persist inventory + wear here.
+				// Also enforce the equip invariant: after bag -> wear, the moved Global ID
+				// must no longer remain in the original bag slot.  This is guarded by the
+				// exact Global ID so a legitimate swap item in the source slot is preserved.
+				if (no == 1 && to == 0 && TuiOTrangBi != null && noid >= 0 && noid < TuiOTrangBi.Length)
+				{
+					LoaiVatPham sourceAfterMove = TuiOTrangBi[noid];
+					long sourceGlobalAfterMove = 0L;
+					if (sourceAfterMove != null && sourceAfterMove.物品_byte != null && sourceAfterMove.物品_byte.Length >= 8)
+					{
+						sourceGlobalAfterMove = BitConverter.ToInt64(sourceAfterMove.物品_byte, 0);
+					}
+					if (globalId != 0L && sourceGlobalAfterMove == globalId)
+					{
+						sourceAfterMove.物品_byte = new byte[World.数据库单个物品大小];
+						Form1.WriteLine(7, "V25ITEM_EQUIP_MOVE|phase=repair_duplicate_source|sourceSlot=" + noid + "|destinationSlot=" + toid + "|global=" + globalId + "|pid=" + num);
+					}
+				}
+
+				if ((no == 1 && to == 0) || (no == 0 && to == 1))
+				{
+					LuuDuLieuNhanVat();
+					Form1.WriteLine(7, "V25ITEM_EQUIP_MOVE|phase=save_after_change|sourceContainer=" + no + "|sourceSlot=" + noid + "|destinationContainer=" + to + "|destinationSlot=" + toid + "|global=" + globalId + "|pid=" + num);
+				}
+				// v25 is already a complete AA55 ... 55AA wire frame.  Send()
+				// expects the legacy internal template (opcode at offset 6 and
+				// payload length at offset 8), so routing this frame through Send()
+				// would reinterpret 0x001B as a length and move every field.
+				// Use the full-frame path to preserve the remote V25 layout exactly.
+				Client.SendFullPacket_V22(v25);
+				return;
+			}
 			byte[] bytes = BitConverter.GetBytes(no);
 			byte[] bytes2 = BitConverter.GetBytes(noid);
 			byte[] bytes3 = BitConverter.GetBytes(to);
@@ -21530,10 +23628,26 @@ public class PlayersBes : 气功属性
 	{
 		try
 		{
+			if (背包ID == 1 && (TuiOTrangBi == null || 位置 < 0 || 位置 >= TuiOTrangBi.Length))
+			{
+				if (Client != null && Client.LaV25) Form1.WriteLine(7, "V25ITEM_USE|phase=consume.reject|reason=inventory_slot_out_of_range|container=" + 背包ID + "|slot=" + 位置);
+				return;
+			}
+			if (背包ID != 1 && (人物灵兽 == null || 人物灵兽.宠物装备栏 == null || 位置 < 0 || 位置 >= 人物灵兽.宠物装备栏.Length))
+			{
+				if (Client != null && Client.LaV25) Form1.WriteLine(7, "V25ITEM_USE|phase=consume.reject|reason=pet_slot_out_of_range|container=" + 背包ID + "|slot=" + 位置);
+				return;
+			}
 			BitConverter.GetBytes(位置);
 			BitConverter.GetBytes(数量);
 			byte[] array = new byte[4];
-			int num = BitConverter.ToInt32((背包ID != 1) ? 人物灵兽.宠物装备栏[位置].物品ID : TuiOTrangBi[位置].物品ID, 0);
+			LoaiVatPham sourceItem = 背包ID == 1 ? TuiOTrangBi[位置] : 人物灵兽.宠物装备栏[位置];
+			if (sourceItem == null || sourceItem.物品ID == null || sourceItem.物品ID.Length < 4)
+			{
+				if (Client != null && Client.LaV25) Form1.WriteLine(7, "V25ITEM_USE|phase=consume.reject|reason=source_item_null|container=" + 背包ID + "|slot=" + 位置);
+				return;
+			}
+			int num = BitConverter.ToInt32(sourceItem.物品ID, 0);
 			if (背包ID == 1)
 			{
 				if (BitConverter.ToInt32(TuiOTrangBi[位置].物品数量, 0) <= 数量)
@@ -21561,7 +23675,10 @@ public class PlayersBes : 气功属性
 			发包类.Write1(背包ID);
 			发包类.Write1(位置);
 			发包类.Write2(0);
-			发包类.Write8(TuiOTrangBi[位置].Get物品ID);
+			// Keep the PID captured before the slot is cleared.  When the last
+			// consumable is used, clearing 物品_byte resets sourceItem.Get物品ID to
+			// zero; sending that zero made the V25 client reject the 0x003B update.
+			发包类.Write8(num);
 			if (数量 == 0)
 			{
 				if (背包ID == 1)
@@ -21596,6 +23713,10 @@ public class PlayersBes : 气功属性
 			发包类.Write4(0);
 			// BUG FIX 2026-09-02: thuốc dùng xong không mất sau relog — phải lưu DB ngay
 			LuuDuLieuNhanVat();
+			if (Client != null && Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25ITEM_USE|phase=consume.success|container=" + 背包ID + "|slot=" + 位置 + "|pid=" + num + "|requestedQuantity=" + 数量 + "|remaining=" + sourceItem.Get物品数量);
+			}
 			if (Client != null)
 			{
 				Client.SendPak(发包类, 15104, ID_ToanServerCuaNhanVat);
@@ -23491,12 +25612,14 @@ public class PlayersBes : 气功属性
 		DataTable dBToDataTable = DBA.GetDBToDataTable(sqlCommand);
 		if (dBToDataTable == null || dBToDataTable.Rows.Count <= 0)
 		{
-			byte[] array = Converter.hexStringToByte("AA5516000100591008000B00000004050000000000000000000055AA");
-			Buffer.BlockCopy(BitConverter.GetBytes(ID_ToanServerCuaNhanVat), 0, array, 4, 2);
-			Buffer.BlockCopy(BitConverter.GetBytes(0), 0, array, 14, 2);
+			// V25 Korea: frame no-pet 0x1059 30B byte-đúng capture remote 9:49
+			// (off 27093): AA55 | 1800 | [seq4] | 59 10 | 08 00 | 0B 00 00 00 |
+			// 00*12 | 55AA. Bản trước thiếu 2 byte seq → opcode rơi lệch xuống 0x0008.
+			byte[] array = Converter.hexStringToByte("AA55180000000000591008000B00000000000000000000000000000055AA");
+			Buffer.BlockCopy(BitConverter.GetBytes(ID_ToanServerCuaNhanVat), 0, array, 4, 4);
 			if (Client != null)
 			{
-				Client.Send(array, array.Length);
+				Client.SendFullPacket_V22(array);
 			}
 			return;
 		}

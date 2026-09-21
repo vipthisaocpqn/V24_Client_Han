@@ -1351,13 +1351,15 @@ namespace ToolGM
             this.txtHSD.TabIndex = 25;
             this.txtHSD.Text = "0";
             this.txtHSD.TextChanged += new System.EventHandler(this.TxtHSD_TextChanged);
+            // 
             // chkNoExpiry
+            // 
             this.chkNoExpiry.AutoSize = true;
             this.chkNoExpiry.Checked = true;
             this.chkNoExpiry.CheckState = System.Windows.Forms.CheckState.Checked;
             this.chkNoExpiry.Location = new System.Drawing.Point(46, 121);
             this.chkNoExpiry.Name = "chkNoExpiry";
-            this.chkNoExpiry.Size = new System.Drawing.Size(120, 17);
+            this.chkNoExpiry.Size = new System.Drawing.Size(176, 17);
             this.chkNoExpiry.TabIndex = 26;
             this.chkNoExpiry.Text = "Vĩnh viễn (bỏ tick = dùng HSD)";
             this.chkNoExpiry.UseVisualStyleBackColor = true;
@@ -1373,9 +1375,11 @@ namespace ToolGM
             this.btnXoaPill.Text = "Gỡ pill đã dùng";
             this.btnXoaPill.UseVisualStyleBackColor = false;
             this.btnXoaPill.Click += new System.EventHandler(this.BtnXoaPill_Click);
+            // 
             // btnMaintenance
+            // 
             this.btnMaintenance.BackColor = System.Drawing.Color.LightSteelBlue;
-            this.btnMaintenance.Location = new System.Drawing.Point(534, 690);
+            this.btnMaintenance.Location = new System.Drawing.Point(398, 741);
             this.btnMaintenance.Name = "btnMaintenance";
             this.btnMaintenance.Size = new System.Drawing.Size(130, 25);
             this.btnMaintenance.TabIndex = 161;
@@ -1455,8 +1459,6 @@ namespace ToolGM
             this.grvData.StandardTab = true;
             this.grvData.TabIndex = 135;
             this.grvData.UseWaitCursor = true;
-            this.grvData.AutoGenerateColumns = true;
-            this.grvData.VirtualMode = false;
             // 
             // checkBox_Dung_Loading
             // 

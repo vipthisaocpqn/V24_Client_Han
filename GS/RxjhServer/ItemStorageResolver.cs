@@ -140,8 +140,25 @@ namespace RxjhServer
                     player.初始化披风行囊();
                     break;
                 case FusionBag:
+                    // Hợp tổ/event bag is a separate 24-slot storage.  The
+                    // previous fall-through refreshed the 96-slot inventory,
+                    // leaving the event tab stale after a GM edit or a shop
+                    // operation.
+                    if (player.Client != null && player.Client.LaV25)
+                    {
+                        Form1.WriteLine(7, "V25ITEM_REFRESH|storage=FusionBag|action=初始化杂货行囊包裹|slots=" + (player.TuiBaLoHangTapHoa == null ? 0 : player.TuiBaLoHangTapHoa.Length));
+                    }
+                    player.初始化杂货行囊包裹();
+                    break;
                 case SpiritGemBag:
-                    player.初始化装备篮包裹();
+                    // Ngọc tinh thần has its own compressed 0x0071 subtype;
+                    // refreshing the main bag cannot make this tab visible or
+                    // update its contents.
+                    if (player.Client != null && player.Client.LaV25)
+                    {
+                        Form1.WriteLine(7, "V25ITEM_REFRESH|storage=SpiritGemBag|action=初始化凝神珠包裹|slots=" + (player.TuiNgocTinhThan == null ? 0 : player.TuiNgocTinhThan.Length));
+                    }
+                    player.初始化凝神珠包裹();
                     break;
                 case SpiritWarehouse:
                     player.初始化灵兽仓库();

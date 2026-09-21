@@ -5,6 +5,38 @@ namespace RxjhServer;
 
 public class logo
 {
+	private static readonly object V25AuditSync = new object();
+	private static readonly string[] V25AuditCriticalPrefixes = new string[]
+	{
+		"V25UNHANDLED", "V25MANAGE_CASE", "V25TRACE", "V25DB_", "V25CHAR", "V25INIT",
+		"V25STARTUP", "V25HANDSHAKE",
+		"V25LOGIN", "V25RELOG", "V25SHOP", "V25ITEM", "V25EQUIP",
+		"V25DEATH", "V25RESPAWN", "V25JOB14", "V25NPC_INVALID"
+	};
+	private static StreamWriter V25AuditWriter;
+	private static string V25AuditDate;
+	private static int V25AuditPending;
+
+	private static bool IsV25AuditCritical(string text)
+	{
+		if (string.IsNullOrEmpty(text))
+		{
+			return false;
+		}
+		// Flush lifecycle, protocol gaps, and state-changing actions immediately
+		// so a short repro is still usable even when the operator stops the GS
+		// before the normal buffered batch reaches 64 records.  High-frequency
+		// wire lines remain batched to avoid reintroducing movement/combat stalls.
+		for (int i = 0; i < V25AuditCriticalPrefixes.Length; i++)
+		{
+			if (text.StartsWith(V25AuditCriticalPrefixes[i], StringComparison.Ordinal))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static void GMToolLog(string ErrTxt)
 	{
 		try
@@ -322,6 +354,52 @@ public class logo
 		}
 		catch
 		{
+		}
+	}
+
+	// V25 forensic evidence must not depend on the operator's Pak-log menu
+	// flag.  Keep a separate append-only file so a loading-screen repro still
+	// leaves a complete, machine-readable record even when jllog is disabled.
+	public static void V25AuditLog(string ErrTxt)
+	{
+		try
+		{
+			// This method is called from packet and combat paths. Opening a file for
+			// every single V25 line caused visible movement/combat stalls when the
+			// short high-frequency capture was enabled. Keep one append stream per
+			// day and flush in small batches; logging remains append-only but no
+			// longer serialises every packet on a CreateFile/CloseHandle pair.
+			string day = DateTime.Now.ToString("yyyy_MM_dd");
+			lock (V25AuditSync)
+			{
+				if (V25AuditWriter == null || !string.Equals(V25AuditDate, day, StringComparison.Ordinal))
+				{
+					if (V25AuditWriter != null)
+					{
+						V25AuditWriter.Flush();
+						V25AuditWriter.Dispose();
+					}
+					if (!Directory.Exists("logs"))
+					{
+						Directory.CreateDirectory("logs");
+					}
+					V25AuditWriter = new StreamWriter(new FileStream("logs\\V25_Audit_" + day + ".log", FileMode.Append, FileAccess.Write, FileShare.Read));
+					V25AuditWriter.AutoFlush = false;
+					V25AuditDate = day;
+					V25AuditPending = 0;
+				}
+				V25AuditWriter.Write(DateTime.Now.ToString("O") + " " + (ErrTxt ?? string.Empty) + "\r\n");
+				V25AuditPending++;
+				if (V25AuditPending >= 64 || IsV25AuditCritical(ErrTxt))
+				{
+					V25AuditWriter.Flush();
+					V25AuditPending = 0;
+				}
+			}
+		}
+		catch
+		{
+			// Evidence logging must never be allowed to break packet handling.
 		}
 	}
 

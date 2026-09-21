@@ -471,10 +471,11 @@ public class LoaiVoCong : IDisposable
 
 	public static bool 检查修炼条件(Players Playe, int FLD_武功类型, int FLD_INDEX)
 	{
-		LoaiVoCong wg = GetWg(Playe.Player_Zx, Playe.Player_Job, FLD_武功类型, FLD_INDEX);
+		int skillJob = PlayersBes.ResolveV25SkillJob(Playe.Player_Job, Playe.Client != null && Playe.Client.LaV25);
+		LoaiVoCong wg = GetWg(Playe.Player_Zx, skillJob, FLD_武功类型, FLD_INDEX);
 		if (wg != null)
 		{
-			if ((wg.FLD_ZX != 0 && Playe.Player_Zx != wg.FLD_ZX) || (wg.FLD_JOB != 0 && Playe.Player_Job != wg.FLD_JOB) || (wg.FLD_JOBLEVEL != 0 && Playe.Player_Job_leve < wg.FLD_JOBLEVEL) || (wg.FLD_LEVEL != 0 && Playe.Player_Level < wg.FLD_LEVEL))
+			if ((wg.FLD_ZX != 0 && Playe.Player_Zx != wg.FLD_ZX) || (wg.FLD_JOB != 0 && skillJob != wg.FLD_JOB) || (wg.FLD_JOBLEVEL != 0 && Playe.Player_Job_leve < wg.FLD_JOBLEVEL) || (wg.FLD_LEVEL != 0 && Playe.Player_Level < wg.FLD_LEVEL))
 			{
 				return false;
 			}
@@ -489,7 +490,8 @@ public class LoaiVoCong : IDisposable
 
 	public static void 学习武功书(Players Playe, int FLD_武功类型, int FLD_INDEX)
 	{
-		LoaiVoCong wg = GetWg(Playe.Player_Zx, Playe.Player_Job, FLD_武功类型, FLD_INDEX);
+		int skillJob = PlayersBes.ResolveV25SkillJob(Playe.Player_Job, Playe.Client != null && Playe.Client.LaV25);
+		LoaiVoCong wg = GetWg(Playe.Player_Zx, skillJob, FLD_武功类型, FLD_INDEX);
 		if (wg != null)
 		{
 			Playe.VoCongMoi[wg.FLD_武功类型, wg.FLD_INDEX] = new LoaiVoCong(wg.FLD_PID);

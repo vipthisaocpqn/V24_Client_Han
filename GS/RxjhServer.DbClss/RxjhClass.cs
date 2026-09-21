@@ -13,6 +13,152 @@ public class RxjhClass
 {
 	private static readonly ItmesIDClass ItmeId = new ItmesIDClass();
 
+	private static string V25CreateHexPrefix(byte[] bytes, int maxBytes)
+	{
+		if (bytes == null || bytes.Length == 0 || maxBytes <= 0)
+		{
+			return "";
+		}
+		int count = Math.Min(bytes.Length, maxBytes);
+		byte[] prefix = new byte[count];
+		Buffer.BlockCopy(bytes, 0, prefix, 0, count);
+		return Converter.ToString(prefix);
+	}
+
+	private static string V25CreateHexRange(byte[] bytes, int offset, int count)
+	{
+		if (bytes == null || offset < 0 || offset >= bytes.Length || count <= 0)
+		{
+			return "";
+		}
+		int safeCount = Math.Min(count, bytes.Length - offset);
+		byte[] slice = new byte[safeCount];
+		Buffer.BlockCopy(bytes, offset, slice, 0, safeCount);
+		return Converter.ToString(slice);
+	}
+
+	private static string V25CreateSha256(byte[] bytes)
+	{
+		if (bytes == null)
+		{
+			return "NULL";
+		}
+		using (SHA256 sha = SHA256.Create())
+		{
+			return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant();
+		}
+	}
+
+	// Shared forensic formatter for runtime and character-creation item audits.
+	// This remains read-only: it only looks up the loaded World.Itme table.
+	public static string V25ItemMetadata(int itemId)
+	{
+		try
+		{
+			if (itemId == 0)
+			{
+				return "itemTable=EMPTY";
+			}
+			ItmeClass item;
+			if (World.Itme == null || !World.Itme.TryGetValue(itemId, out item) || item == null)
+			{
+				return "itemTable=MISSING";
+			}
+			string name = (item.ItmeNAME ?? string.Empty).Replace("|", "/").Replace("\r", " ").Replace("\n", " ");
+			return "itemTable=FOUND|itemName=" + name + "|pid=" + item.FLD_PID + "|reside1=" + item.FLD_RESIDE1 + "|reside2=" + item.FLD_RESIDE2 + "|level=" + item.FLD_LEVEL + "|jobLevel=" + item.FLD_JOB_LEVEL + "|zx=" + item.FLD_ZX + "|sex=" + item.FLD_SEX + "|weight=" + item.FLD_WEIGHT + "|at=" + item.FLD_AT + "|df=" + item.FLD_DF + "|series=" + item.FLD_SERIES + "|integration=" + item.FLD_INTEGRATION + "|nj=" + item.FLD_NJ + "|questItem=" + item.FLD_QUESTITEM;
+		}
+		catch (Exception ex)
+		{
+			return "itemTable=ERROR_" + ex.GetType().Name;
+		}
+	}
+
+	// Keep character-creation evidence compact enough for a normal log file while
+	// still making every non-empty 77-byte record independently auditable.  This
+	// does not change the blob sent to SQL; it only exposes the slot, item id,
+	// quantity and global id that the current V24 builder actually produced.
+	private static void LogV25CreateBlobRecords(string kind, byte[] blob, int stride, string userId, string name)
+	{
+		if (blob == null || stride <= 0)
+		{
+			return;
+		}
+		try
+		{
+			int complete = blob.Length / stride;
+			int nonEmpty = 0;
+			StringBuilder itemIds = new StringBuilder();
+			for (int slot = 0; slot < complete; slot++)
+			{
+				int offset = slot * stride;
+				int itemId = blob.Length >= offset + 12 ? BitConverter.ToInt32(blob, offset + 8) : 0;
+				int quantity = blob.Length >= offset + 16 ? BitConverter.ToInt32(blob, offset + 12) : 0;
+				long globalId = blob.Length >= offset + 8 ? BitConverter.ToInt64(blob, offset) : 0L;
+				if (itemId == 0 && quantity == 0 && globalId == 0L)
+				{
+					continue;
+				}
+				nonEmpty++;
+				if (itemIds.Length > 0)
+				{
+					itemIds.Append(',');
+				}
+				itemIds.Append(slot).Append(':').Append(itemId).Append('x').Append(quantity);
+				Form1.WriteLine(7, "V25CREATE_DB_RECORD|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|kind=" + kind + "|slot=" + slot + "|offset=" + offset + "|global=" + globalId + "|item=" + itemId + "|qty=" + quantity + "|recordLen=" + Math.Min(stride, blob.Length - offset) + "|recordHead=" + V25CreateHexRange(blob, offset, Math.Min(32, stride)) + "|recordHex=" + V25CreateHexRange(blob, offset, Math.Min(stride, blob.Length - offset)));
+				Form1.WriteLine(7, "V25CREATE_DB_ITEM_META|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|kind=" + kind + "|slot=" + slot + "|item=" + itemId + "|qty=" + quantity + "|" + V25ItemMetadata(itemId) + "|interpretation=runtime_item_table_lookup");
+			}
+			Form1.WriteLine(7, "V25CREATE_DB_RECORD_SUMMARY|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|kind=" + kind + "|rawLen=" + blob.Length + "|stride=" + stride + "|completeRecords=" + complete + "|remainder=" + (blob.Length % stride) + "|nonEmpty=" + nonEmpty + "|zeroRecords=" + (complete - nonEmpty) + "|itemIds=" + itemIds + "|sha256=" + V25CreateSha256(blob) + "|head=" + V25CreateHexPrefix(blob, 64));
+			if (blob.Length % stride != 0)
+			{
+				Form1.WriteLine(7, "V25CREATE_DB_TAIL|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|kind=" + kind + "|offset=" + (complete * stride) + "|tailLen=" + (blob.Length % stride) + "|tail=" + V25CreateHexRange(blob, complete * stride, blob.Length % stride));
+			}
+		}
+		catch (Exception logEx)
+		{
+			Form1.WriteLine(1, "V25CREATE_DB_RECORD_ERROR|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|kind=" + kind + "|message=" + logEx.Message);
+		}
+	}
+
+	// Read the row back after XWWL_INT_USER_DATA succeeds.  The input
+	// SqlParameter sizes and the stored-procedure declarations do not prove what
+	// SQL actually persisted (varbinary columns are variable length), so this
+	// second observation is deliberately made against the row that the login
+	// path will read later.  It is diagnostic only and never rewrites the row.
+	private static void LogV25CreatePersistedRow(string userId, string name, int result)
+	{
+		try
+		{
+			DataTable table = DBA.GetDBToDataTable(
+				"SELECT FLD_FACE,FLD_WEARITEM,FLD_ITEM,FLD_HNITEM,FLD_FASHION_ITEM,FLD_ZHHNITEM,FLD_NSZITEM FROM TBL_XWWL_Char WHERE FLD_ID=@id AND FLD_NAME=@name",
+				new SqlParameter[2]
+				{
+					SqlDBA.MakeInParam("@id", SqlDbType.VarChar, 30, userId),
+					SqlDBA.MakeInParam("@name", SqlDbType.VarChar, 30, name)
+				});
+			if (table == null || table.Rows.Count == 0)
+			{
+				Form1.WriteLine(7, "V25CREATE_DB_PERSISTED|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|result=" + result + "|rowCount=0|status=NOT_FOUND");
+				return;
+			}
+			DataRow row = table.Rows[0];
+			byte[] face = row.Table.Columns.Contains("FLD_FACE") ? row["FLD_FACE"] as byte[] : null;
+			byte[] wear = row.Table.Columns.Contains("FLD_WEARITEM") ? row["FLD_WEARITEM"] as byte[] : null;
+			byte[] item = row.Table.Columns.Contains("FLD_ITEM") ? row["FLD_ITEM"] as byte[] : null;
+			byte[] hn = row.Table.Columns.Contains("FLD_HNITEM") ? row["FLD_HNITEM"] as byte[] : null;
+			byte[] fashion = row.Table.Columns.Contains("FLD_FASHION_ITEM") ? row["FLD_FASHION_ITEM"] as byte[] : null;
+			byte[] zhhn = row.Table.Columns.Contains("FLD_ZHHNITEM") ? row["FLD_ZHHNITEM"] as byte[] : null;
+			byte[] nsz = row.Table.Columns.Contains("FLD_NSZITEM") ? row["FLD_NSZITEM"] as byte[] : null;
+			Form1.WriteLine(7, "V25CREATE_DB_PERSISTED|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|result=" + result + "|rowCount=" + table.Rows.Count + "|status=FOUND|faceLen=" + (face == null ? 0 : face.Length) + "|faceSha256=" + V25CreateSha256(face) + "|faceHead=" + V25CreateHexPrefix(face, 64) + "|wearLen=" + (wear == null ? 0 : wear.Length) + "|wearRecordsAt77=" + (wear == null ? 0 : wear.Length / World.数据库单个物品大小) + "|wearRemainderAt77=" + (wear == null ? 0 : wear.Length % World.数据库单个物品大小) + "|wearSha256=" + V25CreateSha256(wear) + "|itemLen=" + (item == null ? 0 : item.Length) + "|itemRecordsAt77=" + (item == null ? 0 : item.Length / World.数据库单个物品大小) + "|itemRemainderAt77=" + (item == null ? 0 : item.Length % World.数据库单个物品大小) + "|itemSha256=" + V25CreateSha256(item) + "|hnLen=" + (hn == null ? 0 : hn.Length) + "|hnSha256=" + V25CreateSha256(hn) + "|fashionLen=" + (fashion == null ? 0 : fashion.Length) + "|fashionSha256=" + V25CreateSha256(fashion) + "|zhhnLen=" + (zhhn == null ? 0 : zhhn.Length) + "|zhhnSha256=" + V25CreateSha256(zhhn) + "|nszLen=" + (nsz == null ? 0 : nsz.Length) + "|nszSha256=" + V25CreateSha256(nsz) + "|wearHead=" + V25CreateHexPrefix(wear, 64) + "|itemHead=" + V25CreateHexPrefix(item, 192) + "|hnHead=" + V25CreateHexPrefix(hn, 64));
+			LogV25CreateBlobRecords("persisted.wear", wear, World.数据库单个物品大小, userId, name);
+			LogV25CreateBlobRecords("persisted.item", item, World.数据库单个物品大小, userId, name);
+			LogV25CreateBlobRecords("persisted.hn", hn, World.数据库单个物品大小, userId, name);
+		}
+		catch (Exception logEx)
+		{
+			Form1.WriteLine(1, "V25CREATE_DB_PERSISTED_ERROR|userId=" + (userId ?? "") + "|name=" + (name ?? "") + "|message=" + logEx.Message);
+		}
+	}
+
 	public static string md5(string strmm)
 	{
 		return BitConverter.ToString(new MD5CryptoServiceProvider().ComputeHash(Encoding.ASCII.GetBytes(strmm))).Replace("-", string.Empty).ToLower();
@@ -1171,19 +1317,63 @@ public class RxjhClass
 			num3 = 116;
 			break;
 		}
-		return (DBA.ExeSqlCommand("EXEC XWWL_INT_USER_DATA @FLD_ID,@name,@rwid,@zy,@hp,@mp,@coue,@xrwhex,@xrwhex2,@xrwhex3", new SqlParameter[10]
+		// V25 forensic evidence for character creation.  The stored-procedure call
+		// below receives three raw item blobs; record their exact lengths and the
+		// default item IDs before SQL persists them.  This is read-only logging and
+		// deliberately does not pad/expand the V24 creation contract.
+		try
 		{
-			SqlDBA.MakeInParam("@FLD_ID", SqlDbType.VarChar, 30, id),
-			SqlDBA.MakeInParam("@name", SqlDbType.VarChar, 30, name),
-			SqlDBA.MakeInParam("@rwid", SqlDbType.Int, 0, num),
-			SqlDBA.MakeInParam("@zy", SqlDbType.Int, 0, zy),
-			SqlDBA.MakeInParam("@hp", SqlDbType.Int, 0, num2),
-			SqlDBA.MakeInParam("@mp", SqlDbType.Int, 0, num3),
-			SqlDBA.MakeInParam("@coue", SqlDbType.VarBinary, 10, coue),
-			SqlDBA.MakeInParam("@xrwhex", SqlDbType.VarBinary, array2.Length, array2),
-			SqlDBA.MakeInParam("@xrwhex2", SqlDbType.VarBinary, array3.Length, array3),
-			SqlDBA.MakeInParam("@xrwhex3", SqlDbType.VarBinary, array6.Length, array6)
-		}) != -1) ? 1 : (-1);
+			int firstItemId = array3.Length >= 12 ? BitConverter.ToInt32(array3, 8) : 0;
+			int secondItemId = array3.Length >= 77 + 12 ? BitConverter.ToInt32(array3, 77 + 8) : 0;
+			int thirdItemId = array3.Length >= 154 + 12 ? BitConverter.ToInt32(array3, 154 + 8) : 0;
+			Form1.WriteLine(7, "V25CREATE_DB_DEFAULTS|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|job=" + zy + "|faceProvidedBytes=" + (coue == null ? 0 : coue.Length) + "|faceExpectedBytes=20|wearInitialRecords=" + (array2.Length / World.数据库单个物品大小) + "|wearInitialBytes=" + array2.Length + "|itemInitialRecords=" + (array3.Length / World.数据库单个物品大小) + "|itemInitialBytes=" + array3.Length + "|itemExpectedV25Slots=96|itemMissingRecordsForV25=" + Math.Max(0, 96 - (array3.Length / World.数据库单个物品大小)) + "|defaultSlot0Source=jobWeapon|defaultSlot0Item=" + firstItemId + "|defaultSlot1Source=" + ((World.CoBatGoiQuaKhiDangNhapHayKhong == 1 && World.GoiTrangBiTangKhiDangNhap > 0) ? "loginGift" : "empty") + "|defaultSlot1Item=" + secondItemId + "|defaultSlot2Source=" + ((zy == 4 || zy == 11) ? "jobSpecificGift" : "empty") + "|defaultSlot2Item=" + thirdItemId + "|interpretation=source_and_capacity_observation_only");
+			Form1.WriteLine(7, "V25CREATE_DB_INIT|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|job=" + zy + "|slot=" + num + "|hp=" + num2 + "|mp=" + num3 + "|faceLen=" + (coue == null ? 0 : coue.Length) + "|faceByte0=" + ((coue != null && coue.Length > 0) ? coue[0].ToString() : "NA") + "|faceByte1=" + ((coue != null && coue.Length > 1) ? coue[1].ToString() : "NA") + "|faceByte2=" + ((coue != null && coue.Length > 2) ? coue[2].ToString() : "NA") + "|faceByte3=" + ((coue != null && coue.Length > 3) ? coue[3].ToString() : "NA") + "|faceByte4Voice=" + ((coue != null && coue.Length > 4) ? coue[4].ToString() : "NA") + "|faceByte5Gender=" + ((coue != null && coue.Length > 5) ? coue[5].ToString() : "NA") + "|faceHead=" + V25CreateHexPrefix(coue, 64) + "|wearBlobLen=" + array2.Length + "|wearRecordsAt77=" + (array2.Length / World.数据库单个物品大小) + "|itemBlobLen=" + array3.Length + "|itemRecordsAt77=" + (array3.Length / World.数据库单个物品大小) + "|hnBlobLen=" + array6.Length + "|hnRecordsAt77=" + (array6.Length / World.数据库单个物品大小) + "|defaultItem0=" + firstItemId + "|defaultItem1=" + secondItemId + "|defaultItem2=" + thirdItemId + "|wearHead=" + V25CreateHexPrefix(array2, 64) + "|itemHead=" + V25CreateHexPrefix(array3, 192) + "|hnHead=" + V25CreateHexPrefix(array6, 64));
+			LogV25CreateBlobRecords("wear", array2, World.数据库单个物品大小, id, name);
+			LogV25CreateBlobRecords("item", array3, World.数据库单个物品大小, id, name);
+			LogV25CreateBlobRecords("hn", array6, World.数据库单个物品大小, id, name);
+			Form1.WriteLine(7, "V25CREATE_DB_CONTRACT|proc=XWWL_INT_USER_DATA|dbStride=" + World.数据库单个物品大小 + "|faceInputBytes=" + (coue == null ? 0 : coue.Length) + "|faceProcDeclaredBytes=20|faceColumnBytes=20|faceMissingBytes=" + Math.Max(0, 20 - (coue == null ? 0 : coue.Length)) + "|v24MainSlots=17|v25CandidateMainSlots=19|wearInputRecords=" + (array2.Length / World.数据库单个物品大小) + "|wearInputBytes=" + array2.Length + "|wearProcDeclaredMaxBytes=2310|wearColumnBytes=3650|wearCurrent47Bytes=" + (47 * World.数据库单个物品大小) + "|wearCandidate49Bytes=" + (49 * World.数据库单个物品大小) + "|wearMissingForCurrent47=" + Math.Max(0, (47 * World.数据库单个物品大小) - array2.Length) + "|wearMissingForCandidate49=" + Math.Max(0, (49 * World.数据库单个物品大小) - array2.Length) + "|itemInputRecords=" + (array3.Length / World.数据库单个物品大小) + "|itemInputBytes=" + array3.Length + "|itemProcDeclaredMaxBytes=5082|itemColumnBytes=7392|itemExpected96Bytes=" + (96 * World.数据库单个物品大小) + "|itemMissingFor96=" + Math.Max(0, (96 * World.数据库单个物品大小) - array3.Length) + "|hnInputRecords=" + (array6.Length / World.数据库单个物品大小) + "|hnInputBytes=" + array6.Length + "|hnProcDeclaredMaxBytes=231|hnColumnBytes=231|note=source-contract-values-for-audit");
+			Form1.WriteLine(7, "V25CREATE_DB_ITEM_CONTRACT|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|stride=" + World.数据库单个物品大小 + "|wearInputRecords=" + (array2.Length / World.数据库单个物品大小) + "|wearInputBytes=" + array2.Length + "|wearProcCapacityRecords=" + (2310 / World.数据库单个物品大小) + "|wearColumnCapacityRecords=" + (3650 / World.数据库单个物品大小) + "|wearCandidateV25Records=49|wearCandidateV25Bytes=" + (49 * World.数据库单个物品大小) + "|itemInputRecords=" + (array3.Length / World.数据库单个物品大小) + "|itemInputBytes=" + array3.Length + "|itemExpectedV25Records=96|itemExpectedV25Bytes=" + (96 * World.数据库单个物品大小) + "|itemMissingBytesForExpected=" + Math.Max(0, (96 * World.数据库单个物品大小) - array3.Length) + "|hnInputRecords=" + (array6.Length / World.数据库单个物品大小) + "|hnInputBytes=" + array6.Length + "|defaults=logged_by_V25CREATE_DB_RECORD|interpretation=measurement_only");
+		}
+		catch (Exception logEx)
+		{
+			Form1.WriteLine(1, "V25CREATE_DB_INIT_ERROR|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|message=" + logEx.Message);
+		}
+		int dbResult;
+		try
+		{
+			Form1.WriteLine(7, "V25CREATE_DB_CALL|proc=XWWL_INT_USER_DATA|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|wearParamBytes=" + array2.Length + "|itemParamBytes=" + array3.Length + "|hnParamBytes=" + array6.Length);
+			dbResult = DBA.ExeSqlCommand("EXEC XWWL_INT_USER_DATA @FLD_ID,@name,@rwid,@zy,@hp,@mp,@coue,@xrwhex,@xrwhex2,@xrwhex3", new SqlParameter[10]
+			{
+				SqlDBA.MakeInParam("@FLD_ID", SqlDbType.VarChar, 30, id),
+				SqlDBA.MakeInParam("@name", SqlDbType.VarChar, 30, name),
+				SqlDBA.MakeInParam("@rwid", SqlDbType.Int, 0, num),
+				SqlDBA.MakeInParam("@zy", SqlDbType.Int, 0, zy),
+				SqlDBA.MakeInParam("@hp", SqlDbType.Int, 0, num2),
+				SqlDBA.MakeInParam("@mp", SqlDbType.Int, 0, num3),
+				SqlDBA.MakeInParam("@coue", SqlDbType.VarBinary, 10, coue),
+				SqlDBA.MakeInParam("@xrwhex", SqlDbType.VarBinary, array2.Length, array2),
+				SqlDBA.MakeInParam("@xrwhex2", SqlDbType.VarBinary, array3.Length, array3),
+				SqlDBA.MakeInParam("@xrwhex3", SqlDbType.VarBinary, array6.Length, array6)
+			});
+		}
+		catch (Exception dbEx)
+		{
+			Form1.WriteLine(1, "V25CREATE_DB_EXCEPTION|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|message=" + dbEx.Message);
+			throw;
+		}
+		try
+		{
+			Form1.WriteLine(7, "V25CREATE_DB_RESULT|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|job=" + zy + "|slot=" + num + "|result=" + dbResult + "|success=" + (dbResult != -1));
+			if (dbResult != -1)
+			{
+				LogV25CreatePersistedRow(id, name, dbResult);
+			}
+		}
+		catch (Exception logEx)
+		{
+			Form1.WriteLine(1, "V25CREATE_DB_RESULT_ERROR|userId=" + (id ?? "") + "|name=" + (name ?? "") + "|message=" + logEx.Message);
+		}
+		return (dbResult != -1) ? 1 : (-1);
 	}
 
 	public static int GetCwUserName(string name, string zrname, int type, long id, string 分区)

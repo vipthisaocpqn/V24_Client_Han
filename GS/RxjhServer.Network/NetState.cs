@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Timers;
 using HPSocket;
 using RxjhServer.HelperTools;
@@ -377,6 +378,62 @@ public class NetState : IDisposable
 		CInfo.Server.Send(CInfo.ConnId, fullPacket, fullPacket.Length);
 	}
 
+	/// <summary>
+	/// Sends several already-built V22 frames as one TCP write while preserving
+	/// their order.  HPSocket can dispatch two consecutive Send calls from
+	/// different worker paths in the opposite order; V25 character relog is
+	/// order-sensitive (0x0057 must precede 0x0063).  Coalescing the frames
+	/// removes that race without changing the V24 path.
+	/// </summary>
+	public void SendFullPackets_V22InOrder(params byte[][] fullPackets)
+	{
+		if (fullPackets == null || fullPackets.Length == 0)
+		{
+			return;
+		}
+		try
+		{
+			List<byte[]> wirePackets = new List<byte[]>();
+			int totalLength = 0;
+			for (int i = 0; i < fullPackets.Length; i++)
+			{
+				byte[] source = fullPackets[i];
+				if (source == null || source.Length < 8)
+				{
+					continue;
+				}
+				LogV25WireEvidence("SendFullPackets_V22InOrder", source);
+				if (World.LogPak == 1 && source.Length >= 8)
+				{
+					Form1.WriteLine(7, "TXFULL|" + source.Length + "B|" + Converter.ToString(source));
+				}
+				byte[] wire = new byte[source.Length + 2];
+				Buffer.BlockCopy(source, 0, wire, 0, 6);
+				Buffer.BlockCopy(source, 6, wire, 8, source.Length - 6);
+				Buffer.BlockCopy(BitConverter.GetBytes((ushort)(wire.Length - 6)), 0, wire, 2, 2);
+				wirePackets.Add(wire);
+				totalLength += wire.Length;
+			}
+			if (wirePackets.Count == 0)
+			{
+				return;
+			}
+			byte[] combined = new byte[totalLength];
+			int offset = 0;
+			for (int i = 0; i < wirePackets.Count; i++)
+			{
+				Buffer.BlockCopy(wirePackets[i], 0, combined, offset, wirePackets[i].Length);
+				offset += wirePackets[i].Length;
+			}
+			Form1.WriteLine(7, "V25SEND_BATCH|frameCount=" + wirePackets.Count + "|wireLen=" + combined.Length + "|order=0x0057,0x0063");
+			CInfo.Server.Send(CInfo.ConnId, combined, combined.Length);
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25_SEND_BATCH_ERROR|message=" + ex.Message);
+		}
+	}
+
 	// V25 Korea client chỉ nhận được các opcode mà server HKFree thật gửi.
 	// Whitelist cũ (21 op, không có 00A0/0064) đã chặn toàn bộ equip/char-init:
 	// bản reassembly V25_WIRE_FRAMES.csv (5.883 frame GS→C từ 12 phiên remote)
@@ -463,6 +520,10 @@ public class NetState : IDisposable
 			long evidenceSeq = ++_v25EvidenceSequence;
 			string evidenceTime = DateTime.Now.ToString("O");
 			ushort op = BitConverter.ToUInt16(packet, 8);
+			if (Player != null)
+			{
+				Player.LogV25InitWirePacket(packet, op, source);
+			}
 			if (!IsV25EvidenceOpcode(op))
 			{
 				return;
@@ -551,6 +612,10 @@ public class NetState : IDisposable
 					Form1.WriteLine(7, "V25DROP|seq=" + (++_v25EvidenceSequence) + "|time=" + DateTime.Now.ToString("O") + "|op=0x" + v25Op.ToString("X4") + "|len=" + len + "|src=Send|head=" + V25HexPrefix(toSendBuff, 64) + "|fullHex=" + droppedFullHex);
 					return;
 				}
+				if (Player != null)
+				{
+					Player.LogV25InitWirePacket(toSendBuff, v25Op, "Send");
+				}
 			}
 			// V25 shop purchase response 0x0093 carries an eight-byte trailer
 			// (the legacy template already contains it after the declared body).
@@ -600,6 +665,10 @@ public class NetState : IDisposable
 						string droppedCatchFullHex = Converter.ToString(toSendBuff);
 						Form1.WriteLine(7, "V25DROP|seq=" + (++_v25EvidenceSequence) + "|time=" + DateTime.Now.ToString("O") + "|op=0x" + v25OpCatch.ToString("X4") + "|len=" + len + "|src=SendCatch|head=" + V25HexPrefix(toSendBuff, 64) + "|fullHex=" + droppedCatchFullHex);
 						return;
+					}
+					if (Player != null)
+					{
+						Player.LogV25InitWirePacket(toSendBuff, v25OpCatch, "SendCatch");
 					}
 				}
 				ushort num3 = (ushort)(toSendBuff.Length - 12);

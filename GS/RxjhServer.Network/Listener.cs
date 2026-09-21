@@ -298,13 +298,22 @@ public class Listener
 	private HandleResult OnSend(IServer sender, IntPtr connId, byte[] bytes)
 	{
 		World.发送速度 += bytes.Length;
+		// V25 socket-level evidence.  OnSend is the last callback before the
+		// buffer leaves HPSocket, so record both the frame header's declared size
+		// and the buffer length received by this callback.  This is deliberately
+		// separate from GS2C: a 8192-byte callback can be a transport chunk (or a
+		// genuinely truncated frame), and the old log could not distinguish them.
+		LogV25SocketSend(connId, bytes);
 		// Wire trace — packet THỰC đi xuống socket (sau mọi serializer) — debug vào game
 		if (World.LogPak == 1 && bytes != null && bytes.Length >= 10 && bytes[0] == 0xAA && bytes[1] == 0x55)
 		{
 			try
 			{
 				ushort cmd = BitConverter.ToUInt16(bytes, 8);
-				Form1.WriteLine(7, "GS2C|CONN=" + connId.ToInt32() + "|CMD=0x" + cmd.ToString("X4") + "|LEN=" + bytes.Length + "|" + RxjhServer.HelperTools.Converter.ToString(bytes));
+				if (World.V25HighFrequencyTrace == 1 || !IsV25HighFrequencyOpcode(cmd))
+				{
+					Form1.WriteLine(7, "GS2C|CONN=" + connId.ToInt32() + "|CMD=0x" + cmd.ToString("X4") + "|LEN=" + bytes.Length + "|" + RxjhServer.HelperTools.Converter.ToString(bytes));
+				}
 			}
 			catch (Exception ex2)
 			{
@@ -312,6 +321,84 @@ public class Listener
 			}
 		}
 		return HandleResult.Ok;
+	}
+
+	private static string V25SocketHexPrefix(byte[] data, int maxBytes)
+	{
+		if (data == null || data.Length == 0)
+		{
+			return "";
+		}
+		int count = Math.Min(maxBytes, data.Length);
+		byte[] prefix = new byte[count];
+		Buffer.BlockCopy(data, 0, prefix, 0, count);
+		return RxjhServer.HelperTools.Converter.ToString(prefix);
+	}
+
+	private static bool IsV25HighFrequencyOpcode(int op)
+	{
+		return op == 0x000A || op == 0x000C || op == 0x0069 || op == 0x0074 || op == 0x00C0;
+	}
+
+	private void LogV25SocketSend(IntPtr connId, byte[] bytes)
+	{
+		if (World.LogPak != 1 || bytes == null || bytes.Length < 2 || bytes[0] != 0xAA || bytes[1] != 0x55)
+		{
+			return;
+		}
+		try
+		{
+			// There are two confirmed envelope writers in the V25 compatibility
+			// path.  The native/raw writer stores the body length as BE at [2..3]
+			// (for example 00 08 for the valid 14-byte 0x00E0 frame), while the
+			// legacy builder stores it as LE (20 00 for a 38-byte 0x0091 frame).
+			// Reading only with BitConverter (LE on Windows) made valid BE frames
+			// appear as 2048/sizeMatch=0 and sent the investigation in the wrong
+			// direction.  Record both interpretations and select the one matching
+			// the actual envelope size.
+			int declaredBE = bytes.Length >= 4 ? ((bytes[2] << 8) | bytes[3]) : -1;
+			int declaredLE = bytes.Length >= 4 ? BitConverter.ToUInt16(bytes, 2) : -1;
+			bool sizeMatchBE = declaredBE >= 0 && declaredBE + 6 == bytes.Length;
+			bool sizeMatchLE = declaredLE >= 0 && declaredLE + 6 == bytes.Length;
+			string lengthEncoding = sizeMatchBE ? "BE" : (sizeMatchLE ? "LE" : "UNKNOWN");
+			int declaredBody = sizeMatchBE ? declaredBE : (sizeMatchLE ? declaredLE : declaredBE);
+			int declaredTotal = declaredBody >= 0 ? declaredBody + 6 : -1;
+			int op = bytes.Length >= 10 ? BitConverter.ToUInt16(bytes, 8) : -1;
+			if (World.V25HighFrequencyTrace != 1 && IsV25HighFrequencyOpcode(op))
+			{
+				return;
+			}
+			bool tail55aa = bytes.Length >= 2 && bytes[bytes.Length - 2] == 0x55 && bytes[bytes.Length - 1] == 0xAA;
+			bool sizeMatch = sizeMatchBE || sizeMatchLE;
+			// Keep complete evidence for the two initialization frames most likely
+			// to exceed the socket buffer; other frames retain a bounded tail dump.
+			bool fullEvidence = op == 0x0212 || op == 0x00A0 || op == 0x0071;
+			string tail = V25SocketHexPrefix(bytes.Length > 64 ?
+				SubArray(bytes, Math.Max(0, bytes.Length - 64), Math.Min(64, bytes.Length)) : bytes, 64);
+			Form1.WriteLine(7, "V25SOCKET|conn=" + connId.ToInt32() + "|op=0x" + (op >= 0 ? op.ToString("X4") : "????") +
+				"|bytesLen=" + bytes.Length + "|declaredBody=" + declaredBody + "|declaredTotal=" + declaredTotal +
+				"|declaredBE=" + declaredBE + "|declaredLE=" + declaredLE + "|lengthEncoding=" + lengthEncoding +
+				"|sizeMatchBE=" + (sizeMatchBE ? "1" : "0") + "|sizeMatchLE=" + (sizeMatchLE ? "1" : "0") +
+				"|tail55AA=" + (tail55aa ? "1" : "0") + "|sizeMatch=" + (sizeMatch ? "1" : "0") +
+				"|head=" + V25SocketHexPrefix(bytes, 64) + "|tail=" + tail +
+				"|fullHex=" + (fullEvidence && bytes.Length <= 65536 ? RxjhServer.HelperTools.Converter.ToString(bytes) : ""));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25SOCKET_ERROR|conn=" + connId.ToInt32() + "|message=" + ex.Message);
+		}
+	}
+
+	private static byte[] SubArray(byte[] source, int offset, int count)
+	{
+		if (source == null || count <= 0 || offset < 0 || offset >= source.Length)
+		{
+			return Array.Empty<byte>();
+		}
+		count = Math.Min(count, source.Length - offset);
+		byte[] result = new byte[count];
+		Buffer.BlockCopy(source, offset, result, 0, count);
+		return result;
 	}
 
 	private HandleResult OnReceive(IServer sender, IntPtr connId, byte[] bytes)

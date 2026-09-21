@@ -1794,9 +1794,13 @@ public class World
 
     public static int Log;
 
-    // Bật vĩnh viễn: log hex mọi packet client↔GS (NetState.HandleReceive → World.Log==1)
-    // phục vụ debug chuỗi vào game (cmd1 ACK → cmd16 char list). Tắt bằng cách xóa dòng này.
+    // Bật transport logging nền cho các packet client↔GS cần đối chiếu.
     public static int LogPak = 1;
+
+    // Trace sâu các packet tần suất cao (combat/status/movement).  Mặc định
+    // tắt để Form1.WriteLine không làm nghẽn luồng xử lý sau khi nhân vật
+    // hồi sinh; bật = 1 cho một phiên bắt packet có chủ đích.
+    public static int V25HighFrequencyTrace = 0;
 
     // Pak-log (Form1.WriteLine type 7 → logs\封包_*.txt) phải chạy ngay từ khi GS start,
     // không phụ thuộc menu chuột phải (jllog mặc định 0 làm mọi trace RAWRX/TXFULL tắt).
@@ -6505,6 +6509,10 @@ public class World
             {
                 普通气功ID.Add(得到气功ID(j, k));
             }
+			// V25 job 14 has real TBL_XWWL_SKILL rows (PID/index 0..11).
+			// The legacy loop stopped at job 13, so global qigong validation could
+			// reject a valid job-14 skill even though it was loaded from the DB.
+			普通气功ID.Add(得到气功ID(j, 14));
         }
         普通气功ID.Sort();
     }
@@ -7517,6 +7525,26 @@ public class World
                 TBL_KONGFU.TryAdd(武功类2.FLD_PID, 武功类2);
             }
             Form1.WriteLine(2, "加载武功数据完成" + dBToDataTable.Rows.Count);
+			// V25 FIX: keep the client job-14 skill dependency visible at startup.
+			// The item catalog and the skill-effect table are separate contracts;
+			// do not infer a skill just because YBi contains its book.
+			// Only these five families are referenced by the eleven V25 book PIDs
+			// present in YBi.  7000501/7000502 exist in mugong.cfg but no client
+			// item points to them, so they remain audit-only until such an item is
+			// proven from a later client build.
+			int[] v25Job14Families = new int[5] { 7000405, 7000406, 7000407, 7000601, 7000602 };
+			int v25MissingFamilies = 0;
+			string v25MissingFamilyList = string.Empty;
+			for (int j = 0; j < v25Job14Families.Length; j++)
+			{
+				if (!TBL_KONGFU.ContainsKey(v25Job14Families[j]))
+				{
+					v25MissingFamilies++;
+					if (v25MissingFamilyList.Length > 0) v25MissingFamilyList += ",";
+					v25MissingFamilyList += v25Job14Families[j].ToString();
+				}
+			}
+			Form1.WriteLine(7, "V25JOB14_SKILL_CATALOG|phase=kongfu_load|dbRows=" + dBToDataTable.Rows.Count + "|missingFamilies=" + v25MissingFamilies + "|familyIds=" + v25MissingFamilyList + "|source=TBL_XWWL_KONGFU+Client.mugong|policy=no_speculative_insert");
         }
         dBToDataTable.Dispose();
     }
@@ -7573,9 +7601,73 @@ public class World
         }
     }
 
+    private void LoadV25ItemRoleMetadata()
+    {
+        int rows = 0;
+        int applied = 0;
+        int job14Allowed = 0;
+        int job14Exclusive = 0;
+        int invalidMasks = 0;
+        try
+        {
+            DataTable metadata = DBA.GetDBToDataTable(
+                "SELECT FLD_PID, CLIENT_ROLE_MASK, RAW_SUBTYPE FROM dbo.TBL_XWWL_ITEM_V25_META",
+                "PublicDb");
+            if (metadata == null)
+            {
+                Form1.WriteLine(7, "V25ITEM_ROLE_MASK|phase=load|rows=0|applied=0|job14Allowed=0|job14Exclusive=0|invalidMasks=0|fallback=1|reason=null_table");
+                return;
+            }
+            rows = metadata.Rows.Count;
+            foreach (DataRow row in metadata.Rows)
+            {
+                int pid = Convert.ToInt32(row["FLD_PID"]);
+                byte[] mask = row["CLIENT_ROLE_MASK"] as byte[];
+                if (mask == null || mask.Length != 24)
+                {
+                    invalidMasks++;
+                    continue;
+                }
+                if (!Itme.TryGetValue(pid, out ItmeClass item))
+                {
+                    continue;
+                }
+                item.V25RoleMask = (byte[])mask.Clone();
+                item.V25RawSubtype = row["RAW_SUBTYPE"] == DBNull.Value ? 0 : Convert.ToInt32(row["RAW_SUBTYPE"]);
+                item.HasV25Metadata = true;
+                applied++;
+                if (mask[23] != 0)
+                {
+                    job14Allowed++;
+                    int activeRoles = 0;
+                    for (int i = 0; i < mask.Length; i++)
+                    {
+                        if (mask[i] != 0)
+                        {
+                            activeRoles++;
+                        }
+                    }
+                    if (activeRoles == 1)
+                    {
+                        job14Exclusive++;
+                    }
+                }
+            }
+            metadata.Dispose();
+            Form1.WriteLine(7, "V25ITEM_ROLE_MASK|phase=load|rows=" + rows + "|applied=" + applied + "|job14Allowed=" + job14Allowed + "|job14Exclusive=" + job14Exclusive + "|invalidMasks=" + invalidMasks + "|fallback=" + (applied == 0 ? 1 : 0) + "|source=PublicDB");
+        }
+        catch (Exception ex)
+        {
+            Form1.WriteLine(7, "V25ITEM_ROLE_MASK|phase=load|rows=" + rows + "|applied=" + applied + "|job14Allowed=" + job14Allowed + "|job14Exclusive=" + job14Exclusive + "|invalidMasks=" + invalidMasks + "|fallback=1|reason=" + ex.Message);
+        }
+    }
+
     public void SetItme()
     {
         int num = 0;
+        int v25CompatibleRows = 0;
+        int v25NativeJob14Rows = 0;
+        int v25LoadFailures = 0;
         try
         {
             DataTable dBToDataTable = DBA.GetDBToDataTable("SELECT *  FROM  TBL_XWWL_ITEM", "PublicDb");
@@ -7601,6 +7693,14 @@ public class World
                         itmeClass.FLD_AT_Max = (int)dBToDataTable.Rows[i]["FLD_AT2"];
                         itmeClass.FLD_DF = (int)dBToDataTable.Rows[i]["FLD_DF"];
                         itmeClass.FLD_RESIDE1 = (int)dBToDataTable.Rows[i]["FLD_RESIDE1"];
+                        if (itmeClass.FLD_RESIDE1 == 0 || (itmeClass.FLD_RESIDE1 >= 1 && itmeClass.FLD_RESIDE1 <= 13))
+                        {
+                            v25CompatibleRows++;
+                        }
+                        else if (itmeClass.FLD_RESIDE1 == 14)
+                        {
+                            v25NativeJob14Rows++;
+                        }
                         itmeClass.FLD_RESIDE2 = (int)dBToDataTable.Rows[i]["FLD_RESIDE2"];
                         itmeClass.FLD_JOB_LEVEL = (int)dBToDataTable.Rows[i]["FLD_JOB_LEVEL"];
                         itmeClass.FLD_LEVEL = (int)dBToDataTable.Rows[i]["FLD_LEVEL"];
@@ -7667,10 +7767,13 @@ public class World
                     }
                     catch (Exception ex)
                     {
+                        v25LoadFailures++;
                         Form1.WriteLine(1, num + "|" + ex.Message);
                     }
                 }
                 Form1.WriteLine(2, "加载物品数据完成" + dBToDataTable.Rows.Count);
+                LoadV25ItemRoleMetadata();
+                Form1.WriteLine(7, "V25ITEM_CATALOG|phase=world_load|dbRows=" + dBToDataTable.Rows.Count + "|loadedDictionary=" + Itme.Count + "|job14Compatible=" + v25CompatibleRows + "|nativeJob14=" + v25NativeJob14Rows + "|loadFailures=" + v25LoadFailures + "|source=PublicDB|job14Policy=role_mask_with_legacy_fallback");
             }
             dBToDataTable.Dispose();
         }
@@ -8663,6 +8766,24 @@ public class World
                 升天气功List.TryAdd(升天气功总类2.气功ID, 升天气功总类2);
             }
             Form1.WriteLine(2, "Reload cơ sở dữ liệu [ 升天气功 ] hoàn tất : " + dBToDataTable.Rows.Count);
+			int[] v25Job14QigongItems = new int[11] { 1000002200, 1000002201, 1000002202, 1000002203, 1000002204, 1000002205, 1000002206, 1000002207, 1000002208, 1000002209, 1000002210 };
+			int v25MissingQigongItems = 0;
+			string v25MissingQigongList = string.Empty;
+			for (int j = 0; j < v25Job14QigongItems.Length; j++)
+			{
+				bool found = false;
+				foreach (升天气功总类 qigong in 升天气功List.Values)
+				{
+					if (qigong.物品ID == v25Job14QigongItems[j]) { found = true; break; }
+				}
+				if (!found)
+				{
+					v25MissingQigongItems++;
+					if (v25MissingQigongList.Length > 0) v25MissingQigongList += ",";
+					v25MissingQigongList += v25Job14QigongItems[j].ToString();
+				}
+			}
+			Form1.WriteLine(7, "V25JOB14_SKILL_CATALOG|phase=qigong_load|dbRows=" + dBToDataTable.Rows.Count + "|missingItems=" + v25MissingQigongItems + "|itemPids=" + v25MissingQigongList + "|source=升天气功+Client.YBi|policy=YBi_proven_rows_only");
         }
         dBToDataTable.Dispose();
     }
@@ -8792,6 +8913,9 @@ public class World
             {
                 try
                 {
+                    int sourceDbIndex = dBToDataTable.Columns.Contains("FLD_INDEX") && dBToDataTable.Rows[i]["FLD_INDEX"] != DBNull.Value
+                        ? Convert.ToInt32(dBToDataTable.Rows[i]["FLD_INDEX"])
+                        : 0;
                     NpcClass npcClass = new NpcClass();
                     npcClass.FLD_PID = (int)dBToDataTable.Rows[i]["FLD_PID"];
                     if (MonSter.TryGetValue(npcClass.FLD_PID, out var value) && npcClass.FLD_PID >= 10000)
@@ -8844,6 +8968,14 @@ public class World
                         };
                         value2.add(npcClass);
                         Map.TryAdd(value2.MapID, value2);
+                    }
+                    if (npcClass.Rxjh_Map == 101 && i < 64)
+                    {
+                        Form1.WriteLine(7, "V25NPC_ID_MAP|dbIndex=" + sourceDbIndex +
+                            "|runtimeEntity=" + npcClass.FLD_INDEX + "|pid=" + npcClass.FLD_PID +
+                            "|isNpc=" + npcClass.IsNpc + "|map=" + npcClass.Rxjh_Map +
+                            "|x=" + npcClass.Rxjh_X + "|z=" + npcClass.Rxjh_Z + "|y=" + npcClass.Rxjh_Y +
+                            "|source=LoadNpcDataCore");
                     }
                     if (npcClass.IsNpc == 0)
                     {
@@ -8911,20 +9043,39 @@ public class World
                             goto end_IL_0063;
                         }
                     }
-                    if (npcClass.IsNpc == 1 && npcClass.FLD_PID != 5 && npcClass.FLD_PID != 3)
+                    // Static NPCs must never retain the movement/attack timers.
+                    // PID 3 and PID 5 are used by town NPCs as well as monster
+                    // templates, so excluding those PIDs left Bình Thập Chỉ,
+                    // Đao Kiếm Tiếu and Kim Hương Ngọc free to wander.  The
+                    // constructor now starts timers disabled; this finalizes
+                    // the state after every DB field has been assigned.
+                    if (npcClass.IsNpc == 1)
                     {
-                        npcClass.自动移动.Enabled = false;
-                        npcClass.自动移动.Close();
-                        npcClass.自动移动.Dispose();
-                        npcClass.自动移动 = null;
-                        npcClass.自动攻击.Enabled = false;
-                        npcClass.自动攻击.Close();
-                        npcClass.自动攻击.Dispose();
-                        npcClass.自动攻击 = null;
+                        if (npcClass.自动移动 != null)
+                        {
+                            npcClass.自动移动.Enabled = false;
+                            npcClass.自动移动.Close();
+                            npcClass.自动移动.Dispose();
+                            npcClass.自动移动 = null;
+                        }
+                        if (npcClass.自动攻击 != null)
+                        {
+                            npcClass.自动攻击.Enabled = false;
+                            npcClass.自动攻击.Close();
+                            npcClass.自动攻击.Dispose();
+                            npcClass.自动攻击 = null;
+                        }
                         if (npcClass.自动复活 != null)
                         {
                             npcClass.自动复活.Enabled = false;
                         }
+                        Form1.WriteLine(7, "V25NPC_STATIC_LOCK|entity=" + npcClass.FLD_INDEX + "|pid=" + npcClass.FLD_PID + "|name=" + (npcClass.Name ?? "").Replace("|", "/") + "|map=" + npcClass.Rxjh_Map + "|x=" + npcClass.Rxjh_cs_X.ToString("F2") + "|y=" + npcClass.Rxjh_cs_Y.ToString("F2") + "|moveTimer=disabled|attackTimer=disabled");
+                    }
+                    else if (npcClass.IsNpc == 0 && npcClass.自动移动 != null)
+                    {
+                        // Monsters may move, but only after all coordinates and
+                        // template fields have been populated.
+                        npcClass.自动移动.Enabled = true;
                     }
                 end_IL_0063:;
                 }
@@ -8933,7 +9084,41 @@ public class World
                     Form1.WriteLine(1, "加载NPC数据出错：" + ex);
                 }
             }
-            Form1.WriteLine(2, "加载NPC数据完成" + dBToDataTable.Rows.Count);
+			int loadedStaticNpc = 0;
+			int loadedMonster = 0;
+			int loadedMap101StaticNpc = 0;
+			int loadedMap101Monster = 0;
+			if (Map != null)
+			{
+				foreach (MapClass loadedMap in Map.Values)
+				{
+					foreach (NpcClass loadedNpc in loadedMap.npcTemplate.Values)
+					{
+						if (loadedNpc.IsNpc == 1)
+						{
+							loadedStaticNpc++;
+							if (loadedMap.MapID == 101)
+							{
+								loadedMap101StaticNpc++;
+							}
+						}
+						else
+						{
+							loadedMonster++;
+							if (loadedMap.MapID == 101)
+							{
+								loadedMap101Monster++;
+							}
+						}
+					}
+				}
+			}
+			Form1.WriteLine(2, "加载NPC数据完成" + dBToDataTable.Rows.Count);
+			Form1.WriteLine(7, "V25NPC_DB_LOAD|table=TBL_XWWL_NPC|rows=" + dBToDataTable.Rows.Count +
+				"|loadedStaticNpc=" + loadedStaticNpc + "|loadedMonster=" + loadedMonster +
+				"|map101StaticNpc=" + loadedMap101StaticNpc + "|map101Monster=" + loadedMap101Monster +
+				"|monsterDefinitions=" + ((MonSter == null) ? 0 : MonSter.Count) +
+				"|classification=NpcClass.IsNpc(1=staticNpc,0=monster)");
         }
         dBToDataTable.Dispose();
     }

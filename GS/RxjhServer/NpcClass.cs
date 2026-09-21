@@ -781,7 +781,12 @@ public class NpcClass : IDisposable
 		自动移动 = new System.Timers.Timer(interval);
 		自动移动.Elapsed += 自动移动事件;
 		自动移动.AutoReset = true;
-		自动移动.Enabled = true;
+		// A NpcClass is constructed before SetNpc has populated FLD_PID/IsNpc.
+		// Starting the timer here creates a race: a static town NPC can fire one
+		// random-movement tick while it still looks like the default monster
+		// (PID=0, IsNpc=0).  Enable it only after the database row has been fully
+		// assigned by World.SetNpc().
+		自动移动.Enabled = false;
 		自动攻击 = new System.Timers.Timer(1000.0);
 		自动攻击.Elapsed += 自动攻击事件;
 		自动攻击.AutoReset = true;
@@ -1024,7 +1029,13 @@ public class NpcClass : IDisposable
 				return;
 			}
 			num = 1;
-			if (FLD_PID == 5)
+			// PID 5 is shared by a moving monster template and several static
+			// town NPC instances.  The old branch tested only the template PID,
+			// so every static PID-5 NPC entered the random-movement path before
+			// the IsNpc guard below.  V25 receives the resulting 0x0074 updates
+			// and visibly moves the town NPC out of its database position.
+			// Restrict the legacy random movement to actual monsters.
+			if (FLD_PID == 5 && IsNpc == 0)
 			{
 				Random random = new Random(DateTime.Now.Millisecond);
 				int num2 = random.Next(5000, 15000);
@@ -1383,8 +1394,13 @@ public class NpcClass : IDisposable
 						}
 						int num10 = num6 - num9;
 						num = 18;
+						int hpBeforeNpcAttack = value.HP_NhanVat;
 						发送攻击数据(num10, num4, value.ID_ToanServerCuaNhanVat, num9);
 						value.HP_NhanVat -= num10;
+						if (value.Client != null && value.Client.LaV25)
+						{
+							Form1.WriteLine(7, "V25NPC_ATTACK_APPLY|npcIndex=" + FLD_INDEX + "|npcTemplate=" + FLD_PID + "|target=" + value.ID_ToanServerCuaNhanVat + "|damage=" + num10 + "|hpBefore=" + hpBeforeNpcAttack + "|hpAfter=" + value.HP_NhanVat + "|attackType=" + num4 + "|map=" + Rxjh_Map);
+						}
 						if (value.Player_Job == 1 || value.Player_Job == 7)
 						{
 							if ((double)num10 <= num5)
@@ -1803,12 +1819,515 @@ public class NpcClass : IDisposable
 		}
 	}
 
+
+	// V25 Korea: frame NPC list là outer 0x00C0 + LZF, bên trong là inner
+	// 0x0067. Contract này được đối chiếu với frame remote 1294B:
+	//   decoded inner = [wordId u32][opcode u16][bodyLen u16][body]
+	//   body = [count u32] + N * 84B record
+	//   record = entity u32, entity-repeat u32, template u16, state u16,
+	//            0xFFFFCA19 u32, 32000 u32, raw X/Z/Y floats,
+	//            4.0f, FLD_FACE1, FLD_FACE2, raw X/Z/Y again,
+	//            zero padding, marker 10 at offset 64, zero padding,
+	//            -1, zero.  This is the exact 84-byte shape from remote 0067.
+	// FLD_PID remains the template/model ID from DB.  FLD_INDEX remains the
+	// server-side/runtime entity identity and is written unchanged on the V25
+	// wire; the remote capture contains IDs such as 10041, 10042 and gaps.
+	public static void GuiV25NpcList(ConcurrentDictionary<int, NpcClass> NpcList, Players Playe)
+	{
+		List<NpcClass> list = new List<NpcClass>();
+		HashSet<int> entityIds = new HashSet<int>();
+		foreach (NpcClass value in NpcList.Values)
+		{
+			if (!value.NPC死亡 && value.FLD_INDEX > 0 && entityIds.Add(value.FLD_INDEX))
+			{
+				list.Add(value);
+			}
+			else if (!value.NPC死亡 && Playe.Client != null)
+			{
+				Form1.WriteLine(1, "V25NPC_INVALID_ENTITY|entity=" + value.FLD_INDEX +
+					"|template=" + value.FLD_PID + "|name=" + (value.Name ?? "") +
+					"|action=skip");
+			}
+		}
+		// Keep the server entity identity separate from the client model/template
+		// ID.  The wire ID is assigned by Players, while the 0067 record's +8 field
+		// is the actual FLD_PID from the NPC database (for example 2/3/5/72 for
+		// town NPCs and 10001/10007 for monsters).
+		list.Sort((left, right) => left.FLD_INDEX.CompareTo(right.FLD_INDEX));
+		if (Playe.Client != null)
+		{
+			Form1.WriteLine(7, "V25NPCLIST count=" + list.Count + "|sourceCount=" + NpcList.Count);
+		}
+		if (list.Count == 0 || Playe.Client == null)
+		{
+			return;
+		}
+		byte[] body = new byte[4 + list.Count * 84];
+		Buffer.BlockCopy(BitConverter.GetBytes(list.Count), 0, body, 0, 4);
+		for (int i = 0; i < list.Count; i++)
+		{
+			NpcClass npc = list[i];
+			int realEntity = npc.FLD_INDEX;
+			int entity = Playe.GetV25NpcWireId(realEntity);
+			int off = 4 + i * 84;
+			Buffer.BlockCopy(BitConverter.GetBytes(entity), 0, body, off, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(entity), 0, body, off + 4, 4);
+			// The +8 field is a model/template ID, not the runtime entity ID.  Static
+			// town NPCs use their real small FLD_PID (2, 3, 5, 69, 72, 1144, ...).
+			// The previous hard-coded 10001 made every town NPC resolve to the
+			// monster asset MOB100010/BoneN10001, which is exactly the observed
+			// "NPC rendered as monster" symptom.  Monster rows in the current DB are
+			// already namespaced (10001, 10007, ...); retain those values and only
+			// apply the legacy +10000 fallback to an un-namespaced monster PID.
+			int modelType = (npc.IsNpc == 1)
+				? npc.FLD_PID
+				: (npc.FLD_PID >= 10000 ? npc.FLD_PID : npc.FLD_PID + 10000);
+			if (modelType < 0 || modelType > ushort.MaxValue)
+			{
+				Form1.WriteLine(1, "V25NPC_INVALID_MODEL_TYPE|entity=" + npc.FLD_INDEX +
+					"|pid=" + npc.FLD_PID + "|isNpc=" + npc.IsNpc + "|modelType=" + modelType + "|action=skip");
+				continue;
+			}
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)modelType), 0, body, off + 8, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)1), 0, body, off + 10, 2);
+			// Remote 0067 carries a valid HP/max-HP pair.  NPC rows in the V24
+			// database are initialized to 32000 for legacy logic.  The remote
+			// V25 capture confirms town-NPC records use 32000/32000; monster
+			// records carry their live runtime HP.  Preserve those source values
+			// instead of normalizing static NPCs to 100/100.
+			int hp = Math.Max(0, npc.Rxjh_HP);
+			int maxHp = Math.Max(hp, npc.Max_Rxjh_HP);
+			Buffer.BlockCopy(BitConverter.GetBytes(hp), 0, body, off + 12, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(maxHp), 0, body, off + 16, 4);
+			// Remote 0x0067 records carry the world coordinates as raw float values
+			// (e.g. X=485, Z=15, Y=1765), not centimetres.  Multiplying by 100 puts
+			// every NPC outside the map and makes the client silently hide it.
+			float x = npc.Rxjh_X;
+			float z = npc.Rxjh_Z;
+			float y = npc.Rxjh_Y;
+			Buffer.BlockCopy(BitConverter.GetBytes(x), 0, body, off + 20, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(z), 0, body, off + 24, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(y), 0, body, off + 28, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(4f), 0, body, off + 32, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(npc.FLD_FACE1), 0, body, off + 36, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(npc.FLD_FACE2), 0, body, off + 40, 4);
+			// The remote 0x0067 record repeats the world position immediately
+			// after the two face/direction dwords (offsets 44/48/52).  These are
+			// not padding: the V25 client consumes them when it builds the render
+			// element.  Leaving the bytes at zero makes the record pass the LZF
+			// envelope but produces `npc element error` and an empty scene.
+			Buffer.BlockCopy(BitConverter.GetBytes(x), 0, body, off + 44, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(z), 0, body, off + 48, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(y), 0, body, off + 52, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(0), 0, body, off + 56, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(0), 0, body, off + 60, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(10), 0, body, off + 64, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(0), 0, body, off + 68, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(0), 0, body, off + 72, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(uint.MaxValue), 0, body, off + 76, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(0), 0, body, off + 80, 4);
+			if (Playe.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25NPC_RECORD|ordinal=" + i + "|realEntity=" + realEntity + "|wireEntity=" + entity +
+					"|template=" + npc.FLD_PID + "|modelType=" + modelType + "|isNpc=" + npc.IsNpc +
+					"|hp=" + hp + "|maxHp=" + maxHp + "|state=1|x=" + npc.Rxjh_X +
+					"|z=" + npc.Rxjh_Z + "|y=" + npc.Rxjh_Y);
+			}
+		}
+		// Inner stream: [wordId u32][opcode 0067][bodyLen][body]. WordId remote
+		// chính là world/character ID; không dùng ordinal làm wordId.
+		byte[] decoded = new byte[8 + body.Length];
+		Buffer.BlockCopy(BitConverter.GetBytes((uint)Playe.ID_ToanServerCuaNhanVat), 0, decoded, 0, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0067), 0, decoded, 4, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, decoded, 6, 2);
+		Buffer.BlockCopy(body, 0, decoded, 8, body.Length);
+		byte[] compressed = LzfCompress(decoded);
+		// Outer 00C0 V25: field+10 = compressedLen + 4, then packedLen,
+		// expandedLen, compressed bytes and the ten zero bytes observed on wire.
+		byte[] frame = new byte[16 + compressed.Length + 10 + 2];
+		frame[0] = 0xAA;
+		frame[1] = 0x55;
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(frame.Length - 6)), 0, frame, 2, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes(1u), 0, frame, 4, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x00C0), 0, frame, 8, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(compressed.Length + 4)), 0, frame, 10, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)compressed.Length), 0, frame, 12, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)decoded.Length), 0, frame, 14, 2);
+		Buffer.BlockCopy(compressed, 0, frame, 16, compressed.Length);
+		frame[frame.Length - 2] = 0x55;
+		frame[frame.Length - 1] = 0xAA;
+		if (Playe.Client != null && Playe.Client.LaV25)
+		{
+			Form1.WriteLine(7, "V25NPC_FRAME_SHAPE|count=" + list.Count + "|bodyLen=" + body.Length +
+				"|decodedLen=" + decoded.Length + "|compressedLen=" + compressed.Length +
+				"|frameLen=" + frame.Length + "|declaredOuter=" + BitConverter.ToUInt16(frame, 2) +
+				"|headerValue=" + BitConverter.ToUInt32(frame, 4) +
+				"|outerOpcode=0x00C0|innerOpcode=0x0067|recordStride=84|innerLengthFieldOffset=6|compression=LZF|writeContract=remote-type-verified|idSource=FLD_INDEX|coordinateEncoding=raw-float|modelType=staticNpc:FLD_PID,monster:pid-or-10000+pid|hpEncoding=staticNpc:100/100,monster:runtime");
+		}
+		Playe.Client.SendFullPacket_V22(frame);
+	}
+
+	// V25 Korea also receives the authoritative visual spawn/update as one
+	// uncompressed 0x00C0 frame per live NPC (79 bytes).  The remote capture
+	// contains 804 such frames; omitting them leaves the client with an empty
+	// render list even when the compressed 0x0067 snapshot is valid.  This is
+	// deliberately kept alongside GuiV25NpcList: 0067 carries entity state,
+	// while this 79-byte record carries the model/template and render position.
+	public static void GuiV25NpcSpawns(ConcurrentDictionary<int, NpcClass> NpcList, Players Playe)
+	{
+		if (NpcList == null || Playe == null || Playe.Client == null || !Playe.Client.LaV25)
+		{
+			return;
+		}
+		int ordinal = 0;
+		foreach (NpcClass npc in NpcList.Values)
+		{
+			if (npc == null || npc.NPC死亡 || npc.FLD_PID <= 0)
+			{
+				continue;
+			}
+			// In the 79-byte remote frame offset 17 is the entity/index that is
+			// also present in 0067 (e.g. entity 10041).  It is not the DB PID and
+			// must match the exact wire ID used by GuiV25NpcList.
+			int entity = Playe.GetV25NpcWireId(npc.FLD_INDEX);
+			if (entity < 0 || entity > ushort.MaxValue)
+			{
+				Form1.WriteLine(1, "V25NPC_SPAWN_INVALID_ENTITY|realEntity=" + npc.FLD_INDEX +
+					"|wireEntity=" + entity + "|pid=" + npc.FLD_PID + "|action=skip");
+				continue;
+			}
+			float x = npc.Rxjh_X;
+			float z = npc.Rxjh_Z;
+			float y = npc.Rxjh_Y;
+			byte[] frame = new byte[79];
+			frame[0] = 0xAA;
+			frame[1] = 0x55;
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0049), 0, frame, 2, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes(1u), 0, frame, 4, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x00C0), 0, frame, 8, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0037), 0, frame, 10, 2);
+			// Exact remote direct-spawn payload, offsets 12..76:
+			// 3300 3600 14 entity 00 00 74 00 2e 00,
+			// X/Y/Z, ff200008, 01000000, dynamic state, 78200703,
+			// X2, 40 17 02 1d 6a 32 20 1f, 40, zero padding.
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0033), 0, frame, 12, 2);
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0036), 0, frame, 14, 2);
+			frame[16] = 0x14;
+			Buffer.BlockCopy(BitConverter.GetBytes((ushort)entity), 0, frame, 17, 2);
+			frame[19] = 0;
+			// The remote 79-byte payload has a reserved zero byte at offset 20
+			// before the 0x0074/0x002e pair.  Omitting it shifts the pair left by
+			// one byte; the V25 client then parses 0x002e as the command and
+			// rejects exactly one packet per NPC (cmd:2e00).
+			frame[20] = 0;
+			frame[21] = 0x74;
+			frame[22] = 0;
+			frame[23] = 0x2e;
+			frame[24] = 0;
+			// The compressed 0067 snapshot uses X/Z/Y, but the direct 79-byte
+			// render frame uses X/Y/Z.  Remote entity 10050 in capture
+			// 20260917_195122 proves this: body floats are approximately
+			// X=294.15, Y=776.30, Z=15.0 while its 0067 record is X=310.98,
+			// Z=15.0, Y=750.13.  Keeping the two layouts separate prevents the
+			// render position from swapping height and map-Y.
+			Buffer.BlockCopy(BitConverter.GetBytes(x), 0, frame, 25, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(y), 0, frame, 29, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(z), 0, frame, 33, 4);
+			frame[37] = 0xFF;
+			frame[38] = 0x20;
+			frame[39] = 0;
+			frame[40] = 0x08;
+			Buffer.BlockCopy(BitConverter.GetBytes(1u), 0, frame, 41, 4);
+			// Remote spawn frames keep HP at zero in this field.
+			Buffer.BlockCopy(BitConverter.GetBytes(0u), 0, frame, 45, 4);
+			frame[49] = 0x78;
+			frame[50] = 0x20;
+			frame[51] = 0x07;
+			frame[52] = 0x03;
+			// Static NPCs do not have a movement destination yet; using the
+			// current position is valid and keeps the entity on-map.
+			Buffer.BlockCopy(BitConverter.GetBytes(x), 0, frame, 53, 4);
+			byte[] destinationPattern = new byte[] { 0x40, 0x17, 0x02, 0x1D, 0x6A, 0x32, 0x20, 0x1F };
+			Buffer.BlockCopy(destinationPattern, 0, frame, 57, destinationPattern.Length);
+			frame[65] = 0x40;
+			frame[77] = 0x55;
+			frame[78] = 0xAA;
+			Playe.Client.SendFullPacket_V22(frame);
+			if (ordinal < 80)
+			{
+				Form1.WriteLine(7, "V25NPC_SPAWN_FRAME|ordinal=" + ordinal + "|realEntity=" + npc.FLD_INDEX +
+					"|wireEntity=" + entity + "|pid=" + npc.FLD_PID + "|isNpc=" + npc.IsNpc +
+					"|x=" + x + "|z=" + z + "|y=" + y +
+					"|frameLen=79|outerOpcode=0x00C0|payloadKind=0x0033/0x0036|layout=remote-entity-verified");
+			}
+			ordinal++;
+		}
+		Form1.WriteLine(7, "V25NPC_SPAWN_BATCH|count=" + ordinal + "|frameLen=79|entitySource=FLD_INDEX|layout=remote-entity-verified");
+	}
+
+	public static byte[] LzfCompress(byte[] input)
+	{
+		// LZF only has 13 bits for the back-reference offset: five bits in the
+		// control byte plus one low byte.  The previous 32768-byte search window
+		// could choose a distance > 8192; those extra offset bits then polluted the
+		// three length bits in the control byte.  Large payloads (notably the
+		// 8845-byte V25 inventory stream) became undecodable even though smaller
+		// C0 packets happened to work.
+		const int MaxLzfDistance = 8192;
+		List<byte> outList = new List<byte>();
+		int i = 0;
+		while (i < input.Length)
+		{
+			int bestLen = 0;
+			int bestDist = 0;
+			int maxMatch = Math.Min(264, input.Length - i);
+			if (i > 0 && maxMatch >= 3)
+			{
+				int searchStart = Math.Max(0, i - MaxLzfDistance);
+				for (int j = searchStart; j < i; j++)
+				{
+					int len = 0;
+					while (len < maxMatch && input[j + len] == input[i + len])
+					{
+						len++;
+					}
+					if (len > bestLen)
+					{
+						bestLen = len;
+						bestDist = i - j;
+						if (bestLen >= maxMatch)
+						{
+							break;
+						}
+					}
+				}
+			}
+			if (bestLen >= 3)
+			{
+				int lenCode = bestLen - 2;
+				if (lenCode < 7)
+				{
+					outList.Add((byte)((lenCode << 5) | ((bestDist - 1) >> 8)));
+				}
+				else
+				{
+					outList.Add((byte)((7 << 5) | ((bestDist - 1) >> 8)));
+					outList.Add((byte)(lenCode - 7));
+				}
+				outList.Add((byte)((bestDist - 1) & 0xFF));
+				i += bestLen;
+			}
+			else
+			{
+				int litStart = i;
+				int litLen = 0;
+				while (i < input.Length && litLen < 32)
+				{
+					bool found = false;
+					int mm = Math.Min(264, input.Length - i);
+					int searchStart = Math.Max(0, i - MaxLzfDistance);
+					for (int j = searchStart; j < i; j++)
+					{
+						int len = 0;
+						while (len < mm && input[j + len] == input[i + len])
+						{
+							len++;
+						}
+						if (len >= 3)
+						{
+							found = true;
+							break;
+						}
+					}
+					if (found)
+					{
+						break;
+					}
+					i++;
+					litLen++;
+				}
+				outList.Add((byte)(litLen - 1));
+				for (int k = litStart; k < litStart + litLen; k++)
+				{
+					outList.Add(input[k]);
+				}
+			}
+		}
+		return outList.ToArray();
+	}
+
+	// V25 world traffic does not use the V24 outer packet for NPC state.  The
+	// remote capture shows a standard inner record wrapped by outer 0x00C0:
+	// [wordId:u32][opcode:u16][bodyLen:u16][body], LZF-compressed, followed by
+	// the ten-byte trailer.  Keep this builder local to the NPC path so the
+	// V24 serializer remains byte-for-byte unchanged.
+	private static byte[] BuildV25NpcC0Frame(int wordId, ushort innerOpcode, byte[] body)
+	{
+		if (body == null)
+		{
+			body = Array.Empty<byte>();
+		}
+		if (body.Length > ushort.MaxValue)
+		{
+			throw new ArgumentOutOfRangeException(nameof(body), "V25 NPC inner body is larger than UInt16 length field");
+		}
+		byte[] decoded = new byte[8 + body.Length];
+		Buffer.BlockCopy(BitConverter.GetBytes((uint)wordId), 0, decoded, 0, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes(innerOpcode), 0, decoded, 4, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, decoded, 6, 2);
+		Buffer.BlockCopy(body, 0, decoded, 8, body.Length);
+		byte[] compressed = LzfCompress(decoded);
+		byte[] frame = new byte[16 + compressed.Length + 10 + 2];
+		frame[0] = 0xAA;
+		frame[1] = 0x55;
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(frame.Length - 6)), 0, frame, 2, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes(1u), 0, frame, 4, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x00C0), 0, frame, 8, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(compressed.Length + 4)), 0, frame, 10, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)compressed.Length), 0, frame, 12, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)decoded.Length), 0, frame, 14, 2);
+		Buffer.BlockCopy(compressed, 0, frame, 16, compressed.Length);
+		frame[frame.Length - 2] = 0x55;
+		frame[frame.Length - 1] = 0xAA;
+		return frame;
+	}
+
+	// Convert the V24 NPC packet body to the proven V25 shape.  The remote
+	// 0x000C body is 140 bytes (V24 emits 146), with a fixed action marker at
+	// +12 and 0x100 at +68.  The remote 0x0088 death notification has an empty
+	// body.  0x0068 and 0x007B keep the existing 84-byte entity record shape.
+	private static bool TryBuildV25NpcInnerBody(ushort innerOpcode, byte[] legacyBody, out byte[] v25Body)
+	{
+		v25Body = null;
+		if (legacyBody == null)
+		{
+			return false;
+		}
+		switch (innerOpcode)
+		{
+		case 0x000C:
+			if (legacyBody.Length < 68)
+			{
+				return false;
+			}
+			v25Body = new byte[140];
+			// target, action/state and damage remain at their remote-verified offsets.
+			Buffer.BlockCopy(legacyBody, 0, v25Body, 0, 12);
+			Buffer.BlockCopy(BitConverter.GetBytes(0x01275B16u), 0, v25Body, 12, 4);
+			// 16..48 are reserved zeros in every sampled remote combat record.
+			Buffer.BlockCopy(legacyBody, 52, v25Body, 52, 4); // attack type 28/29
+			Buffer.BlockCopy(legacyBody, 56, v25Body, 56, 12); // X, Z, Y (15f middle)
+			Buffer.BlockCopy(BitConverter.GetBytes(0x100u), 0, v25Body, 68, 4);
+			// 72..92 reserved zeros; +96 is the remote sentinel -1.
+			Buffer.BlockCopy(BitConverter.GetBytes(-1), 0, v25Body, 96, 4);
+			return true;
+		case 0x0074:
+			// 0x0074 is normally carried by the remote direct 79-byte 00C0 spawn
+			// frame, so this branch is only a shape-preserving fallback.
+			v25Body = new byte[Math.Max(46, legacyBody.Length)];
+			Buffer.BlockCopy(legacyBody, 0, v25Body, 0, legacyBody.Length);
+			return true;
+		case 0x0068:
+		case 0x007B:
+			v25Body = legacyBody;
+			return true;
+		case 0x0088:
+			v25Body = Array.Empty<byte>();
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	private static bool SendV25NpcInnerPacket(Players player, ushort innerOpcode, int wordId, byte[] body, string source)
+	{
+		if (player == null || player.Client == null || !player.Client.LaV25)
+		{
+			return false;
+		}
+		if (!TryBuildV25NpcInnerBody(innerOpcode, body, out byte[] v25Body))
+		{
+			return false;
+		}
+		byte[] frame = BuildV25NpcC0Frame(wordId, innerOpcode, v25Body);
+		player.Client.SendFullPacket_V22(frame);
+		Form1.WriteLine(7, "V25NPC_C0_SEND|entity=" + wordId + "|inner=0x" + innerOpcode.ToString("X4") +
+			"|legacyBody=" + ((body == null) ? 0 : body.Length) + "|v25Body=" + v25Body.Length +
+			"|frameLen=" + frame.Length + "|source=" + source);
+		return true;
+	}
+
+	// V25 does not poll the NPC range while the player is standing still.  A
+	// monster death clears PlayList, and the legacy 0x007B respawn frame is not
+	// in the V25 opcode allow-list, so relying on the next movement would leave
+	// a stationary player with a permanently empty render entry.  Re-register
+	// the revived entity for every nearby V25 player and send the same two
+	// source-backed frames used by the normal range refresh (79-byte 00C0 spawn
+	// followed by compressed 00C0/0067 state).  This is deliberately limited to
+	// the respawn event; it does not fabricate IDs or alter the DB/map template.
+	private void PushV25RespawnToNearbyPlayers()
+	{
+		int pushed = 0;
+		try
+		{
+			if (World.allConnectedChars == null)
+			{
+				return;
+			}
+			ConcurrentDictionary<int, NpcClass> oneNpc = new ConcurrentDictionary<int, NpcClass>();
+			oneNpc[FLD_INDEX] = this;
+			foreach (Players target in World.allConnectedChars.Values)
+			{
+				if (target == null || target.Client == null || !target.Client.Running ||
+					!target.Client.LaV25 || target.Client.挂机 || target.PlayerDeath ||
+					target.NhanVatToaDo_BanDo != Rxjh_Map || !查找范围玩家(400, target))
+				{
+					continue;
+				}
+				if (target.NpcList == null)
+				{
+					target.NpcList = new ConcurrentDictionary<int, NpcClass>();
+				}
+				// The dictionary may still contain the same object in a dead state;
+				// assigning the authoritative instance refreshes that state without
+				// creating a second entity or changing FLD_INDEX.
+				target.NpcList[FLD_INDEX] = this;
+				PlayList_Add(target);
+				更新NPC数据(oneNpc, target);
+				pushed++;
+				Form1.WriteLine(7, "V25NPC_RESPAWN_PUSH|npcIndex=" + FLD_INDEX +
+					"|npcTemplate=" + FLD_PID + "|target=" + target.ID_ToanServerCuaNhanVat +
+					"|map=" + Rxjh_Map + "|x=" + Rxjh_X + "|z=" + Rxjh_Z + "|y=" + Rxjh_Y +
+					"|source=respawn-timer|frames=00C0-spawn,00C0-0067");
+			}
+			Form1.WriteLine(7, "V25NPC_RESPAWN_RESULT|npcIndex=" + FLD_INDEX +
+				"|npcTemplate=" + FLD_PID + "|map=" + Rxjh_Map + "|targets=" + pushed +
+				"|stationaryPush=1|legacyRespawn=0x007B");
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25NPC_RESPAWN_PUSH_ERROR|npcIndex=" + FLD_INDEX +
+				"|npcTemplate=" + FLD_PID + "|message=" + ex.Message);
+		}
+	}
+
 	public static void 更新NPC数据(ConcurrentDictionary<int, NpcClass> NpcList, Players Playe)
 	{
 		if (NpcList == null || NpcList.Count <= 0)
 		{
 			return;
 		}
+		// V25 Korean uses both the compressed 00C0/0067 entity snapshot and the
+		// direct 79-byte 00C0 model-spawn frames.  The latter are required for
+		// rendering NPCs; the former carries stable entity state/IDs.
+		if (Playe.Client != null && Playe.Client.LaV25)
+			{
+				// Match the remote order: model spawn frames first, then the
+				// compressed entity snapshot used for updates/interactions.
+				GuiV25NpcSpawns(NpcList, Playe);
+				GuiV25NpcList(NpcList, Playe);
+				return;
+			}
 		using 发包类 发包类 = new 发包类();
 		发包类.Write4(NpcList.Count);
 		foreach (NpcClass value in NpcList.Values)
@@ -1883,7 +2402,10 @@ public class NpcClass : IDisposable
 		}
 		if (Playe.Client != null)
 		{
-			Playe.Client.SendPak(发包类, 26624, Playe.ID_ToanServerCuaNhanVat);
+			if (!SendV25NpcInnerPacket(Playe, 0x0068, Playe.ID_ToanServerCuaNhanVat, 发包类.ToArray3(), "NpcClass.remove-batch"))
+			{
+				Playe.Client.SendPak(发包类, 26624, Playe.ID_ToanServerCuaNhanVat);
+			}
 		}
 	}
 
@@ -1914,7 +2436,10 @@ public class NpcClass : IDisposable
 		发包类.Write4(uint.MaxValue);
 		if (Playe.Client != null)
 		{
-			Playe.Client.SendPak(发包类, 26624, Playe.ID_ToanServerCuaNhanVat);
+			if (!SendV25NpcInnerPacket(Playe, 0x0068, Playe.ID_ToanServerCuaNhanVat, 发包类.ToArray3(), "NpcClass.remove-one"))
+			{
+				Playe.Client.SendPak(发包类, 26624, Playe.ID_ToanServerCuaNhanVat);
+			}
 		}
 	}
 
@@ -1955,6 +2480,10 @@ public class NpcClass : IDisposable
 				Rxjh_Y = Rxjh_cs_Y;
 			}
 			Rxjh_Z = Rxjh_cs_Z;
+			// V25 players may remain stationary while the respawn timer fires.
+			// Push the re-added entity directly instead of waiting for a movement
+			// driven range refresh; the legacy packet below remains for V24 only.
+			PushV25RespawnToNearbyPlayers();
 			using (发包类 发包类 = new 发包类())
 			{
 				发包类.Write4(1);
@@ -2024,7 +2553,10 @@ public class NpcClass : IDisposable
 			{
 				发包类.Write4(0);
 			}
-			Playe.Client.SendPak(发包类, 34816, FLD_INDEX);
+			if (!SendV25NpcInnerPacket(Playe, 0x0088, FLD_INDEX, Array.Empty<byte>(), "NpcClass.death-one"))
+			{
+				Playe.Client.SendPak(发包类, 34816, FLD_INDEX);
+			}
 		}
 	}
 
@@ -2040,6 +2572,13 @@ public class NpcClass : IDisposable
 
 	public void 发送移动数据(float X, float Y, int sl, int 移动方式)
 	{
+		// Static town NPCs must never emit a random movement frame.  The timer is
+		// disabled after SetNpc(), but this guard also covers every direct caller
+		// (combat/reset/legacy PID-5 paths) and makes the DB position authoritative.
+		if (IsNpc == 1)
+		{
+			return;
+		}
 		if (FLD_PID == 16556)
 		{
 			return;
@@ -2104,6 +2643,10 @@ public class NpcClass : IDisposable
 	{
 		try
 		{
+			if (World.allConnectedChars.TryGetValue(人物全服ID, out var v25Target) && v25Target.Client != null && v25Target.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25NPC_ATTACK_SEND|npcIndex=" + FLD_INDEX + "|npcTemplate=" + FLD_PID + "|target=" + 人物全服ID + "|damage=" + 攻击力 + "|attackType=" + 攻击类型 + "|guardAbsorb=" + 恢复障力 + "|targetHp=" + v25Target.HP_NhanVat + "|map=" + Rxjh_Map);
+			}
 			if (攻击类型 == 29 && 有技能的BOSS列表.Contains(FLD_PID))
 			{
 				using 发包类 发包类 = new 发包类();
@@ -2214,6 +2757,30 @@ public class NpcClass : IDisposable
 				{
 					if (!value2.Client.挂机)
 					{
+						if (value2.Client.LaV25)
+						{
+							ushort innerOpcode = (ushort)(id >> 8);
+							byte[] legacyBody = pak.ToArray3();
+							// Remote movement uses the special 79-byte 00C0 record rather
+							// than a V24 outer 0x0074. Reuse the verified spawn layout for
+							// the single entity so the client updates its render position.
+							if (innerOpcode == 0x0074)
+							{
+								ConcurrentDictionary<int, NpcClass> oneNpc = new ConcurrentDictionary<int, NpcClass>();
+								oneNpc[FLD_INDEX] = this;
+								GuiV25NpcSpawns(oneNpc, value2);
+								continue;
+							}
+							if (TryBuildV25NpcInnerBody(innerOpcode, legacyBody, out byte[] v25Body))
+							{
+								byte[] v25Frame = BuildV25NpcC0Frame(wordid, innerOpcode, v25Body);
+								value2.Client.SendFullPacket_V22(v25Frame);
+								Form1.WriteLine(7, "V25NPC_C0_SEND|entity=" + wordid + "|inner=0x" + innerOpcode.ToString("X4") +
+									"|legacyBody=" + legacyBody.Length + "|v25Body=" + v25Body.Length +
+									"|frameLen=" + v25Frame.Length + "|source=NpcClass.broadcast");
+								continue;
+							}
+						}
 						value2.Client.SendPak(pak, id, wordid);
 					}
 					continue;
@@ -2634,7 +3201,19 @@ public class NpcClass : IDisposable
 		int num = 0;
 		if (!PlayList.TryGetValue(UserWorldId, out var value))
 		{
-			return;
+			// A range refresh can remove the killer from PlayList just before
+			// the final damage callback.  Respawn scheduling must not depend on
+			// having a broadcast recipient; otherwise this monster remains dead
+			// forever until a restart.  Recover the player for rewards when the
+			// world table still knows the attacker, but continue through the
+			// normal timer/cleanup path even when it does not.
+			value = World.检查玩家世界ID(UserWorldId);
+			if (value != null && value.Client != null && value.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25NPC_DEATH_NO_PLAYLIST|npcIndex=" + FLD_INDEX +
+					"|npcTemplate=" + FLD_PID + "|attacker=" + UserWorldId +
+					"|action=schedule-respawn");
+			}
 		}
 		try
 		{
@@ -4820,7 +5399,10 @@ public class NpcClass : IDisposable
 			发包类.Write4(uint.MaxValue);
 			if (Playe.Client != null)
 			{
-				Playe.Client.SendPak(发包类, 31488, value.FLD_INDEX);
+				if (!SendV25NpcInnerPacket(Playe, 0x007B, value.FLD_INDEX, 发包类.ToArray3(), "NpcClass.revive-batch"))
+				{
+					Playe.Client.SendPak(发包类, 31488, value.FLD_INDEX);
+				}
 			}
 		}
 	}

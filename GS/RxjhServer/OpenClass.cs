@@ -300,12 +300,22 @@ public class OpenClass
 
 	public static OpenClass GetOpen(int Pid, int job, int ZX, int SEX, int 等级)
 	{
+		return GetOpen(Pid, job, ZX, SEX, 等级, false);
+	}
+
+	public static OpenClass GetOpen(int Pid, int job, int ZX, int SEX, int 等级, bool isV25Client)
+	{
 		ArrayList arrayList = new ArrayList();
 		if (Pid == 1000000071 && World.BatTatRuongKhoBauDatabase == 1)
 		{
 			foreach (ItmeClass value in World.Itme.Values)
 			{
-				if (value.FLD_RESIDE2 == 1792 && (value.FLD_RESIDE1 == job || value.FLD_RESIDE1 == 0) && (value.FLD_LEVEL == 10 || value.FLD_LEVEL == 60 || value.FLD_LEVEL == 80))
+				// V25 job 14 uses the verified legacy character-class item rows
+				// (FLD_RESIDE1 1..13).  The old equality check made a job-14
+				// character see only generic books in this chest, even though the
+				// item catalog and the equip/use path already accepted those rows.
+				// Keep the special pet classes excluded by the shared helper.
+				if (value.FLD_RESIDE2 == 1792 && PlayersBes.IsV25CharacterItemJobAllowed(job, value.FLD_RESIDE1, value.V25RoleMask, isV25Client && value.HasV25Metadata) && (value.FLD_LEVEL == 10 || value.FLD_LEVEL == 60 || value.FLD_LEVEL == 80))
 				{
 					arrayList.Add(new OpenClass
 					{

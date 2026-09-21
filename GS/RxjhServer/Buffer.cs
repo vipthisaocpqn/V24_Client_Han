@@ -1,3 +1,5 @@
+using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RxjhServer.HelperTools;
 
@@ -113,6 +115,22 @@ public class Buffer
 		}
 		else
 		{
+			// Keep the legacy error, but add bounded forensic context. The old
+			// message dumped only the destination and could not identify which
+			// login/world packet requested the invalid copy. This is observation
+			// only: the out-of-range copy remains skipped as before.
+			string v25stack = new StackTrace(true).ToString().Replace("\r\n", " <- ");
+			if (v25stack.Length > 700)
+			{
+				v25stack = v25stack.Substring(0, 700);
+			}
+			int headLen = Math.Min(dst == null ? 0 : dst.Length, 64);
+			byte[] dstHead = new byte[headLen];
+			if (headLen > 0)
+			{
+				Array.Copy(dst, 0, dstHead, 0, headLen);
+			}
+			Form1.WriteLine(1, "V25BUFFER_BOUNDS|srcLen=" + (src == null ? 0 : src.Length) + "|srcOffset=" + srcOffset + "|dstLen=" + (dst == null ? 0 : dst.Length) + "|dstOffset=" + dstOffset + "|count=" + count + "|dstHead=" + Converter.ToString(dstHead) + "|stack=" + v25stack);
 			Form1.WriteLine(1, "索引超出数组大小 目标数组[" + Converter.ToString(dst) + "]");
 		}
 	}

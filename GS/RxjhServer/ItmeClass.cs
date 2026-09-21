@@ -2,6 +2,61 @@ namespace RxjhServer;
 
 public class ItmeClass
 {
+	// V25 keeps character eligibility in a 24-byte client role mask rather
+	// than the legacy scalar FLD_RESIDE1.  These fields are optional so the
+	// V24 item contract remains unchanged while metadata rolls out safely.
+	private byte[] _v25RoleMask;
+
+	private int _v25RawSubtype;
+
+	private bool _hasV25Metadata;
+
+	public byte[] V25RoleMask
+	{
+		get
+		{
+			return _v25RoleMask;
+		}
+		set
+		{
+			_v25RoleMask = value;
+		}
+	}
+
+	public int V25RawSubtype
+	{
+		get
+		{
+			return _v25RawSubtype;
+		}
+		set
+		{
+			_v25RawSubtype = value;
+		}
+	}
+
+	public bool HasV25Metadata
+	{
+		get
+		{
+			return _hasV25Metadata;
+		}
+		set
+		{
+			_hasV25Metadata = value;
+		}
+	}
+
+	public bool CanUseByJobV25(int playerJob)
+	{
+		if (!_hasV25Metadata || _v25RoleMask == null || _v25RoleMask.Length < 24)
+		{
+			return false;
+		}
+		int maskIndex = PlayersBes.GetV25MaskIndexForServerJob(playerJob);
+		return maskIndex >= 0 && maskIndex < _v25RoleMask.Length && _v25RoleMask[maskIndex] != 0;
+	}
+
 	private int _FLD_QUESTITEM;
 
 	private int _FLD_PID;

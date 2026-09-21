@@ -95,6 +95,11 @@ public class Players : PlayersBes, IDisposable, INewWebShopUser, ICompetitionPla
 	private int _v25NpcRangeAuditCount;
 	private int _v25NpcReplaySkipLogCount;
 	private int _v25EquipEffectAuditCount;
+	// Remote V25 sends a short 0x0076 bootstrap around the normal 42-record
+	// equipment snapshot during character/map initialization.  Keep this per
+	// player/session so the compatibility bootstrap is sent once after relog,
+	// while later equip changes continue to use the proven 3864-byte snapshot.
+	private int _v25EquipmentEffectBootstrapSent;
 	// Unknown V25 receive opcodes are useful evidence, but some client timers
 	// can repeat them rapidly.  Keep a per-opcode count so the first packets
 	// retain full context without turning logging into a new source of lag.
@@ -103,6 +108,117 @@ public class Players : PlayersBes, IDisposable, INewWebShopUser, ICompetitionPla
 	// main ManagePacket switch.  It is intentionally bounded per opcode; set
 	// YB_V25_HIGH_FREQUENCY_TRACE=1 only for a short exhaustive trace.
 	private readonly ConcurrentDictionary<int, int> _v25ManageCaseByOpcode = new ConcurrentDictionary<int, int>();
+	// V25 action packets can use a client slot that differs from the canonical
+	// TrangBiDaMacTrongO slot (proven example: inner armor action slot 1 ->
+	// canonical slot 5).  Remember only mappings established by an actual move
+	// in this live session, so an immediate unequip resolves the item that was
+	// just equipped without guessing the whole client slot table.
+	private readonly ConcurrentDictionary<int, int> _v25WearActionSlotToCanonical = new ConcurrentDictionary<int, int>();
+	// V25 world-init timing evidence.  This is diagnostic-only: it does not
+	// change the speed state or any packet payload.  It lets us separate the
+	// server's character-init work from the client's delay before it emits the
+	// all-zero 0x3073 world-ready notification.
+	private DateTime _v25InitStartedAtUtc;
+	private int _v25InitTimelineActive;
+	private int _v25InitLastTxOp = -1;
+	private int _v25InitLastTxInner = -1;
+	private DateTime _v25InitLastTxAtUtc;
+
+	private void BeginV25InitTimeline()
+	{
+		if (base.Client == null || !base.Client.LaV25)
+		{
+			return;
+		}
+		_v25InitStartedAtUtc = DateTime.UtcNow;
+		_v25InitLastTxOp = -1;
+		_v25InitLastTxInner = -1;
+		_v25InitLastTxAtUtc = DateTime.MinValue;
+		Interlocked.Exchange(ref _v25EquipmentEffectBootstrapSent, 0);
+		Interlocked.Exchange(ref _v25InitTimelineActive, 1);
+		LogV25InitTimeline("character_login", "step=begin");
+	}
+
+	private void LogV25InitTimeline(string stage, string details)
+	{
+		if (base.Client == null || !base.Client.LaV25 || Volatile.Read(ref _v25InitTimelineActive) == 0)
+		{
+			return;
+		}
+		try
+		{
+			long elapsedMs = (long)(DateTime.UtcNow - _v25InitStartedAtUtc).TotalMilliseconds;
+			Form1.WriteLine(7, "V25_INIT_TIMELINE|stage=" + stage + "|elapsedMs=" + elapsedMs +
+				"|worldId=" + base.Client.WorldId + "|charId=" + base.ID_ToanServerCuaNhanVat +
+				"|job=" + base.Player_Job + "|map=" + base.NhanVatToaDo_BanDo +
+				"|speed=" + 最大移动速度.ToString("F2") + "|runAway=" + (ChayTron ? "1" : "0") +
+				"|" + (details ?? string.Empty));
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25_INIT_TIMELINE_ERROR|stage=" + stage + "|message=" + ex.Message);
+		}
+	}
+
+	// Records the packet that was actually selected for the V25 socket during
+	// login.  This is diagnostic-only: it does not alter framing or filtering.
+	// Keeping it here lets the timeline correlate a delayed client world-ready
+	// notification with the last server transmission, including compressed C0
+	// inner opcodes.
+	internal void LogV25InitWirePacket(byte[] packet, int opcode, string source)
+	{
+		if (base.Client == null || !base.Client.LaV25 || Volatile.Read(ref _v25InitTimelineActive) == 0)
+		{
+			return;
+		}
+		try
+		{
+			int inner = -1;
+			int innerBodyLength = 0;
+			if (opcode == 0x00C0 && packet != null && TryGetV25C0InnerOpcode(packet, out ushort innerOpcode, out innerBodyLength))
+			{
+				inner = innerOpcode;
+			}
+			_v25InitLastTxOp = opcode;
+			_v25InitLastTxInner = inner;
+			_v25InitLastTxAtUtc = DateTime.UtcNow;
+			string details = "source=" + (source ?? string.Empty) + "|op=0x" + opcode.ToString("X4") +
+				"|packetLen=" + (packet == null ? 0 : packet.Length);
+			if (inner >= 0)
+			{
+				details += "|inner=0x" + inner.ToString("X4") + "|innerBodyLen=" + innerBodyLength;
+			}
+			if (opcode == 0x0064)
+			{
+				LogV25InitTimeline("send_0064", details);
+			}
+			else if (opcode == 0x0076)
+			{
+				LogV25InitTimeline("send_0076", details);
+			}
+			else if (opcode == 0x00C0 && inner >= 0)
+			{
+				LogV25InitTimeline("send_c0", details);
+			}
+		}
+		catch (Exception ex)
+		{
+			Form1.WriteLine(1, "V25_INIT_WIRE_ERROR|message=" + ex.Message);
+		}
+	}
+
+	private string GetV25InitLastTxDetails()
+	{
+		if (_v25InitLastTxAtUtc == DateTime.MinValue)
+		{
+			return "lastTxOp=none|lastTxInner=none|lastTxElapsedMs=-1|idleSinceLastTxMs=-1";
+		}
+		long lastTxElapsedMs = (long)(_v25InitLastTxAtUtc - _v25InitStartedAtUtc).TotalMilliseconds;
+		long idleSinceLastTxMs = (long)(DateTime.UtcNow - _v25InitLastTxAtUtc).TotalMilliseconds;
+		return "lastTxOp=0x" + _v25InitLastTxOp.ToString("X4") +
+			"|lastTxInner=" + (_v25InitLastTxInner >= 0 ? "0x" + _v25InitLastTxInner.ToString("X4") : "none") +
+			"|lastTxElapsedMs=" + lastTxElapsedMs + "|idleSinceLastTxMs=" + idleSinceLastTxMs;
+	}
 
 	private void LogV25ManageCase(int wireOpcode, int dispatchCase, int packetLength, int declaredLength, bool inWorld, byte[] packet)
 	{
@@ -1179,11 +1295,25 @@ catch (Exception exLog)
 			{
 				return;
 			}
+			byte[] v25CharacterFrame = null;
+			bool isCharacterUpdate = id == 25600 && pak != null;
 			foreach (Players value in PlayList.Values)
 			{
 				if (value.Client != null && value.Client.Running)
 				{
-					value.Client.SendPak(pak, id, wordid);
+					if (isCharacterUpdate && value.Client.LaV25)
+					{
+						if (v25CharacterFrame == null)
+						{
+							v25CharacterFrame = BuildV25CharacterUpdateC0Frame(pak, this, out var sourceBodyLength, out var innerBodyLength, out var trimTailBytes, out var zeroPadBytes);
+							Form1.WriteLine(100, "V25CHAR_WIRE|phase=build_broadcast|outerOp=0x00C0|innerOp=0x0064|sourceBodyBytes=" + sourceBodyLength + "|innerBodyBytes=" + innerBodyLength + "|trimTailBytes=" + trimTailBytes + "|zeroPadBytes=" + zeroPadBytes + "|wordId=" + wordid);
+						}
+						value.Client.SendFullPacket_V22(v25CharacterFrame);
+					}
+					else
+					{
+						value.Client.SendPak(pak, id, wordid);
+					}
 				}
 			}
 		}
@@ -1741,6 +1871,17 @@ catch (Exception exLog)
 			{
 				Form1.WriteLine(7, "V25RX raw opcode=0x055F length=" + length + " world=" + base.Client.WorldId);
 			}
+			if (base.Client != null && base.Client.LaV25)
+			{
+				if (wireOpcode == 0x0180)
+				{
+					LogV25InitTimeline("rx_0180", "wireLen=" + length);
+				}
+				else if (wireOpcode == 0x0020)
+				{
+					LogV25InitTimeline("rx_0020", "wireLen=" + length);
+				}
+			}
 	        //系统提示("Debug: " + num, 10, ":");
 
 		try
@@ -1930,6 +2071,12 @@ catch (Exception exLog)
 					}
 					break;
 				case 60:
+					if (base.Client != null && base.Client.LaV25)
+					{
+						// V25 remote golden trace: client emits 0x003C after its 0x3073
+						// world-ready burst; the existing handler below answers with 0x003D.
+						LogV25InitTimeline("rx_003C_client_world_ready", "wireLen=" + length);
+					}
 					轻功(data, length);
 					break;
 				case 42:
@@ -1959,6 +2106,19 @@ catch (Exception exLog)
 					break;
 				case 176:
 					心跳检测(data, length);
+					break;
+				case 224:
+					// V25 world-entry handshake completion marker.  The known-good
+					// remote flow is C->GS 3073 x3, C->GS 003C, C->GS 00E0,
+					// then GS->C 003D from the existing 003C handler.  00E0 itself
+					// is client-originated and requires no fabricated GS reply.
+					if (base.Client != null && base.Client.LaV25)
+					{
+						LogV25InitTimeline("rx_00E0_world_ready_complete", "wireLen=" + length + "|" + GetV25InitLastTxDetails());
+						Form1.WriteLine(7, "V25WORLD_READY|phase=client_complete|op=0x00E0|worldId=" + base.Client.WorldId +
+							"|charId=" + base.ID_ToanServerCuaNhanVat + "|map=" + base.NhanVatToaDo_BanDo);
+						Interlocked.Exchange(ref _v25InitTimelineActive, 0);
+					}
 					break;
 				case 177:
 				case 178:
@@ -2343,18 +2503,28 @@ catch (Exception exLog)
 					// V25 uses 0x3073 in more than one context. The all-zero
 					// payload is the world-ready notification; the post-BUY form
 					// carries a non-zero item/entity id at normalized offset 14.
-					// Do not emit world-ready 003C/00E0 for the latter: remote
-					// traces do not send that pair during a shop transaction.
+					// Remote directionality is important here: after the world-ready
+					// 3073 burst the CLIENT sends 003C + 00E0, and the existing 003C
+					// handler answers with 003D.  GS must not proactively send
+					// 003C/00E0 from this case.  Post-BUY 3073 remains classification-only.
 					if (base.Client != null && base.Client.LaV25)
 					{
 						int postBuyPid;
 						bool postBuyItemContext = IsV25PostBuy3073(data, out postBuyPid);
+						bool worldReadyZero = !postBuyItemContext && IsV25WorldReadyZero(data);
 						Form1.WriteLine(7, "V25_3073_CONTEXT|kind=" + (postBuyItemContext ? "post_buy_item" : "world_ready") +
 							"|pid=" + postBuyPid + "|len=" + ((data == null) ? 0 : data.Length) +
 							"|head=" + V25HexPrefix(data, 40));
+						LogV25InitTimeline(postBuyItemContext ? "rx_3073_post_buy" : (worldReadyZero ? "rx_3073_zero" : "rx_3073_world_ready"),
+							"kind=" + (postBuyItemContext ? "post_buy_item" : (worldReadyZero ? "world_ready_zero" : "world_ready_nonzero")) +
+							"|pid=" + postBuyPid + "|packetLen=" + ((data == null) ? 0 : data.Length) +
+							(worldReadyZero ? "|" + GetV25InitLastTxDetails() : string.Empty));
 						if (!postBuyItemContext)
 						{
-							SendV25WorldReady();
+							LogV25InitTimeline("await_client_003C_00E0", "worldReadyZero=" + (worldReadyZero ? "1" : "0"));
+							Form1.WriteLine(7, "V25WORLD_READY|phase=await_client_handshake|source=0x3073|zero=" +
+								(worldReadyZero ? "1" : "0") + "|worldId=" + base.Client.WorldId +
+								"|charId=" + base.ID_ToanServerCuaNhanVat);
 						}
 						else
 						{
@@ -3514,7 +3684,7 @@ catch (Exception exLog)
 						continue;
 					}
 					ItmeClass itmeClass = World.Itme[BitConverter.ToInt32(TrangBiOHoTro[i].物品ID, 0)];
-					if (itmeClass.FLD_LEVEL <= base.Player_Level && (itmeClass.FLD_ZX == 0 || itmeClass.FLD_ZX == base.Player_Zx) && (itmeClass.FLD_RESIDE1 == 0 || itmeClass.FLD_RESIDE1 == base.Player_Job) && (itmeClass.FLD_JOB_LEVEL == 0 || itmeClass.FLD_JOB_LEVEL <= base.Player_Job_leve) && (itmeClass.FLD_SEX == 0 || itmeClass.FLD_SEX == base.Player_Sex) && (itmeClass.FLD_XWJD < 1 || itmeClass.FLD_XWJD <= base.GiaiDoanVoCong) && itmeClass.FLD_RESIDE2 >= 1 && itmeClass.FLD_RESIDE2 <= 15 && (i != 13 || 检查门甲条件(itmeClass.FLD_PID)))
+					if (itmeClass.FLD_LEVEL <= base.Player_Level && (itmeClass.FLD_ZX == 0 || itmeClass.FLD_ZX == base.Player_Zx) && PlayersBes.IsV25CharacterItemJobAllowed(base.Player_Job, itmeClass.FLD_RESIDE1, itmeClass.V25RoleMask, base.Client != null && base.Client.LaV25 && itmeClass.HasV25Metadata) && (itmeClass.FLD_JOB_LEVEL == 0 || itmeClass.FLD_JOB_LEVEL <= base.Player_Job_leve) && (itmeClass.FLD_SEX == 0 || itmeClass.FLD_SEX == base.Player_Sex) && (itmeClass.FLD_XWJD < 1 || itmeClass.FLD_XWJD <= base.GiaiDoanVoCong) && itmeClass.FLD_RESIDE2 >= 1 && itmeClass.FLD_RESIDE2 <= 15 && (i != 13 || 检查门甲条件(itmeClass.FLD_PID)))
 					{
 						if (BitConverter.ToInt32(TrangBiDaMacTrongO[i].物品ID, 0) == 0)
 						{
@@ -28049,7 +28219,16 @@ catch (Exception exLog)
 				return;
 			}
 			num = 4;
-			if (num3 != 0 || !ParseCommand(text))
+			// V25 clients can keep the chat channel value non-zero while the
+			// payload is still a local command (for example !relog).  The legacy
+			// branch only tried ParseCommand for channel 0, so the command could
+			// be rendered as chat and never reach the relog handler.  Preserve the
+			// V24 rule, but explicitly recognize command-prefixed V25 text on any
+			// channel.
+			bool v25CommandPrefix = base.Client != null && base.Client.LaV25 &&
+				(text.StartsWith("!", StringComparison.Ordinal) || text.StartsWith("@", StringComparison.Ordinal));
+			bool commandHandled = (num3 == 0 || v25CommandPrefix) && ParseCommand(text);
+			if (!commandHandled)
 			{
 				if (num3 == 32)
 				{
@@ -29908,13 +30087,54 @@ catch (Exception exLog)
             }
             return true;
         }
-        if (array.Length >= 1 && array[0] == "!relog")
-        {
-            if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25RELOG|phase=command|worldId=" + base.ID_ToanServerCuaNhanVat + "|map=" + base.NhanVatToaDo_BanDo + "|hp=" + base.HP_NhanVat + "|death=" + (base.PlayerDeath ? 1 : 0));
-            保存人物数据存储过程();
-            CharacterRelog(null, 0);
-            return true;
-        }
+		if (array.Length >= 1 && string.Equals(text2, "!relog", StringComparison.OrdinalIgnoreCase))
+		{
+			if (base.Client != null && base.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25RELOG|phase=command_rx|raw=" + (Message ?? string.Empty).Replace("|", "/") + "|normalized=" + text2 + "|worldId=" + base.ID_ToanServerCuaNhanVat + "|map=" + base.NhanVatToaDo_BanDo + "|hp=" + base.HP_NhanVat + "|death=" + (base.PlayerDeath ? 1 : 0));
+				Form1.WriteLine(7, "V25RELOG|phase=save_before|worldId=" + base.ID_ToanServerCuaNhanVat + "|wearSlots=" + (TrangBiDaMacTrongO == null ? -1 : TrangBiDaMacTrongO.Length) + "|inventorySlots=" + (TuiOTrangBi == null ? -1 : TuiOTrangBi.Length));
+			}
+			保存人物数据存储过程();
+			if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25RELOG|phase=save_after|worldId=" + base.ID_ToanServerCuaNhanVat);
+			CharacterRelog(null, 0);
+			return true;
+		}
+		if (array.Length >= 1 && string.Equals(text2, "!v25bags", StringComparison.OrdinalIgnoreCase))
+		{
+			if (base.Client == null || !base.Client.LaV25)
+			{
+				系统提示("Lệnh này chỉ dành cho client V25.", 10, "V25");
+				return true;
+			}
+			try
+			{
+				bool auxAdded;
+				bool cloakAdded;
+				int added = EnsureV25BagActivatorsForTest(out auxAdded, out cloakAdded);
+				if (added < 0)
+				{
+					系统提示("Không đủ slot HNITEM để phục hồi túi V25.", 10, "V25");
+					return true;
+				}
+				// Persist the real 77-byte HNITEM records immediately.  The helper
+				// uses the existing item factory, so global id, expiry and metadata
+				// are generated by the same path as normal bag acquisition.
+				保存人物数据存储过程();
+				// Re-send the three V25 bag channels so the running client can
+				// render the icons without requiring a second character login.
+				初始化披风行囊();
+				初始化杂货行囊包裹();
+				初始化行囊包裹();
+				Form1.WriteLine(7, "V25BAG_RESTORE|phase=command|user=" + base.UserName + "|worldId=" + base.ID_ToanServerCuaNhanVat + "|auxAdded=" + (auxAdded ? 1 : 0) + "|cloakAdded=" + (cloakAdded ? 1 : 0) + "|hnSlots=" + V25BagItemSummary(TuiBaLo, 3));
+				系统提示("Đã phục hồi túi V25: phụ=" + (auxAdded ? "thêm" : "đã có") + ", áo choàng=" + (cloakAdded ? "thêm" : "đã có") + ". Hãy đóng/mở lại túi đồ.", 10, "V25");
+			}
+			catch (Exception exV25Bag)
+			{
+				Form1.WriteLine(1, "V25BAG_RESTORE|phase=error|user=" + base.UserName + "|message=" + exV25Bag.Message);
+				系统提示("Phục hồi túi V25 lỗi: " + exV25Bag.Message, 30, "V25");
+			}
+			return true;
+		}
         if (array.Length >= 1 && array[0] == "!delpill")
         {
             if (DanhSachTrangThaiThem != null)
@@ -33279,20 +33499,40 @@ catch (Exception exLog)
 			num = 13;
 			初始化装备篮包裹();
 			LogV25LoginStage("afterInitializeInventory", num);
+			// Remote V25 sends a plain 0071 AB FB 01 bootstrap immediately
+			// after the 96-slot inventory snapshot. It is a UI/state marker,
+			// not an item replay; omitting it leaves bag item data invisible.
+			if (base.Client != null && base.Client.LaV25)
+			{
+				SendV25SpiritBagBootstrap();
+				LogV25LoginStage("afterV25BagBootstrap", num);
+			}
 			num = 14;
+			// V25 remote order sends the auxiliary 0x0071/553-byte bag frame
+			// after the spirit/cloak/event initializers. Keep the legacy V24
+			// position here; the V25 send is issued below after the misc bag.
+			if (!(base.Client != null && base.Client.LaV25))
+			{
+				初始化行囊包裹();
+				LogV25LoginStage("afterInitializeBag", num);
+			}
+			num = 15;
 			初始化凝神珠包裹();
 			LogV25LoginStage("afterInitializeSpiritGem", num);
-			num = 15;
-			if (CoMangTheoAoChoangTrongTuiDoHayKhong)
+			num = 16;
+			if ((base.Client != null && base.Client.LaV25) || CoMangTheoAoChoangTrongTuiDoHayKhong)
 			{
 				初始化披风行囊();
 			}
 			num = 64;
-			初始化行囊包裹();
-			LogV25LoginStage("afterInitializeBag", num);
 			num = 65;
 			初始化杂货行囊包裹();
 			LogV25LoginStage("afterInitializeMiscBag", num);
+			if (base.Client != null && base.Client.LaV25)
+			{
+				初始化行囊包裹();
+				LogV25LoginStage("afterInitializeBag", num);
+			}
 			num = 16;
 			发送任务物品列表();
 			LogV25LoginStage("afterQuestItems", num);
@@ -34461,20 +34701,32 @@ catch (Exception exLog)
 			num = 12;
 			初始化装备篮包裹();
 			num = 13;
-			初始化凝神珠包裹();
+			if (!(base.Client != null && base.Client.LaV25))
+			{
+				初始化行囊包裹();
+			}
 			num = 14;
-			if (CoMangTheoAoChoangTrongTuiDoHayKhong)
+			初始化凝神珠包裹();
+			num = 15;
+			if ((base.Client != null && base.Client.LaV25) || CoMangTheoAoChoangTrongTuiDoHayKhong)
 			{
 				初始化披风行囊();
 			}
 			num = 63;
-			初始化行囊包裹();
 			num = 64;
 			初始化杂货行囊包裹();
 			num = 15;
 			发送任务物品列表();
 			num = 16;
 			InitializeEquippedItems();
+			// V25 remote order: the auxiliary 0x0071/553-byte bag frame is sent
+			// after quest data and the 0x00A0 equipped snapshot.  Sending it before
+			// those frames makes the client report packet-count errors and leaves
+			// the bag panes empty even though the DB arrays are populated.
+			if (base.Client != null && base.Client.LaV25)
+			{
+				初始化行囊包裹();
+			}
 			num = 17;
 			Set个人药品();
 			num = 18;
@@ -36924,23 +37176,17 @@ catch (Exception exLog)
 			// and bypass the template wrapper for V25.
 			if (base.Client.LaV25)
 			{
-				base.Client.SendFullPacket_V22(array);
+				base.Client.SendFullPackets_V22InOrder(array, array2);
+				Form1.WriteLine(7, "V25RELOG|phase=send_combined|worldId=" + base.ID_ToanServerCuaNhanVat + "|order=0x0057,0x0063");
 			}
 			else
 			{
 				base.Client.Send(array, array.Length);
 			}
 		}
-		if (base.Client != null)
+		if (base.Client != null && !base.Client.LaV25)
 		{
-			if (base.Client.LaV25)
-			{
-				base.Client.SendFullPacket_V22(array2);
-			}
-			else
-			{
-				base.Client.Send(array2, array2.Length);
-			}
+			base.Client.Send(array2, array2.Length);
 		}
 	}
 
@@ -36949,7 +37195,9 @@ catch (Exception exLog)
         if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25RELOG|phase=entry|source=CharacterRelog|worldId=" + base.ID_ToanServerCuaNhanVat + "|packetLen=" + (封包数据 == null ? 0 : 封包数据.Length) + "|declared=" + 封包大小);
         人物是否登陆 = false;
         DangThoat = true;
+		if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25RELOG|phase=logout_before|worldId=" + base.ID_ToanServerCuaNhanVat + "|inWorld=" + (World.allConnectedChars.ContainsKey(base.ID_ToanServerCuaNhanVat) ? 1 : 0));
         Logout(World.IDMayChu + "线退出4");
+		if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25RELOG|phase=logout_after|worldId=" + base.ID_ToanServerCuaNhanVat + "|inWorld=" + (World.allConnectedChars.ContainsKey(base.ID_ToanServerCuaNhanVat) ? 1 : 0));
 
         string hex = "AA5516000C03630008000100000000000001000000000000000055AA";
         byte[] array = Converter.hexStringToByte("AA5512000C035700040004000000000000000000000055AA");
@@ -36964,24 +37212,19 @@ catch (Exception exLog)
         {
             if (base.Client.LaV25)
             {
-                base.Client.SendFullPacket_V22(array);
+                base.Client.SendFullPackets_V22InOrder(array, array2);
+                Form1.WriteLine(7, "V25RELOG|phase=send_combined|worldId=" + base.ID_ToanServerCuaNhanVat + "|order=0x0057,0x0063");
             }
             else
             {
                 base.Client.Send(array, array.Length);
             }
         }
-        if (base.Client != null)
+        if (base.Client != null && !base.Client.LaV25)
         {
-            if (base.Client.LaV25)
-            {
-                base.Client.SendFullPacket_V22(array2);
-            }
-            else
-            {
-                base.Client.Send(array2, array2.Length);
-            }
+            base.Client.Send(array2, array2.Length);
         }
+		if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25RELOG|phase=send_complete|worldId=" + base.ID_ToanServerCuaNhanVat + "|clientAlive=1|awaitClientOpcode=0x0056");
     }
 
     public void 退出(byte[] data, int length)
@@ -38164,6 +38407,7 @@ catch (Exception exLog)
 		public void 人物登陆(byte[] 封包数据, int 封包大小)
 		{
 			Form1.WriteLine(7, "V25LOGIN enter len=" + 封包大小 + " slot=" + (封包数据 != null && 封包数据.Length > 10 ? 封包数据[10].ToString() : "NA") + " allChars=" + allChars.Count);
+			BeginV25InitTimeline();
 			封包修改(封包数据, 封包大小);
 
 		int num = 0;
@@ -38297,17 +38541,30 @@ catch (Exception exLog)
 			num = 13;
 			初始化装备篮包裹();
 			LogV25LoginStage("afterInitializeInventory", num);
+			// The active V25 character-login path must receive the same plain
+			// 0x0071/AB FB 01 bag-state bootstrap as the remote client. Without
+			// this marker the item records are on the wire but the bag UI stays
+			// empty. Keep this V25-only and leave the V24 path unchanged.
+			if (base.Client != null && base.Client.LaV25)
+			{
+				SendV25SpiritBagBootstrap();
+				LogV25LoginStage("afterV25BagBootstrap", num);
+			}
 			num = 14;
+			if (!(base.Client != null && base.Client.LaV25))
+			{
+				初始化行囊包裹();
+				LogV25LoginStage("afterInitializeBag", num);
+			}
+			num = 15;
 			初始化凝神珠包裹();
 			LogV25LoginStage("afterInitializeSpiritGem", num);
-			num = 15;
-			if (CoMangTheoAoChoangTrongTuiDoHayKhong)
+			num = 16;
+			if ((base.Client != null && base.Client.LaV25) || CoMangTheoAoChoangTrongTuiDoHayKhong)
 			{
 				初始化披风行囊();
 			}
 			num = 64;
-			初始化行囊包裹();
-			LogV25LoginStage("afterInitializeBag", num);
 			num = 65;
 			初始化杂货行囊包裹();
 			LogV25LoginStage("afterInitializeMiscBag", num);
@@ -38317,6 +38574,13 @@ catch (Exception exLog)
 			num = 17;
 			InitializeEquippedItems();
 			LogV25LoginStage("afterInitializeEquippedItems", num);
+			// V25 remote sequence is ... 053D -> 0081 -> 00A0 -> plain 0071
+			// auxiliary bag.  Keep V24's legacy path unchanged.
+			if (base.Client != null && base.Client.LaV25)
+			{
+				初始化行囊包裹();
+				LogV25LoginStage("afterInitializeBag", num);
+			}
 			num = 18;
 			Set个人药品();
 			LogV25LoginStage("afterPersonalPotions", num);
@@ -41653,7 +41917,12 @@ catch (Exception exLog)
 			}
 			if (武功ID != 0)
 			{
-				if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0) || base.Player_Job != value.FLD_JOB || (value.FLD_ZX != 0 && DuLieuSuPhu.STNAME != "" && base.Player_Zx != value.FLD_ZX) || (base.Player_Job_leve < value.FLD_JOBLEVEL && (DuLieuSuPhu.STNAME == "" || base.Player_Job_leve < value.FLD_JOBLEVEL - 1)))
+				int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+				if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
+				{
+					Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=monster_check|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
+				}
+				if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0) || v25SkillJob != value.FLD_JOB || (value.FLD_ZX != 0 && DuLieuSuPhu.STNAME != "" && base.Player_Zx != value.FLD_ZX) || (base.Player_Job_leve < value.FLD_JOBLEVEL && (DuLieuSuPhu.STNAME == "" || base.Player_Job_leve < value.FLD_JOBLEVEL - 1)))
 				{
 					return false;
 				}
@@ -44500,7 +44769,12 @@ catch (Exception exLog)
 	{
 		try
 		{
-			if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (base.Player_Job != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
+			int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+			if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=player_check|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
+			}
+			if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
 			{
 				return;
 			}
@@ -44530,7 +44804,7 @@ catch (Exception exLog)
 			{
 				武功ID = num;
 			}
-			if (!World.TBL_KONGFU.TryGetValue(武功ID, out value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (base.Player_Job != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
+			if (!World.TBL_KONGFU.TryGetValue(武功ID, out value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
 			{
 				return;
 			}
@@ -47395,7 +47669,12 @@ catch (Exception exLog)
 				{
 					武功ID = num;
 				}
-				if ((value2.FLD_PID == 400001 && !World.TBL_KONGFU.TryGetValue(base.ID_KyNangDangKichHoat, out value2)) || base.Player_Job != value2.FLD_JOB || (value2.FLD_ZX != 0 && DuLieuSuPhu.STNAME == "" && base.Player_Zx != value2.FLD_ZX))
+				int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+				if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
+				{
+					Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=skill_attack_monster|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
+				}
+				if ((value2.FLD_PID == 400001 && !World.TBL_KONGFU.TryGetValue(base.ID_KyNangDangKichHoat, out value2)) || v25SkillJob != value2.FLD_JOB || (value2.FLD_ZX != 0 && DuLieuSuPhu.STNAME == "" && base.Player_Zx != value2.FLD_ZX))
 				{
 					return;
 				}
@@ -50590,7 +50869,7 @@ catch (Exception exLog)
 					return;
 				}
 				KhoangCachGiuaCacLanPhatDongKyNang = DateTime.Now;
-				if ((value.FLD_JOB != 0 && base.Player_Job != value.FLD_JOB) || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX) || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || !LoaiVoCong.GetsfeWg(this, value.FLD_PID))
+				if ((value.FLD_JOB != 0 && PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25) != value.FLD_JOB) || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX) || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || !LoaiVoCong.GetsfeWg(this, value.FLD_PID))
 				{
 					return;
 				}
@@ -58204,6 +58483,42 @@ catch (Exception exLog)
 				int num3 = 封包数据[14];
 				int num4 = 封包数据[16];
 				int num5 = BitConverter.ToInt32(封包数据, 18);
+				// Preserve the exact visual slots requested by V25 before translating
+				// them into the canonical TrangBiDaMacTrongO layout.  Runtime storage
+				// and DB save must use canonical slots; the 0x001B ACK must echo the
+				// client's visual slots or the UI applies the item to the wrong cell.
+				int v25WireSourceSlot = num2;
+				int v25WireDestinationSlot = num4;
+				if (base.Client != null && base.Client.LaV25 && num == 0 &&
+					_v25WearActionSlotToCanonical.TryGetValue(num2, out var v25RememberedCanonicalSource) &&
+					TrangBiDaMacTrongO != null && v25RememberedCanonicalSource >= 0 &&
+					v25RememberedCanonicalSource < TrangBiDaMacTrongO.Length &&
+					TrangBiDaMacTrongO[v25RememberedCanonicalSource] != null &&
+					BitConverter.ToInt32(TrangBiDaMacTrongO[v25RememberedCanonicalSource].物品ID, 0) != 0)
+				{
+					int requestedSourceSlot = num2;
+					num2 = v25RememberedCanonicalSource;
+					Form1.WriteLine(7, "V25ITEM_SLOT_REMAP|phase=unequip_session_map|requestedSourceSlot=" + requestedSourceSlot + "|resolvedSourceSlot=" + num2 + "|destinationContainer=" + num3 + "|destinationSlot=" + num4 + "|reason=previous_v25_equip_action_mapping");
+				}
+				// V25 uses a different visual index for the outfit slot when moving an
+				// equipped item back to the inventory.  The client sends wear slot 4,
+				// while the server's canonical TrangBiDaMacTrongO layout stores
+				// FLD_RESIDE2=1 (outfit) at slot 0.  Resolve only this proven mismatch
+				// when the requested slot is empty; never overwrite an occupied slot.
+				if (base.Client != null && base.Client.LaV25 && num == 0 && num2 == 4 &&
+					(TrangBiDaMacTrongO == null || TrangBiDaMacTrongO.Length <= num2 ||
+						TrangBiDaMacTrongO[num2] == null ||
+						BitConverter.ToInt32(TrangBiDaMacTrongO[num2].物品ID, 0) == 0) &&
+					TrangBiDaMacTrongO != null && TrangBiDaMacTrongO.Length > 0 &&
+					TrangBiDaMacTrongO[0] != null &&
+					BitConverter.ToInt32(TrangBiDaMacTrongO[0].物品ID, 0) != 0 &&
+					World.Itme.TryGetValue(BitConverter.ToInt32(TrangBiDaMacTrongO[0].物品ID, 0), out var v25OutfitMeta) &&
+					v25OutfitMeta.FLD_RESIDE2 == 1)
+				{
+					int requestedSourceSlot = num2;
+					num2 = 0;
+					Form1.WriteLine(7, "V25ITEM_SLOT_REMAP|phase=unequip|requestedSourceContainer=0|requestedSourceSlot=" + requestedSourceSlot + "|resolvedSourceSlot=0|destinationContainer=" + num3 + "|destinationSlot=" + num4 + "|pid=" + BitConverter.ToInt32(TrangBiDaMacTrongO[0].物品ID, 0) + "|reason=client_visual_slot_to_server_outfit_slot");
+				}
 				if (DatabaseBiKhoaDoHack)
 				{
 					if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25ITEM_ACTION|phase=reject|reason=database_ip_lock");
@@ -58224,7 +58539,11 @@ catch (Exception exLog)
 				}
 				else
 				{
-					更换装备(num, num2, num3, num4, num5);
+					更换装备(num, num2, num3, num4, num5, v25WireSourceSlot, v25WireDestinationSlot);
+					if (base.Client != null && base.Client.LaV25 && num == 0 && num3 != 0)
+					{
+						_v25WearActionSlotToCanonical.TryRemove(v25WireSourceSlot, out _);
+					}
 					if (base.Client != null && base.Client.LaV25)
 					{
 						Form1.WriteLine(7, "V25ITEM_ACTION|phase=handlerReturned|sourceContainer=" + num + "|sourceSlot=" + num2 + "|destinationContainer=" + num3 + "|destinationSlot=" + num4 + "|quantityOrGuard=" + num5);
@@ -58246,7 +58565,7 @@ catch (Exception exLog)
 		}
 	}
 
-	public void 更换装备(int num, int num2, int num3, int num4, int num5)
+	public void 更换装备(int num, int num2, int num3, int num4, int num5, int v25WireSourceSlot = -1, int v25WireDestinationSlot = -1)
 	{
 		if (num5 <= 0 || num5 > 9999)
 		{
@@ -58258,13 +58577,13 @@ catch (Exception exLog)
 		case 0:
 			if (!打开仓库中)
 			{
-				操作装备栏已装备物品(num, num2, num3, num4, num5);
+				操作装备栏已装备物品(num, num2, num3, num4, num5, v25WireSourceSlot, v25WireDestinationSlot);
 			}
 			break;
 		case 1:
 			if (!打开仓库中)
 			{
-				操作背包栏物品(num, num2, num3, num4, num5);
+				操作背包栏物品(num, num2, num3, num4, num5, v25WireSourceSlot, v25WireDestinationSlot);
 			}
 			break;
 		case 8:
@@ -58339,7 +58658,7 @@ catch (Exception exLog)
 		return true;
 	}
 
-	public void 操作背包栏物品(int num, int num2, int num3, int num4, int num5)
+	public void 操作背包栏物品(int num, int num2, int num3, int num4, int num5, int v25WireSourceSlot = -1, int v25WireDestinationSlot = -1)
 	{
 		if (base.Client != null && base.Client.LaV25)
 		{
@@ -58351,6 +58670,19 @@ catch (Exception exLog)
 			return;
 		}
 		byte[] 物品_byte = new byte[World.数据库单个物品大小];
+		long v25EquipSourceGlobalBefore = -1L;
+		long v25EquipWearGlobalBefore = -1L;
+		int v25EquipWearPidBefore = -1;
+		if (base.Client != null && base.Client.LaV25 && num == 1 && num3 == 0 &&
+			TuiOTrangBi != null && num2 >= 0 && num2 < TuiOTrangBi.Length &&
+			TrangBiDaMacTrongO != null && num4 >= 0 && num4 < TrangBiDaMacTrongO.Length)
+		{
+			byte[] sourceRecord = TuiOTrangBi[num2].物品_byte;
+			byte[] wearRecord = TrangBiDaMacTrongO[num4].物品_byte;
+			v25EquipSourceGlobalBefore = sourceRecord != null && sourceRecord.Length >= 8 ? BitConverter.ToInt64(sourceRecord, 0) : -1L;
+			v25EquipWearGlobalBefore = wearRecord != null && wearRecord.Length >= 8 ? BitConverter.ToInt64(wearRecord, 0) : -1L;
+			v25EquipWearPidBefore = BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0);
+		}
 		LoaiVatPham 物品类2 = TuiOTrangBi[num2];
 		if (BitConverter.ToInt32(物品类2.物品ID, 0) == 0)
 		{
@@ -58362,6 +58694,40 @@ catch (Exception exLog)
 		{
 			if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25ITEM_MOVE_HANDLER|phase=reject|reason=source_pid_not_in_table|sourceSlot=" + num2 + "|pid=" + BitConverter.ToInt32(物品类2.物品ID, 0));
 			return;
+		}
+		// V25 reports a visual equipment-cell index in some drag/drop requests,
+		// while TrangBiDaMacTrongO keeps the legacy semantic layout.  For
+		// example, boots (FLD_RESIDE2=5) are sent to visual slot 0 but belong to
+		// canonical server slot 4.  Resolve the destination from the item type
+		// only when the requested cell is invalid and that type has exactly one
+		// legal server slot.  This avoids PID-specific rules and leaves V24 and
+		// ambiguous two-slot equipment (rings/earrings) unchanged.
+		if (base.Client != null && base.Client.LaV25 && num == 1 && num3 == 0 &&
+			TrangBiDaMacTrongO != null && !装备位置是否正确(itmeClass.FLD_RESIDE2, num4))
+		{
+			int resolvedWearSlot = -1;
+			int matchingWearSlots = 0;
+			for (int candidateWearSlot = 0; candidateWearSlot < TrangBiDaMacTrongO.Length; candidateWearSlot++)
+			{
+				if (装备位置是否正确(itmeClass.FLD_RESIDE2, candidateWearSlot))
+				{
+					resolvedWearSlot = candidateWearSlot;
+					matchingWearSlots++;
+				}
+			}
+			if (matchingWearSlots == 1)
+			{
+				int requestedDestinationSlot = num4;
+				num4 = resolvedWearSlot;
+				byte[] resolvedWearRecord = TrangBiDaMacTrongO[num4].物品_byte;
+				v25EquipWearGlobalBefore = resolvedWearRecord != null && resolvedWearRecord.Length >= 8 ? BitConverter.ToInt64(resolvedWearRecord, 0) : -1L;
+				v25EquipWearPidBefore = BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0);
+				Form1.WriteLine(7, "V25ITEM_SLOT_REMAP|phase=equip|requestedDestinationContainer=0|requestedDestinationSlot=" + requestedDestinationSlot + "|resolvedDestinationSlot=" + num4 + "|sourceContainer=" + num + "|sourceSlot=" + num2 + "|pid=" + BitConverter.ToInt32(物品类2.物品ID, 0) + "|reside2=" + itmeClass.FLD_RESIDE2 + "|reason=client_visual_slot_to_server_semantic_slot");
+			}
+			else
+			{
+				Form1.WriteLine(7, "V25ITEM_SLOT_REMAP|phase=equip_skip|requestedDestinationSlot=" + num4 + "|sourceSlot=" + num2 + "|pid=" + BitConverter.ToInt32(物品类2.物品ID, 0) + "|reside2=" + itmeClass.FLD_RESIDE2 + "|matchingServerSlots=" + matchingWearSlots + "|reason=no_unique_semantic_slot");
+			}
 		}
 		switch (num3)
 		{
@@ -58494,9 +58860,18 @@ catch (Exception exLog)
 				{
 					if (装备位置是否正确(value2.FLD_RESIDE2, num4))
 					{
-						TrangBiDaMacTrongO[num4].物品_byte = TuiOTrangBi[num2].物品_byte;
+						// V25: never share the same byte[] between inventory and wear.
+						// The old reference assignment could be re-used by a later update,
+						// leaving the source inventory slot populated after equipping.
+						TrangBiDaMacTrongO[num4].物品_byte = (byte[])TuiOTrangBi[num2].物品_byte.Clone();
 						TuiOTrangBi[num2].物品_byte = 物品_byte;
-						更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0));
+						更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0), v25WireSourceSlot, v25WireDestinationSlot);
+						if (base.Client != null && base.Client.LaV25)
+						{
+							int actionSlot = v25WireDestinationSlot >= 0 ? v25WireDestinationSlot : num4;
+							_v25WearActionSlotToCanonical[actionSlot] = num4;
+							Form1.WriteLine(7, "V25ITEM_SLOT_REMAP|phase=equip_session_map|wireDestinationSlot=" + actionSlot + "|canonicalDestinationSlot=" + num4 + "|pid=" + BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0) + "|result=move_committed");
+						}
 					}
 				}
 				else if (World.Itme.TryGetValue(BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0), out value3))
@@ -58505,10 +58880,16 @@ catch (Exception exLog)
 					{
 						break;
 					}
-					byte[] 物品_byte2 = TrangBiDaMacTrongO[num4].物品_byte;
-					TrangBiDaMacTrongO[num4].物品_byte = TuiOTrangBi[num2].物品_byte;
+					byte[] 物品_byte2 = (byte[])TrangBiDaMacTrongO[num4].物品_byte.Clone();
+					TrangBiDaMacTrongO[num4].物品_byte = (byte[])TuiOTrangBi[num2].物品_byte.Clone();
 					TuiOTrangBi[num2].物品_byte = 物品_byte2;
-					更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0));
+					更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0), v25WireSourceSlot, v25WireDestinationSlot);
+					if (base.Client != null && base.Client.LaV25)
+					{
+						int actionSlot = v25WireDestinationSlot >= 0 ? v25WireDestinationSlot : num4;
+						_v25WearActionSlotToCanonical[actionSlot] = num4;
+						Form1.WriteLine(7, "V25ITEM_SLOT_REMAP|phase=equip_session_map|wireDestinationSlot=" + actionSlot + "|canonicalDestinationSlot=" + num4 + "|pid=" + BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0) + "|result=swap_committed");
+					}
 				}
 				更新人物数据(this);
 				更新广播人物数据();
@@ -58678,10 +59059,34 @@ catch (Exception exLog)
 		if (base.Client != null && base.Client.LaV25)
 		{
 			Form1.WriteLine(7, "V25ITEM_MOVE_HANDLER|phase=exit|sourceContainer=" + num + "|sourceSlot=" + num2 + "|destinationContainer=" + num3 + "|destinationSlot=" + num4 + "|sourcePid=" + (TuiOTrangBi != null && num2 >= 0 && num2 < TuiOTrangBi.Length && TuiOTrangBi[num2].物品ID != null && TuiOTrangBi[num2].物品ID.Length >= 4 ? BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0) : -1));
+			if (num == 1 && num3 == 0 && TrangBiDaMacTrongO != null && num4 >= 0 && num4 < TrangBiDaMacTrongO.Length)
+			{
+				int inventoryPidAfter = TuiOTrangBi != null && num2 >= 0 && num2 < TuiOTrangBi.Length ? BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0) : -1;
+				int wearPidAfter = BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0);
+				byte[] inventoryRecordAfter = TuiOTrangBi != null && num2 >= 0 && num2 < TuiOTrangBi.Length ? TuiOTrangBi[num2].物品_byte : null;
+				byte[] wearRecordAfter = TrangBiDaMacTrongO[num4].物品_byte;
+				long inventoryGlobalAfter = inventoryRecordAfter != null && inventoryRecordAfter.Length >= 8 ? BitConverter.ToInt64(inventoryRecordAfter, 0) : -1L;
+				long wearGlobalAfter = wearRecordAfter != null && wearRecordAfter.Length >= 8 ? BitConverter.ToInt64(wearRecordAfter, 0) : -1L;
+				bool targetWasEmpty = v25EquipWearPidBefore == 0 || v25EquipWearGlobalBefore == 0;
+				string transition;
+				if (targetWasEmpty && inventoryGlobalAfter == 0 && wearGlobalAfter == v25EquipSourceGlobalBefore)
+				{
+					transition = "move_ok";
+				}
+				else if (!targetWasEmpty && inventoryGlobalAfter == v25EquipWearGlobalBefore && wearGlobalAfter == v25EquipSourceGlobalBefore)
+				{
+					transition = "swap_ok";
+				}
+				else
+				{
+					transition = "unexpected";
+				}
+				Form1.WriteLine(7, "V25ITEM_EQUIP_MOVE|phase=exit|sourceSlot=" + num2 + "|targetSlot=" + num4 + "|targetWasEmpty=" + (targetWasEmpty ? 1 : 0) + "|sourceGlobalBefore=" + v25EquipSourceGlobalBefore + "|wearGlobalBefore=" + v25EquipWearGlobalBefore + "|inventoryGlobalAfter=" + inventoryGlobalAfter + "|wearGlobalAfter=" + wearGlobalAfter + "|transition=" + transition + "|inventoryPidAfter=" + inventoryPidAfter + "|wearPidAfter=" + wearPidAfter + "|inventoryCleared=" + (inventoryPidAfter == 0 ? 1 : 0) + "|wearUpdated=" + (wearPidAfter != 0 ? 1 : 0));
+			}
 		}
 	}
 
-	public void 操作装备栏已装备物品(int num, int num2, int num3, int num4, int num5)
+	public void 操作装备栏已装备物品(int num, int num2, int num3, int num4, int num5, int v25WireSourceSlot = -1, int v25WireDestinationSlot = -1)
 	{
 		byte[] 物品_byte = new byte[World.数据库单个物品大小];
 		if (base.Client != null && base.Client.LaV25)
@@ -58696,6 +59101,10 @@ catch (Exception exLog)
 		LoaiVatPham 物品类2 = TrangBiDaMacTrongO[num2];
 		if (BitConverter.ToInt32(物品类2.物品ID, 0) == 0 || 物品类2.锁定)
 		{
+			if (base.Client != null && base.Client.LaV25)
+			{
+				Form1.WriteLine(7, "V25ITEM_ACTION|phase=reject|handler=equipped|reason=source_empty_or_locked|sourceSlot=" + num2 + "|destinationContainer=" + num3 + "|destinationSlot=" + num4 + "|pid=" + BitConverter.ToInt32(物品类2.物品ID, 0));
+			}
 			return;
 		}
 		switch (num3)
@@ -58745,7 +59154,7 @@ catch (Exception exLog)
 			{
 				TuiOTrangBi[num4].物品_byte = TrangBiDaMacTrongO[num2].物品_byte;
 				TrangBiDaMacTrongO[num2].物品_byte = 物品_byte;
-				更换装备位置(num, num2, num3, num4, TuiOTrangBi[num4].物品_byte, BitConverter.ToInt32(TuiOTrangBi[num4].物品数量, 0));
+				更换装备位置(num, num2, num3, num4, TuiOTrangBi[num4].物品_byte, BitConverter.ToInt32(TuiOTrangBi[num4].物品数量, 0), v25WireSourceSlot, v25WireDestinationSlot);
 			}
 			else if (World.Itme.TryGetValue(BitConverter.ToInt32(TrangBiDaMacTrongO[num2].物品ID, 0), out value5))
 			{
@@ -58776,7 +59185,7 @@ catch (Exception exLog)
 					byte[] 物品_byte4 = TuiOTrangBi[num4].物品_byte;
 					TuiOTrangBi[num4].物品_byte = TrangBiDaMacTrongO[num2].物品_byte;
 					TrangBiDaMacTrongO[num2].物品_byte = 物品_byte4;
-					更换装备位置(num, num2, num3, num4, TuiOTrangBi[num4].物品_byte, BitConverter.ToInt32(TuiOTrangBi[num4].物品数量, 0));
+					更换装备位置(num, num2, num3, num4, TuiOTrangBi[num4].物品_byte, BitConverter.ToInt32(TuiOTrangBi[num4].物品数量, 0), v25WireSourceSlot, v25WireDestinationSlot);
 				}
 			}
 			更新人物数据(this);
@@ -58799,7 +59208,7 @@ catch (Exception exLog)
 					{
 						TrangBiDaMacTrongO[num4].物品_byte = TrangBiDaMacTrongO[num2].物品_byte;
 						TrangBiDaMacTrongO[num2].物品_byte = 物品_byte;
-						更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0));
+						更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0), v25WireSourceSlot, v25WireDestinationSlot);
 					}
 				}
 				else if (World.Itme.TryGetValue(BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品ID, 0), out value2) && value.FLD_RESIDE2 == value2.FLD_RESIDE2)
@@ -58807,7 +59216,7 @@ catch (Exception exLog)
 					byte[] 物品_byte2 = TrangBiDaMacTrongO[num4].物品_byte;
 					TrangBiDaMacTrongO[num4].物品_byte = TrangBiDaMacTrongO[num2].物品_byte;
 					TrangBiDaMacTrongO[num2].物品_byte = 物品_byte2;
-					更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0));
+					更换装备位置(num, num2, num3, num4, TrangBiDaMacTrongO[num4].物品_byte, BitConverter.ToInt32(TrangBiDaMacTrongO[num4].物品数量, 0), v25WireSourceSlot, v25WireDestinationSlot);
 				}
 			}
 			更新人物数据(this);
@@ -59647,6 +60056,13 @@ catch (Exception exLog)
 
 	public bool 物品职业是否相符(int PlayerJob, int RESIDE1, int RESIDE2, int pid)
 	{
+		// V25 metadata is authoritative only for a V25 client and a row that
+		// successfully loaded the 24-byte role mask.  Otherwise preserve the
+		// existing V24/special-item branches below.
+		if (base.Client != null && base.Client.LaV25 && pid > 0 && World.Itme.TryGetValue(pid, out ItmeClass v25Item) && v25Item.HasV25Metadata)
+		{
+			return PlayersBes.IsV25CharacterItemJobAllowed(PlayerJob, v25Item, true);
+		}
 		switch (PlayerJob)
 		{
 		case 1:
@@ -59662,7 +60078,7 @@ catch (Exception exLog)
 		case 12:
 		case 13:
 		case 14:
-			if (PlayerJob == RESIDE1 || RESIDE1 == 0)
+			if (PlayersBes.IsV25CharacterItemJobAllowed(PlayerJob, RESIDE1))
 			{
 				return true;
 			}
@@ -59748,6 +60164,30 @@ catch (Exception exLog)
 			break;
 		}
 		return false;
+	}
+
+	private static bool IsV25UnmappedRawSubtype(int rawSubtype)
+	{
+		switch (rawSubtype)
+		{
+		case 23:
+		case 24:
+		case 25:
+		case 27:
+		case 28:
+		case 30:
+		case 31:
+		case 32:
+		case 33:
+		case 34:
+		case 35:
+		case 36:
+		case 37:
+		case 38:
+			return true;
+		default:
+			return false;
+		}
 	}
 
 	public void 打开物品(byte[] 封包数据, int 封包大小)
@@ -59869,6 +60309,11 @@ catch (Exception exLog)
 				}
 				ItmeClass itmeClass2 = World.Itme[BitConverter.ToInt32(TuiOTrangBi[num3].物品ID, 0)];
 				if (base.Client != null && base.Client.LaV25) Form1.WriteLine(7, "V25ITEM_USE|phase=dispatch|action=inventory|sourceSlot=" + num3 + "|pid=" + itmeClass2.FLD_PID + "|reside2=" + itmeClass2.FLD_RESIDE2);
+				if (base.Client != null && base.Client.LaV25 && itmeClass2.HasV25Metadata && IsV25UnmappedRawSubtype(itmeClass2.V25RawSubtype))
+				{
+					Form1.WriteLine(7, "V25ITEM_UNKNOWN_SUBTYPE|phase=use|pid=" + itmeClass2.FLD_PID + "|rawSubtype=" + itmeClass2.V25RawSubtype + "|reside2=" + itmeClass2.FLD_RESIDE2 + "|sourceContainer=1|sourceSlot=" + num3 + "|action=reject");
+					return;
+				}
 				switch (itmeClass2.FLD_RESIDE2)
 				{
 				case 17:
@@ -59902,7 +60347,11 @@ catch (Exception exLog)
 				case 15:
 				case 16:
 				case 26:
-					bool canEquip = itmeClass2.FLD_LEVEL <= base.Player_Level && (itmeClass2.FLD_ZX == 0 || itmeClass2.FLD_ZX == base.Player_Zx) && (itmeClass2.FLD_RESIDE1 == 0 || itmeClass2.FLD_RESIDE1 == base.Player_Job) && (itmeClass2.FLD_JOB_LEVEL == 0 || itmeClass2.FLD_JOB_LEVEL <= base.Player_Job_leve) && (itmeClass2.FLD_SEX == 0 || itmeClass2.FLD_SEX == base.Player_Sex) && itmeClass2.FLD_XWJD < 1;
+					bool canEquip = itmeClass2.FLD_LEVEL <= base.Player_Level && (itmeClass2.FLD_ZX == 0 || itmeClass2.FLD_ZX == base.Player_Zx) && PlayersBes.IsV25CharacterItemJobAllowed(base.Player_Job, itmeClass2.FLD_RESIDE1, itmeClass2.V25RoleMask, base.Client != null && base.Client.LaV25 && itmeClass2.HasV25Metadata) && (itmeClass2.FLD_JOB_LEVEL == 0 || itmeClass2.FLD_JOB_LEVEL <= base.Player_Job_leve) && (itmeClass2.FLD_SEX == 0 || itmeClass2.FLD_SEX == base.Player_Sex) && itmeClass2.FLD_XWJD < 1;
+					if (base.Client != null && base.Client.LaV25 && base.Player_Job == 14)
+					{
+						Form1.WriteLine(7, "V25JOB14_ITEM_COMPAT|phase=use|pid=" + itmeClass2.FLD_PID + "|itemReside1=" + itmeClass2.FLD_RESIDE1 + "|itemReside2=" + itmeClass2.FLD_RESIDE2 + "|allowed=" + (canEquip ? 1 : 0) + "|source=role_mask_or_legacy_fallback");
+					}
 					if (canEquip)
 					{
 						ItmeClass itmeClass3 = World.Itme[BitConverter.ToInt32(TuiOTrangBi[num3].物品ID, 0)];
@@ -59910,6 +60359,20 @@ catch (Exception exLog)
 						if (itmeClass3.FLD_RESIDE2 == 26)
 						{
 							num5 = 16;
+						}
+						if (num5 < 0 || TrangBiDaMacTrongO == null || num5 >= TrangBiDaMacTrongO.Length)
+						{
+							if (base.Client != null && base.Client.LaV25)
+							{
+								Form1.WriteLine(7, "V25ITEM_EQUIP|phase=reject|reason=target_slot_out_of_range|sourceSlot=" + num3 + "|targetSlot=" + num5 + "|pid=" + itmeClass2.FLD_PID + "|wearLen=" + (TrangBiDaMacTrongO == null ? -1 : TrangBiDaMacTrongO.Length));
+							}
+							break;
+						}
+						int inventoryPidBefore = BitConverter.ToInt32(TuiOTrangBi[num3].物品ID, 0);
+						int wearPidBefore = BitConverter.ToInt32(TrangBiDaMacTrongO[num5].物品ID, 0);
+						if (base.Client != null && base.Client.LaV25)
+						{
+							Form1.WriteLine(7, "V25ITEM_EQUIP|phase=target_check|sourceSlot=" + num3 + "|targetSlot=" + num5 + "|inventoryPid=" + inventoryPidBefore + "|wearPid=" + wearPidBefore + "|pid=" + itmeClass2.FLD_PID);
 						}
 						if (BitConverter.ToInt32(TrangBiDaMacTrongO[num5].物品ID, 0) == 0)
 						{
@@ -59921,6 +60384,12 @@ catch (Exception exLog)
 							UpdateSkillsAndStatus();
 							UpdateMoneyAndWeight();
 							更新HP_MP_SP();
+							if (base.Client != null && base.Client.LaV25)
+							{
+								int inventoryPidAfter = BitConverter.ToInt32(TuiOTrangBi[num3].物品ID, 0);
+								int wearPidAfter = BitConverter.ToInt32(TrangBiDaMacTrongO[num5].物品ID, 0);
+								Form1.WriteLine(7, "V25ITEM_EQUIP|phase=applied|sourceSlot=" + num3 + "|targetSlot=" + num5 + "|pid=" + itmeClass2.FLD_PID + "|inventoryPidAfter=" + inventoryPidAfter + "|wearPidAfter=" + wearPidAfter + "|inventoryCleared=" + (inventoryPidAfter == 0 ? 1 : 0) + "|wearUpdated=" + (wearPidAfter == itmeClass2.FLD_PID ? 1 : 0));
+							}
 						}
 						else if (base.Client != null && base.Client.LaV25)
 						{
@@ -60120,7 +60589,7 @@ catch (Exception exLog)
 			{
 				开箱保底++;
 			}
-			OpenClass open = OpenClass.GetOpen(BitConverter.ToInt32(array, 0), base.Player_Job, base.Player_Zx, base.Player_Sex, base.Player_Level);
+			OpenClass open = OpenClass.GetOpen(BitConverter.ToInt32(array, 0), base.Player_Job, base.Player_Zx, base.Player_Sex, base.Player_Level, base.Client != null && base.Client.LaV25);
 			if (open != null)
 			{
 				if (!World.Itme.TryGetValue(open.FLD_PIDX, out var value))
@@ -60334,13 +60803,16 @@ catch (Exception exLog)
 			{
 				return;
 			}
+			bool v25QigongCatalogMatched = false;
+			bool v25Job14QigongBook = base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && num2 >= 1000002200 && num2 <= 1000002210;
 			foreach (升天气功总类 value2 in World.升天气功List.Values)
 			{
 				if (value2.物品ID != num2)
 				{
 					continue;
 				}
-				if (value.FLD_LEVEL > base.Player_Level || (value.FLD_ZX != 0 && value.FLD_ZX != base.Player_Zx) || (value.FLD_RESIDE1 != 0 && value.FLD_RESIDE1 != base.Player_Job) || (value.FLD_JOB_LEVEL != 0 && value.FLD_JOB_LEVEL > base.Player_Job_leve))
+				v25QigongCatalogMatched = true;
+				if (value.FLD_LEVEL > base.Player_Level || (value.FLD_ZX != 0 && value.FLD_ZX != base.Player_Zx) || !PlayersBes.IsV25CharacterItemJobAllowed(base.Player_Job, value.FLD_RESIDE1, value.V25RoleMask, base.Client != null && base.Client.LaV25 && value.HasV25Metadata) || (value.FLD_JOB_LEVEL != 0 && value.FLD_JOB_LEVEL > base.Player_Job_leve))
 				{
 					break;
 				}
@@ -60349,86 +60821,62 @@ catch (Exception exLog)
 					系统提示("游戏币不足了,学习气功需要" + value.FLD_NEED_MONEY + "两.");
 					break;
 				}
-				switch (base.Player_Job)
+				int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+				if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
 				{
-				case 1:
-					if (value2.人物职业1 == 0)
+					Form1.WriteLine(7, "V25JOB14_ITEM_COMPAT|phase=qigong_skill_gate|mappedJob=" + v25SkillJob + "|itemPid=" + num2 + "|source=job4_skill_rows");
+				}
+				// V25 raw job 23 is the new client class.  The legacy table has
+				// no column 14, so these rows deliberately keep all old class
+				// flags at zero and are admitted only by the exact V25 item range.
+				if (!v25Job14QigongBook)
+				{
+					switch (v25SkillJob)
 					{
-						return;
+					case 1:
+						if (value2.人物职业1 == 0) return;
+						break;
+					case 2:
+						if (value2.人物职业2 == 0) return;
+						break;
+					case 3:
+						if (value2.人物职业3 == 0) return;
+						break;
+					case 4:
+						if (value2.人物职业4 == 0) return;
+						break;
+					case 5:
+						if (value2.人物职业5 == 0) return;
+						break;
+					case 6:
+						if (value2.人物职业6 == 0) return;
+						break;
+					case 7:
+						if (value2.人物职业7 == 0) return;
+						break;
+					case 8:
+						if (value2.人物职业8 == 0) return;
+						break;
+					case 9:
+						if (value2.人物职业9 == 0) return;
+						break;
+					case 10:
+						if (value2.人物职业10 == 0) return;
+						break;
+					case 11:
+						if (value2.人物职业11 == 0) return;
+						break;
+					case 12:
+						if (value2.人物职业12 == 0) return;
+						break;
+					case 13:
+						if (value2.人物职业13 == 0) return;
+						break;
 					}
-					break;
-				case 2:
-					if (value2.人物职业2 == 0)
-					{
-						return;
-					}
-					break;
-				case 3:
-					if (value2.人物职业3 == 0)
-					{
-						return;
-					}
-					break;
-				case 4:
-					if (value2.人物职业4 == 0)
-					{
-						return;
-					}
-					break;
-				case 5:
-					if (value2.人物职业5 == 0)
-					{
-						return;
-					}
-					break;
-				case 6:
-					if (value2.人物职业6 == 0)
-					{
-						return;
-					}
-					break;
-				case 7:
-					if (value2.人物职业7 == 0)
-					{
-						return;
-					}
-					break;
-				case 8:
-					if (value2.人物职业8 == 0)
-					{
-						return;
-					}
-					break;
-				case 9:
-					if (value2.人物职业9 == 0)
-					{
-						return;
-					}
-					break;
-				case 10:
-					if (value2.人物职业10 == 0)
-					{
-						return;
-					}
-					break;
-				case 11:
-					if (value2.人物职业11 == 0)
-					{
-						return;
-					}
-					break;
-				case 12:
-					if (value2.人物职业12 == 0)
-					{
-						return;
-					}
-					break;
-				case 13:
-					if (value2.人物职业13 == 0)
-					{
-						return;
-					}
-					break;
+				}
+				if (v25Job14QigongBook)
+				{
+					Form1.WriteLine(7, "V25JOB14_QIGONG|phase=learn_gate|itemPid=" + num2 + "|skillPid=" + value2.气功ID + "|rawJob=23|coefficient=" + value2.FLD_每点加成比率值 + "|source=YBi_V25_decoded");
 				}
 				LoaiNangCapKhiCongThangThien 升天气功类2 = new LoaiNangCapKhiCongThangThien();
 				升天气功类2.气功ID = value2.气功ID;
@@ -60445,6 +60893,14 @@ catch (Exception exLog)
 					UpdateMoneyAndWeight();
 				}
 				break;
+			}
+			// V25 FIX: YBi already contains the new job-14 qigong books, but
+			// the legacy 升天气功 table is the authoritative server-side effect
+			// table.  Do not silently ignore (or consume) a book when that row is
+			// absent; keep the item and leave an exact, actionable audit trail.
+			if (!v25QigongCatalogMatched && base.Client != null && base.Client.LaV25 && num2 >= 1000002200 && num2 <= 1000002210)
+			{
+				Form1.WriteLine(7, "V25JOB14_QIGONG_UNRESOLVED|phase=use|itemPid=" + num2 + "|reason=no_升天气功_row|action=item_preserved|job=" + base.Player_Job + "|jobLevel=" + base.Player_Job_leve);
 			}
 		}
 		catch (Exception ex)
@@ -60523,6 +60979,65 @@ catch (Exception exLog)
 }
 	}
 
+	// V25: the item catalog contains eleven new martial-skill books.  Their
+	// server skill ids are the five YBi/mugong families below; the item PID is
+	// deliberately kept separate from the skill PID.  Returning handled=true
+	// prevents the legacy switch from consuming a book without learning it.
+	private bool TryUseV25MartialBook(int itemPid, out bool learned)
+	{
+		learned = false;
+		if (base.Client == null || !base.Client.LaV25)
+		{
+			return false;
+		}
+		int skillPid;
+		switch (itemPid)
+		{
+		case 1000002211:
+			skillPid = 7000405;
+			break;
+		case 1000002212:
+			skillPid = 7000406;
+			break;
+		case 1000002213:
+			skillPid = 7000407;
+			break;
+		case 1000002214:
+			skillPid = 7000602;
+			break;
+		case 1000002215:
+		case 1000002216:
+		case 1000002217:
+		case 1000002218:
+		case 1000002219:
+		case 1000002220:
+		case 1000002221:
+			skillPid = 7000601;
+			break;
+		default:
+			return false;
+		}
+		if (!World.TBL_KONGFU.TryGetValue(skillPid, out var skill) || skill == null)
+		{
+			Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_UNRESOLVED|phase=use|itemPid=" + itemPid + "|skillPid=" + skillPid + "|reason=no_TBL_XWWL_KONGFU_family|action=item_preserved|job=" + base.Player_Job + "|jobLevel=" + base.Player_Job_leve);
+			return true;
+		}
+		int skillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, true);
+		if (skill.FLD_JOB != 0 && skill.FLD_JOB != skillJob)
+		{
+			Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_REJECT|phase=use|itemPid=" + itemPid + "|skillPid=" + skillPid + "|mappedJob=" + skillJob + "|skillJob=" + skill.FLD_JOB + "|reason=job_gate");
+			return true;
+		}
+		if (!LoaiVoCong.检查修炼条件(this, skill.FLD_武功类型, skill.FLD_INDEX))
+		{
+			return true;
+		}
+		LoaiVoCong.学习武功书(this, skill.FLD_武功类型, skill.FLD_INDEX);
+		learned = true;
+		Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK|phase=learned|itemPid=" + itemPid + "|skillPid=" + skillPid + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX + "|mappedJob=" + skillJob + "|maxLevel=" + skill.FLD_武功最高级别 + "|source=YBi+mugong");
+		return true;
+	}
+
 	public void 武功书(byte[] 封包数据)
 	{
 		try
@@ -60550,7 +61065,7 @@ catch (Exception exLog)
 			{
 				return;
 			}
-			if ((World.Itme.TryGetValue(num3, out var value) && BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0) == 0) || value.FLD_LEVEL > base.Player_Level || (value.FLD_ZX != 0 && value.FLD_ZX != base.Player_Zx) || (value.FLD_RESIDE1 != 0 && value.FLD_RESIDE1 != base.Player_Job) || (value.FLD_JOB_LEVEL != 0 && value.FLD_JOB_LEVEL > base.Player_Job_leve) || (value.FLD_NEED_FIGHTEXP > 0 && base.Player_ExpErience < value.FLD_NEED_FIGHTEXP))
+			if ((World.Itme.TryGetValue(num3, out var value) && BitConverter.ToInt32(TuiOTrangBi[num2].物品ID, 0) == 0) || value.FLD_LEVEL > base.Player_Level || (value.FLD_ZX != 0 && value.FLD_ZX != base.Player_Zx) || !PlayersBes.IsV25CharacterItemJobAllowed(base.Player_Job, value.FLD_RESIDE1, value.V25RoleMask, base.Client != null && base.Client.LaV25 && value.HasV25Metadata) || (value.FLD_JOB_LEVEL != 0 && value.FLD_JOB_LEVEL > base.Player_Job_leve) || (value.FLD_NEED_FIGHTEXP > 0 && base.Player_ExpErience < value.FLD_NEED_FIGHTEXP))
 			{
 				return;
 			}
@@ -60579,6 +61094,13 @@ catch (Exception exLog)
 				系统提示("历练不足了,学习武功书需要" + value.FLD_NEED_FIGHTEXP + "历练.");
 				return;
 			}
+			bool v25MartialLearned;
+			bool v25MartialHandled = TryUseV25MartialBook(num3, out v25MartialLearned);
+			if (v25MartialHandled && !v25MartialLearned)
+			{
+				return;
+			}
+			if (!v25MartialHandled)
 			switch (num3)
 			{
 			case 1000000300:
@@ -69283,7 +69805,11 @@ catch (Exception exLog)
 	{
 		foreach (ItmeClass value in World.Itme.Values)
 		{
-			if (value.FLD_RESIDE1 == 职业 && value.FLD_RESIDE2 == reside && (value.FLD_SEX == sex || value.FLD_SEX == 0) && value.FLD_LEVEL == level && (value.FLD_ZX == zx || value.FLD_ZX == 0))
+			// Job 14 is a V25 character layer and uses the verified legacy
+			// character-class equipment rows.  Keep the same compatibility
+			// policy used by equip/use instead of requiring a nonexistent native
+			// FLD_RESIDE1=14 row.
+			if (PlayersBes.IsV25CharacterItemJobAllowed(职业, value.FLD_RESIDE1, value.V25RoleMask, base.Client != null && base.Client.LaV25 && value.HasV25Metadata) && value.FLD_RESIDE2 == reside && (value.FLD_SEX == sex || value.FLD_SEX == 0) && value.FLD_LEVEL == level && (value.FLD_ZX == zx || value.FLD_ZX == 0))
 			{
 				return value.FLD_PID;
 			}
@@ -69295,7 +69821,7 @@ catch (Exception exLog)
 	{
 		foreach (ItmeClass value in World.Itme.Values)
 		{
-			if (value.FLD_RESIDE1 == 职业 && value.FLD_RESIDE2 == reside && (value.FLD_SEX == sex || value.FLD_SEX == 0) && value.FLD_XW == level && (value.FLD_ZX == zx || value.FLD_ZX == 0))
+			if (PlayersBes.IsV25CharacterItemJobAllowed(职业, value.FLD_RESIDE1, value.V25RoleMask, base.Client != null && base.Client.LaV25 && value.HasV25Metadata) && value.FLD_RESIDE2 == reside && (value.FLD_SEX == sex || value.FLD_SEX == 0) && value.FLD_XW == level && (value.FLD_ZX == zx || value.FLD_ZX == 0))
 			{
 				return value.FLD_PID;
 			}
@@ -73801,7 +74327,8 @@ catch (Exception exLog)
 
 	public void 学习技能(int FLD_武功类型, int FLD_INDEX)
 	{
-		LoaiVoCong wg = LoaiVoCong.GetWg(base.Player_Zx, base.Player_Job, FLD_武功类型, FLD_INDEX);
+		int skillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+		LoaiVoCong wg = LoaiVoCong.GetWg(base.Player_Zx, skillJob, FLD_武功类型, FLD_INDEX);
 		if (wg != null)
 		{
 			VoCongMoi[wg.FLD_武功类型, wg.FLD_INDEX] = new LoaiVoCong(wg.FLD_PID);
@@ -73815,7 +74342,8 @@ catch (Exception exLog)
 
     public void LearningSkills(int FLD_VoCongLoaiHinh, int FLD_INDEX, int FLD_SKILL_LV = 0)
     {
-        LoaiVoCong wg = LoaiVoCong.GetWg(base.Player_Zx, base.Player_Job, FLD_VoCongLoaiHinh, FLD_INDEX);
+        int skillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+        LoaiVoCong wg = LoaiVoCong.GetWg(base.Player_Zx, skillJob, FLD_VoCongLoaiHinh, FLD_INDEX);
         if (wg != null)
         {
             VoCongMoi[wg.FLD_武功类型, wg.FLD_INDEX] = new LoaiVoCong(wg.FLD_PID);
@@ -74747,31 +75275,265 @@ catch (Exception exLog)
 				发包类.Write(TrangBiDaMacTrongO[i].GetByte(), 0, World.发包单个物品大小);
 			}
 		}
-		if (base.Client != null)
+		if (base.Client != null && base.Client.LaV25)
 		{
-			if (base.Client.LaV25)
+			bool sendBootstrap = Interlocked.Exchange(ref _v25EquipmentEffectBootstrapSent, 1) == 0;
+			if (sendBootstrap)
 			{
-				int audit = Interlocked.Increment(ref _v25EquipEffectAuditCount);
-				if (audit == 1 || audit % 20 == 0)
+				int bootstrapNonEmpty;
+				byte[] bootstrapFrame = BuildV25EquipmentEffectC0Frame3072(out bootstrapNonEmpty);
+				Form1.WriteLine(7, "V25EQUIP_UPDATE|phase=send_self_c0_0076_bootstrap_before|outer=0x00C0|inner=0x0076|wireLen=" + bootstrapFrame.Length + "|bodyLen=3072|advertisedExpanded=3079|clientAppendedZero=true|records=32|recordStride=92|tailBytes=128|defaultMarkerOffset=18|weaponSlot=3|weaponPid=" + GetMainEquipPid(3) + "|nonEmpty=" + bootstrapNonEmpty + "|wordId=" + base.ID_ToanServerCuaNhanVat + "|reason=remote_v25_32x92_plus_tail_bootstrap");
+				base.Client.SendFullPacket_V22(bootstrapFrame);
+			}
+			int nonEmpty;
+			byte[] v25EquipFrame = BuildV25EquipmentEffectC0Frame(out nonEmpty);
+			Form1.WriteLine(7, "V25EQUIP_UPDATE|phase=send_self_c0_0076|outer=0x00C0|inner=0x0076|wireLen=" + v25EquipFrame.Length + "|bodyLen=3864|advertisedExpanded=3871|clientAppendedZero=true|records=42|recordStride=92|weaponSlot=3|weaponPid=" + GetMainEquipPid(3) + "|nonEmpty=" + nonEmpty + "|wordId=" + base.ID_ToanServerCuaNhanVat + "|reason=remote_v25_42x92_contract");
+			base.Client.SendFullPacket_V22(v25EquipFrame);
+			if (sendBootstrap)
+			{
+				int bootstrapNonEmpty;
+				byte[] bootstrapFrame = BuildV25EquipmentEffectC0Frame3072(out bootstrapNonEmpty);
+				Form1.WriteLine(7, "V25EQUIP_UPDATE|phase=send_self_c0_0076_bootstrap_after|outer=0x00C0|inner=0x0076|wireLen=" + bootstrapFrame.Length + "|bodyLen=3072|advertisedExpanded=3079|clientAppendedZero=true|records=32|recordStride=92|tailBytes=128|defaultMarkerOffset=18|weaponSlot=3|weaponPid=" + GetMainEquipPid(3) + "|nonEmpty=" + bootstrapNonEmpty + "|wordId=" + base.ID_ToanServerCuaNhanVat + "|reason=remote_v25_32x92_plus_tail_bootstrap");
+				base.Client.SendFullPacket_V22(bootstrapFrame);
+			}
+			if (PlayList != null)
+			{
+				foreach (Players value in PlayList.Values)
 				{
-					int main17 = TrangBiDaMacTrongO != null && TrangBiDaMacTrongO.Length > 17 && TrangBiDaMacTrongO[17] != null ? (int)TrangBiDaMacTrongO[17].Get物品ID : 0;
-					int main18 = TrangBiDaMacTrongO != null && TrangBiDaMacTrongO.Length > 18 && TrangBiDaMacTrongO[18] != null ? (int)TrangBiDaMacTrongO[18].Get物品ID : 0;
-					int nonEmpty = 0;
-					if (TrangBiDaMacTrongO != null)
+					if (value == null || value.Client == null || !value.Client.Running) continue;
+					if (value.Client.LaV25)
 					{
-						for (int slot = 0; slot < TrangBiDaMacTrongO.Length; slot++)
-						{
-							if (TrangBiDaMacTrongO[slot] != null && TrangBiDaMacTrongO[slot].Get物品ID != 0) nonEmpty++;
-						}
+						value.Client.SendFullPacket_V22(v25EquipFrame);
 					}
-					// The nested loop above emits 34 main records plus 6*6 support/gem records.
-					// Remote captures confirm the resulting 0x0076 body is 70 * 96 bytes.
-					Form1.WriteLine(7, "V25EQUIP_UPDATE|phase=legacy_plain_send|audit=" + audit + "|job=" + base.Player_Job + "|mainLen=" + (TrangBiDaMacTrongO == null ? 0 : TrangBiDaMacTrongO.Length) + "|main17Pid=" + main17 + "|main18Pid=" + main18 + "|nonEmptyMain=" + nonEmpty + "|records=70|recordStride=" + World.发包单个物品大小 + "|bodyBytes=" + (70 * World.发包单个物品大小) + "|wireOpcode=0x0076|note=legacy_update_path_remote_contract_0076");
+					else
+					{
+						value.Client.SendPak(发包类, 30208, base.ID_ToanServerCuaNhanVat);
+					}
 				}
 			}
+			return;
+		}
+		if (base.Client != null)
+		{
 			base.Client.SendPak(发包类, 30208, base.ID_ToanServerCuaNhanVat);
 		}
 		发送当前范围广播数据(发包类, 30208, base.ID_ToanServerCuaNhanVat);
+	}
+
+	private int GetMainEquipPid(int slot)
+	{
+		if (TrangBiDaMacTrongO == null || slot < 0 || slot >= TrangBiDaMacTrongO.Length || TrangBiDaMacTrongO[slot] == null)
+		{
+			return 0;
+		}
+		return (int)TrangBiDaMacTrongO[slot].Get物品ID;
+	}
+
+	private void CopyV25EquipmentEffectRecord(byte[] body, int recordIndex, LoaiVatPham item)
+	{
+		if (body == null || recordIndex < 0 || recordIndex >= 42) return;
+		int offset = recordIndex * 92;
+		if (item == null || item.物品数量 == null || item.物品数量.Length < 4 || BitConverter.ToInt32(item.物品数量, 0) == 0)
+		{
+			Array.Clear(body, offset, 92);
+			return;
+		}
+		byte[] wire = item.GetByte();
+		Array.Clear(body, offset, 92);
+		if (wire != null) Buffer.BlockCopy(wire, 0, body, offset, Math.Min(92, wire.Length));
+	}
+
+	private byte[] BuildV25EquipmentEffectC0Frame(out int nonEmpty)
+	{
+		const int recordCount = 42;
+		const int recordStride = 92;
+		byte[] body = new byte[recordCount * recordStride];
+		nonEmpty = 0;
+		for (int slot = 0; slot < 15; slot++)
+		{
+			int wireRecord = GetV25MainWearEffectRecord(slot);
+			LoaiVatPham item = TrangBiDaMacTrongO != null && slot < TrangBiDaMacTrongO.Length ? TrangBiDaMacTrongO[slot] : null;
+			if (item != null && item.Get物品ID != 0) nonEmpty++;
+			CopyV25EquipmentEffectRecord(body, wireRecord, item);
+			if (item != null && item.Get物品ID != 0)
+			{
+				Form1.WriteLine(7, "V25EQUIP_WIRE_MAP|inner=0x0076|serverSlot=" + slot + "|wireRecord=" + wireRecord + "|pid=" + item.Get物品ID);
+			}
+		}
+		// V25 has 19 main wearable slots.  The four slots beyond the legacy 15
+		// occupy non-contiguous records in the remote 42x92 stream.
+		for (int slot = 15; slot < 19; slot++)
+		{
+			int wireRecord = GetV25MainWearEffectRecord(slot);
+			LoaiVatPham item = TrangBiDaMacTrongO != null && slot < TrangBiDaMacTrongO.Length ? TrangBiDaMacTrongO[slot] : null;
+			if (item != null && item.Get物品ID != 0) nonEmpty++;
+			CopyV25EquipmentEffectRecord(body, wireRecord, item);
+			if (item != null && item.Get物品ID != 0)
+			{
+				Form1.WriteLine(7, "V25EQUIP_WIRE_MAP|inner=0x0076|serverSlot=" + slot + "|wireRecord=" + wireRecord + "|pid=" + item.Get物品ID);
+			}
+		}
+		int[] gemSource = new int[6] { 3, 5, 4, 1, 2, 0 };
+		for (int i = 0; i < gemSource.Length; i++)
+		{
+			int source = gemSource[i];
+			LoaiVatPham item = TrangBiONgoc != null && source < TrangBiONgoc.Length ? TrangBiONgoc[source] : null;
+			if (item != null && item.Get物品ID != 0) nonEmpty++;
+			CopyV25EquipmentEffectRecord(body, 34 + i, item);
+		}
+		// Remote V25 0x0076 captures advertise expanded=3871 for a 3864-byte
+		// body (inner header + body is one byte short); the client appends the
+		// missing trailing zero while decoding.  Advertising 3872 here makes the
+		// local frame differ by exactly one byte and can make the client reject the
+		// equipment-effect snapshot before applying the weapon record.
+		return BuildV25C0Frame(0x0076, body, (uint)Math.Max(0, ID_ToanServerCuaNhanVat), body.Length + 7);
+	}
+
+	// Remote V25 also emits a shorter 0x0076 snapshot at map-entry time.  The
+	// raw capture is not a different item format: it is exactly 32 records x
+	// 92 bytes followed by a 128-byte zero tail (3072 bytes total).  Every empty
+	// record keeps byte 18 set to one, so preserve that marker instead of using
+	// the normal empty-record zeroing used by the 42-record update.
+	private byte[] BuildV25EquipmentEffectC0Frame3072(out int nonEmpty)
+	{
+		const int recordCount = 32;
+		const int recordStride = 92;
+		const int bodyLength = 3072;
+		byte[] body = new byte[bodyLength];
+		nonEmpty = 0;
+		for (int record = 0; record < recordCount; record++)
+		{
+			body[record * recordStride + 18] = 1;
+		}
+		for (int slot = 0; slot < 15; slot++)
+		{
+			int wireRecord = GetV25MainWearEffectRecord(slot);
+			LoaiVatPham item = TrangBiDaMacTrongO != null && slot < TrangBiDaMacTrongO.Length ? TrangBiDaMacTrongO[slot] : null;
+			if (item != null && item.Get物品ID != 0)
+			{
+				nonEmpty++;
+				byte[] wire = item.GetByte();
+				int offset = wireRecord * recordStride;
+				Array.Clear(body, offset, recordStride);
+				if (wire != null) Buffer.BlockCopy(wire, 0, body, offset, Math.Min(recordStride, wire.Length));
+			}
+		}
+		// The legacy equipment mapping places the extra wearable slot 15 at
+		// record 30.  Slot 16 belongs to the longer 42-record snapshot and is
+		// intentionally absent from this remote 32-record bootstrap.
+		LoaiVatPham slot15 = TrangBiDaMacTrongO != null && TrangBiDaMacTrongO.Length > 15 ? TrangBiDaMacTrongO[15] : null;
+		if (slot15 != null && slot15.Get物品ID != 0)
+		{
+			nonEmpty++;
+			byte[] wire = slot15.GetByte();
+			int offset = 30 * recordStride;
+			Array.Clear(body, offset, recordStride);
+			if (wire != null) Buffer.BlockCopy(wire, 0, body, offset, Math.Min(recordStride, wire.Length));
+		}
+		return BuildV25C0Frame(0x0076, body, (uint)Math.Max(0, ID_ToanServerCuaNhanVat), bodyLength + 7);
+	}
+
+	private byte[] BuildV25EquipmentEffectFrame()
+	{
+		int stride = World.发包单个物品大小;
+		byte[] body = new byte[70 * stride];
+		int offset = 0;
+		for (int i = 0; i < 40; i++)
+		{
+			if (i >= 34)
+			{
+				for (int j = 0; j < 6; j++)
+				{
+					int num = 0;
+					switch (j)
+					{
+					case 0:
+						num = 3;
+						break;
+					case 1:
+						num = 5;
+						break;
+					case 2:
+						num = 4;
+						break;
+					case 3:
+						num = 1;
+						break;
+					case 4:
+						num = 2;
+						break;
+					case 5:
+						num = 0;
+						break;
+					}
+					byte[] record = TrangBiONgoc[num].Get物品ID != 0
+						? TrangBiONgoc[num].GetByte()
+						: new byte[stride];
+					Buffer.BlockCopy(record, 0, body, offset, stride);
+					offset += stride;
+				}
+			}
+			else if (i == 32)
+			{
+				byte[] record = TrangBiDaMacTrongO[16].Get物品ID != 0
+					? TrangBiDaMacTrongO[16].GetByte()
+					: new byte[stride];
+				Buffer.BlockCopy(record, 0, body, offset, stride);
+				offset += stride;
+			}
+			else if (i == 30)
+			{
+				byte[] record = TrangBiDaMacTrongO[15].Get物品ID != 0
+					? TrangBiDaMacTrongO[15].GetByte()
+					: new byte[stride];
+				Buffer.BlockCopy(record, 0, body, offset, stride);
+				offset += stride;
+			}
+			else if (i >= 15)
+			{
+				offset += stride;
+			}
+			else if (i == 11 && (base.NhanVatToaDo_BanDo == 41001 || 百变披风))
+			{
+				if (base.NhanVatToaDo_BanDo == 41001)
+				{
+					if (base.PheTrongDaiChienChinhTa == "仙族")
+					{
+						随机披风 = base.Player_Sex == 1 ? 16900001L : 26900075L;
+					}
+					else
+					{
+						随机披风 = base.Player_Sex == 1 ? 16900672L : 26900672L;
+					}
+				}
+				byte[] record = TrangBiDaMacTrongO[i].GetBytePF(随机披风);
+				Buffer.BlockCopy(record, 0, body, offset, stride);
+				offset += stride;
+			}
+			else
+			{
+				byte[] record = TrangBiDaMacTrongO[i].GetByte();
+				Buffer.BlockCopy(record, 0, body, offset, stride);
+				offset += stride;
+			}
+		}
+
+		if (offset != body.Length)
+		{
+			throw new InvalidOperationException("V25 0x0076 body length mismatch: " + offset + "/" + body.Length);
+		}
+
+		byte[] frame = new byte[12 + body.Length + 2];
+		frame[0] = 0xAA;
+		frame[1] = 0x55;
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)(frame.Length - 6)), 0, frame, 2, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((uint)Math.Max(0, base.ID_ToanServerCuaNhanVat)), 0, frame, 4, 4);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)0x0076), 0, frame, 8, 2);
+		Buffer.BlockCopy(BitConverter.GetBytes((ushort)body.Length), 0, frame, 10, 2);
+		Buffer.BlockCopy(body, 0, frame, 12, body.Length);
+		frame[frame.Length - 2] = 0x55;
+		frame[frame.Length - 1] = 0xAA;
+		return frame;
 	}
 
 	public void 更新装备效果to(Players toPlay, Players thisPlay)
@@ -74874,7 +75636,21 @@ catch (Exception exLog)
 		}
 		if (toPlay.Client != null)
 		{
-			toPlay.Client.SendPak(发包类, 30208, thisPlay.ID_ToanServerCuaNhanVat);
+			// V25 does not consume the legacy plain 0x0076 (70 x 96 bytes).  Its
+			// equipment-effect snapshot is nested in C0 and uses 42 records x 92 bytes;
+			// send that contract both to the player itself (after relog/equip changes)
+			// and to other V25 viewers.  V24 keeps the original serializer unchanged.
+			if (toPlay.Client.LaV25)
+			{
+				int nonEmpty;
+				byte[] v25EquipFrame = thisPlay.BuildV25EquipmentEffectC0Frame(out nonEmpty);
+				Form1.WriteLine(7, "V25EQUIP_UPDATE|phase=send_target_c0_0076|outer=0x00C0|inner=0x0076|target=" + toPlay.ID_ToanServerCuaNhanVat + "|source=" + thisPlay.ID_ToanServerCuaNhanVat + "|wireLen=" + v25EquipFrame.Length + "|bodyLen=3864|advertisedExpanded=3871|clientAppendedZero=true|records=42|recordStride=92|weaponSlot=3|weaponPid=" + thisPlay.GetMainEquipPid(3) + "|nonEmpty=" + nonEmpty + "|wordId=" + thisPlay.ID_ToanServerCuaNhanVat + "|reason=remote_v25_42x92_contract");
+				toPlay.Client.SendFullPacket_V22(v25EquipFrame);
+			}
+			else
+			{
+				toPlay.Client.SendPak(发包类, 30208, thisPlay.ID_ToanServerCuaNhanVat);
+			}
 		}
 	}
 
@@ -74938,6 +75714,10 @@ catch (Exception exLog)
 		if (base.Client != null)
 		{
 			base.Client.Send(array, array.Length);
+		}
+		if (base.Client != null && base.Client.LaV25)
+		{
+			LogV25InitTimeline("send_003D", "state=" + 状态ID + "|payloadId=" + BitConverter.ToInt32(封包数据, 0));
 		}
 		发送当前范围广播数据(array, array.Length);
 	}
@@ -76322,6 +77102,7 @@ catch (Exception exLog)
 				"|bagActivators=" + bagActivators +
 				"|fashionNonEmpty=" + CountV25Items(BaLoAoChoang) +
 				"|miscBagNonEmpty=" + CountV25Items(TuiBaLoHangTapHoa));
+			LogV25InitTimeline("login_stage:" + stage, "step=" + step);
 		}
 		catch (Exception ex)
 		{
@@ -76354,6 +77135,86 @@ catch (Exception exLog)
 			result.Append(i).Append(':').Append(itemId).Append('x').Append(quantity);
 		}
 		return result.Length == 0 ? "empty" : result.ToString();
+	}
+
+	private int EnsureV25BagActivatorsForTest(out bool auxAdded, out bool cloakAdded)
+	{
+		auxAdded = false;
+		cloakAdded = false;
+		if (TuiBaLo == null || TuiBaLo.Length < 3)
+		{
+			return -1;
+		}
+		int added = 0;
+		// V25 uses fixed HNITEM container slots. The previous test helper put a
+		// missing item in the first free slot; that is unsafe when the event bag is
+		// absent (auxiliary then lands in slot 0 and cloak in slot 1, while the
+		// client interprets 0/1/2 as event/auxiliary/cloak). Normal gameplay
+		// acquisition already uses slot 1 for 1600001 and slot 2 for 1008001507.
+		bool hadAux = 得到行囊背包物品(1600001) != null;
+		bool hadCloak = 得到行囊背包物品(1008001507) != null;
+		// Normalize the higher slot first.  Older test data could contain
+		// auxiliary=slot0 and cloak=slot1; processing auxiliary first would see
+		// slot1 occupied, report a conflict, and leave the auxiliary activator in
+		// the wrong slot until a second command/relog.  Moving cloak to slot2 first
+		// frees slot1 so the same invocation restores the canonical 0/1/2 layout.
+		int cloakSlot = EnsureV25BagActivatorAtSlot(1008001507, 2, 0, "cloak");
+		int auxSlot = EnsureV25BagActivatorAtSlot(1600001, 1, 30, "auxiliary");
+		if (auxSlot < 0 || cloakSlot < 0)
+		{
+			return -1;
+		}
+		auxAdded = !hadAux && auxSlot == 1;
+		cloakAdded = !hadCloak && cloakSlot == 2;
+		if (auxAdded) added++;
+		if (cloakAdded) added++;
+		CoMangTheoTuiDoHayKhong = 检测背包行囊();
+		CoMangTheoAoChoangTrongTuiDoHayKhong = 得到行囊背包物品(1008001507) != null;
+		Form1.WriteLine(7, "V25BAG_RESTORE_STATE|user=" + base.UserName + "|worldId=" + base.ID_ToanServerCuaNhanVat + "|added=" + added + "|auxAdded=" + (auxAdded ? 1 : 0) + "|cloakAdded=" + (cloakAdded ? 1 : 0) + "|bagState=" + CoMangTheoTuiDoHayKhong + "|cloakEnabled=" + (CoMangTheoAoChoangTrongTuiDoHayKhong ? 1 : 0) + "|fixedSlots=event:0,auxiliary:1,cloak:2|hnSlots=" + V25BagItemSummary(TuiBaLo, 3));
+		return added;
+	}
+
+	private int EnsureV25BagActivatorAtSlot(int itemId, int expectedSlot, int validDays, string label)
+	{
+		int currentSlot = -1;
+		for (int i = 0; i < 3; i++)
+		{
+			LoaiVatPham existing = TuiBaLo[i];
+			if (existing != null && existing.Get物品ID == itemId)
+			{
+				currentSlot = i;
+				break;
+			}
+		}
+		if (currentSlot == expectedSlot)
+		{
+			return expectedSlot;
+		}
+		if (currentSlot >= 0)
+		{
+			LoaiVatPham target = TuiBaLo[expectedSlot];
+			if (target != null && target.Get物品ID != 0)
+			{
+				Form1.WriteLine(6, "V25BAG_SLOT_CONFLICT|user=" + base.UserName + "|item=" + itemId + "|label=" + label + "|current=" + currentSlot + "|expected=" + expectedSlot + "|target=" + target.Get物品ID);
+				return -1;
+			}
+			LoaiVatPham moved = TuiBaLo[currentSlot];
+			TuiBaLo[expectedSlot] = moved;
+			TuiBaLo[expectedSlot].物品位置 = expectedSlot;
+			TuiBaLo[currentSlot] = new LoaiVatPham(new byte[World.数据库单个物品大小], currentSlot);
+			Form1.WriteLine(7, "V25BAG_SLOT_NORMALIZE|user=" + base.UserName + "|item=" + itemId + "|label=" + label + "|from=" + currentSlot + "|to=" + expectedSlot);
+			return expectedSlot;
+		}
+		LoaiVatPham empty = TuiBaLo[expectedSlot];
+		if (empty != null && empty.Get物品ID != 0)
+		{
+			Form1.WriteLine(6, "V25BAG_SLOT_CONFLICT|user=" + base.UserName + "|item=" + itemId + "|label=" + label + "|current=missing|expected=" + expectedSlot + "|target=" + empty.Get物品ID);
+			return -1;
+		}
+		// Use the production item factory, which creates the full 77-byte HNITEM
+		// record (global id, quantity, expiry and metadata), never a PID-only blob.
+		增加行囊物品带属性(itemId, expectedSlot, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, validDays);
+		return (TuiBaLo[expectedSlot] != null && TuiBaLo[expectedSlot].Get物品ID == itemId) ? expectedSlot : -1;
 	}
 
 	public void 初始化职业技能()
@@ -77874,10 +78735,32 @@ catch (Exception exLog)
 		return pid != 0;
 	}
 
+	private bool IsV25WorldReadyZero(byte[] data)
+	{
+		if (data == null || data.Length < 18 || data[6] != 0x73 || data[7] != 0x30 ||
+			BitConverter.ToInt32(data, 14) != 0)
+		{
+			return false;
+		}
+		int end = data.Length - 2;
+		for (int i = 14; i < end; i++)
+		{
+			if (data[i] != 0)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// Legacy diagnostic helper kept only for historical packet comparison.
+	// Do not call this from the V25 login/world-entry state machine: remote
+	// evidence proves 003C and 00E0 are client-originated at this checkpoint.
 	private void SendV25WorldReady()
 	{
 		try
 		{
+			LogV25InitTimeline("send_003C_00E0_begin", "");
 			Form1.WriteLine(7, "V25WORLD_READY|phase=begin|worldId=" + base.Client.WorldId +
 				"|charId=" + base.ID_ToanServerCuaNhanVat + "|map=" + base.NhanVatToaDo_BanDo +
 				"|x=" + base.NhanVatToaDo_X + "|z=" + base.NhanVatToaDo_Z + "|y=" + base.NhanVatToaDo_Y +
@@ -77905,6 +78788,7 @@ catch (Exception exLog)
 			Form1.WriteLine(7, "V25WORLD_READY|phase=tx00E0|worldId=" + base.Client.WorldId +
 				"|charId=" + base.ID_ToanServerCuaNhanVat + "|frameLen=" + notify.Length +
 				"|head=" + V25HexPrefix(notify, 48));
+			LogV25InitTimeline("send_003C_00E0_done", "003C_len=" + frame.Length + "|00E0_len=" + notify.Length);
 		}
 		catch (Exception ex)
 		{
@@ -84517,3 +85401,4 @@ catch (Exception exLog)
             LoaiVoCong.学习武功书(this, group, id);
     }
 }
+

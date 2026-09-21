@@ -1760,6 +1760,16 @@ public class Form1 : Form
             world = new World();
             world.SetConfig();
             world.SetConfig2();
+            // Allow a deliberately short, operator-controlled V25 packet
+            // capture without changing the production default.  Set
+            // YB_V25_HIGH_FREQUENCY_TRACE=1 only for the capture process;
+            // an unset or invalid value keeps the safe default (0).
+            string highFrequencyTrace = Environment.GetEnvironmentVariable("YB_V25_HIGH_FREQUENCY_TRACE");
+            if (int.TryParse(highFrequencyTrace, out int highFrequencyTraceValue) && (highFrequencyTraceValue == 0 || highFrequencyTraceValue == 1))
+            {
+                World.V25HighFrequencyTrace = highFrequencyTraceValue;
+                WriteLine(7, "V25TRACE_CONFIG|source=environment|name=YB_V25_HIGH_FREQUENCY_TRACE|value=" + highFrequencyTraceValue);
+            }
             天魔神宫.读取天魔神宫占领数据();
 			if (World.检查数据库配置())
 			{
@@ -1776,6 +1786,10 @@ public class Form1 : Form
                 world.SetWxLever();
                 world.SetKONGFU();
                 world.SetItme();
+                // Prove in the independent audit file that the V25 logging
+                // path and item table were initialized in the running GS.
+                // This is diagnostic only and does not change protocol/storage.
+                WriteLine(7, "V25STARTUP_CONTRACT|phase=itemTableLoaded|dbItemStride=" + World.数据库单个物品大小 + "|wireItemStride=" + World.发包单个物品大小 + "|mainArrayCurrent=17|mainArrayCandidateV25=19|supportArray=15|gemArrayCurrent=15|gemArrayCandidateV25=6|inventoryArray=96|itemTableCount=" + (World.Itme == null ? 0 : World.Itme.Count) + "|itemGroundTableCount=" + (World.ItmeTeM == null ? 0 : World.ItmeTeM.Count) + "|audit=V25_Audit_yyyy_MM_dd.log|interpretation=runtime_contract_only");
                 world.SetShop();
                 world.SetMover();
                 world.Set公告();
@@ -1822,6 +1836,7 @@ public class Form1 : Form
                 world.Set冲关地图();
                 world.Set兑换码1();
                 World.更新所有排行数据();
+                WriteLine(7, "V25STARTUP_CONTRACT|phase=preListeners|gamePort=" + World.CongMayChuTroChoi + "|audit=V25_Audit_yyyy_MM_dd.log|interpretation=runtime_contract_only");
                 World.conn = new Connect();
                 World.conn.Sestup();
                 l = new Listener((ushort)World.CongMayChuTroChoi);
@@ -2512,54 +2527,68 @@ public class Form1 : Form
             Grfx.DrawString(s, GraphHeaderFont, Brushes.WhiteSmoke, new Point(24, 4));
             int j = 0;
 
+            // WriteLine() appends to this list from network/game threads.  A
+            // paint pass must enumerate a stable snapshot; enumerating the
+            // live list races with WriteLine and caused the recurring
+            // "Collection was modified" exception during V25 range updates.
+            TxtClass[] pendingTrace;
+            lock (Form1.txt)
+            {
+                pendingTrace = Form1.txt.ToArray();
+                if (this.richTextBox.Visible && pendingTrace.Length > 0)
+                {
+                    Form1.txt.Clear();
+                }
+            }
+
             if (this.richTextBox.Visible)
             {
                 bool flag_ScrollToEnd = false;
-                foreach (TxtClass txt in txt)
+                foreach (TxtClass trace in pendingTrace)
                 {
-                    switch (txt.type)
+                    switch (trace.type)
                     {
                         case 0:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(15, 23, 42));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(15, 23, 42));
                                 break;
                             }
                         case 1:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(220, 38, 38));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(220, 38, 38));
                                 break;
                             }
                         case 2:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(15, 23, 42));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(15, 23, 42));
                                 break;
                             }
                         case 3:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(21, 128, 61));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(21, 128, 61));
                                 break;
                             }
                         case 4:
                         case 44:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(13, 148, 136));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(13, 148, 136));
                                 break;
                             }
                         case 5:
                         case 55:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(2, 132, 199));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(2, 132, 199));
                                 break;
                             }
                         case 6:
                             {
-                                this.AppendTrace(txt.Txt, Color.FromArgb(37, 99, 235));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(37, 99, 235));
                                 break;
                             }
                         default:
                             {
 
-                                this.AppendTrace(txt.Txt, Color.FromArgb(15, 23, 42));
+                                this.AppendTrace(trace.Txt, Color.FromArgb(15, 23, 42));
                                 break;
                             }
                     }
@@ -2569,11 +2598,10 @@ public class Form1 : Form
                 {
                     this.richTextBox.ScrollToCaret();
                     this.richTextBox.Refresh();
-                    txt.Clear();
                 }
             }
 
-            foreach (TxtClass var in txt)
+            foreach (TxtClass var in pendingTrace)
             {
                 switch (var.type)
                 {
@@ -2679,6 +2707,14 @@ public class Form1 : Form
         int num = kjdx / 18;
         lock (txt)
         {
+            // V25 forensic records are duplicated into a dedicated audit file
+            // before the normal global-log guards.  This prevents an operator
+            // menu choice (AlWorldlog/jllog) from erasing the evidence needed
+            // to diagnose a client loading hang.
+            if (txtt != null && txtt.StartsWith("V25", StringComparison.Ordinal))
+            {
+                logo.V25AuditLog(txtt);
+            }
             if (!World.AlWorldlog)
             {
                 return;

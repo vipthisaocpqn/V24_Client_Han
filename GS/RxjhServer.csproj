@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
   <PropertyGroup>
     <AssemblyName>RxjhServer</AssemblyName>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
@@ -8,6 +8,7 @@
     <TargetFramework>net461</TargetFramework>
     <Prefer32Bit>True</Prefer32Bit>
     <Platforms>AnyCPU;x86</Platforms>
+      <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
   </PropertyGroup>
   <PropertyGroup>
     <LangVersion>Preview</LangVersion>
@@ -54,5 +55,12 @@
       <Generator>SettingsSingleFileGenerator</Generator>
     </None>
     <None Update="MapAliases.ini" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="v25_seq_a.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="FixConfig" AfterTargets="Build">
+    <Copy SourceFiles="App.config" DestinationFiles="$(OutputPath)RxjhServer.exe.config" OverwriteReadOnlyFiles="true" SkipUnchangedFiles="false" />
+  </Target>
 </Project>

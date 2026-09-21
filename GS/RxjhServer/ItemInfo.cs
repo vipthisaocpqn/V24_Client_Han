@@ -845,7 +845,7 @@ namespace RxjhServer
                         case 12: //túi hợp tổ
                             tenKho = "túi hợp tổ";
                             Player.TuiBaLoHangTapHoa[index].物品_byte = new byte[World.数据库单个物品大小];
-                            Player.初始化装备篮包裹();
+                            Player.初始化杂货行囊包裹();
                             logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi hợp tổ của bạn", 10, "Hệ thống");
                             break;
@@ -853,7 +853,7 @@ namespace RxjhServer
                         case 13: //túi ngọc tinh thần
                             tenKho = "túi ngọc tinh thần";
                             Player.TuiNgocTinhThan[index].物品_byte = new byte[World.数据库单个物品大小];
-                            Player.初始化装备篮包裹();
+                            Player.初始化凝神珠包裹();
                             logo.GMToolLog("[Tool GM] Xóa [" + ItmeClass.得到物品显示名称(ItemID) + "] khoi " + tenKho + " o " + index + " cua " + Player.UserName);
                             Player.系统提示("Đã xóa item ở ô thứ " + (index + 1) + " trong túi ngọc tinh thần của bạn", 10, "Hệ thống");
                             break;

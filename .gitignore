@@ -69,3 +69,4 @@ tools/.analysis-deps/
 tools/gs_ref_decompiled/
 tools/ref_gs_runtime/
 tools/launcher_state.ini
+tools/launcher_state_*.ini

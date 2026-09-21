@@ -88,13 +88,23 @@ public class PlayersBes : 气功属性
 		return IsV25CharacterItemJobAllowed(playerJob, item.FLD_RESIDE1, item.V25RoleMask, isV25Client && item.HasV25Metadata);
 	}
 
-	// V25 job 14 has no separate legacy skill rows.  The client/runtime
-	// contract verified for this build reuses the job-4 skill/qigong rows.
-	// Keep this mapping separate from item compatibility: it is only for
-	// selecting a skill definition, never for changing the character's job.
+	// Martial-skill families still use the verified legacy job-4 namespace.
+	// Base qigong has a separate resolver below: prefer exact Job14 rows when
+	// the DB contains them, and fall back to Job4 only for an older DB that
+	// has not received those rows.  Neither resolver changes Player_Job.
 	public static int ResolveV25SkillJob(int playerJob, bool isV25Client)
 	{
 		return isV25Client && playerJob == 14 ? 4 : playerJob;
+	}
+
+	public static int ResolveV25BaseQigongJob(int playerJob, bool isV25Client)
+	{
+		if (isV25Client && playerJob == 14)
+		{
+			bool hasExactJob14Rows = World.气功加成 != null && World.气功加成.Values.Any((气功加成属性 value) => value.FLD_JOB == 14);
+			return hasExactJob14Rows ? 14 : 4;
+		}
+		return playerJob;
 	}
 
 	// Job 14 shares the verified TBL_XWWL_SKILL rows of job 4.  Keep this
@@ -9042,7 +9052,7 @@ public class PlayersBes : 气功属性
 		bool v25Job14 = Client != null && Client.LaV25 && job == 14;
 		if (v25Job14)
 		{
-			lookupJob = ResolveV25SkillJob(job, true);
+			lookupJob = ResolveV25BaseQigongJob(job, true);
 		}
 		foreach (气功加成属性 value in World.气功加成.Values)
 		{
@@ -9053,7 +9063,7 @@ public class PlayersBes : 气功属性
 		}
 		if (v25Job14)
 		{
-			Form1.WriteLine(7, "V25PROMOTION_QIGONG|phase=resolve_base_qigong|rawJob=14|lookupJob=" + lookupJob + "|index=" + i + "|pid=" + result + "|source=legacy_job4_fallback");
+			Form1.WriteLine(7, "V25PROMOTION_QIGONG|phase=resolve_base_qigong|rawJob=14|lookupJob=" + lookupJob + "|index=" + i + "|pid=" + result + "|source=" + ((lookupJob == 14) ? "exact_job14_rows" : "legacy_job4_fallback"));
 		}
 		return result;
 	}
@@ -9409,6 +9419,13 @@ public class PlayersBes : 气功属性
 							{
 								continue;
 							}
+							// V25 Job14 uses the native YBi qigong books (raw client
+							// job 23).  The legacy 升天气功 table has only columns 1..13
+							// and those columns are intentionally zero for these rows, so
+							// checking 人物职业4 here would discard a learned qigong on
+							// relog.  Admit only the exact, audited Job14 book range;
+							// every V24 path continues to use the legacy flag below.
+							bool v25Job14AscensionQigong = Player_Job == 14 && Client != null && Client.LaV25 && value2.物品ID >= 1000002200 && value2.物品ID <= 1000002210;
 							switch (Player_Job)
 							{
 							case 1:
@@ -9434,11 +9451,15 @@ public class PlayersBes : 气功属性
 								break;
 			case 4:
 			case 14:
-				if (value2.人物职业4 == 1 && !GetSTQG(升天气功类2.气功ID))
-								{
-									NangCapKhiCongThangThien.Add(升天气功类2.气功ID, 升天气功类2);
-									num8 += 升天气功类2.气功量;
-								}
+				if ((v25Job14AscensionQigong || value2.人物职业4 == 1) && !GetSTQG(升天气功类2.气功ID))
+				{
+					NangCapKhiCongThangThien.Add(升天气功类2.气功ID, 升天气功类2);
+					num8 += 升天气功类2.气功量;
+					if (v25Job14AscensionQigong)
+					{
+						Form1.WriteLine(7, "V25JOB14_QIGONG|phase=load_blob|itemPid=" + value2.物品ID + "|skillPid=" + 升天气功类2.气功ID + "|rawJob=23|source=exact_v25_item_range");
+					}
+				}
 								break;
 							case 5:
 								if (value2.人物职业5 == 1 && !GetSTQG(升天气功类2.气功ID))

@@ -7531,7 +7531,7 @@ public class World
 			// These six families are proven by the V25 client/YBi contract.  7000501
 			// is learned/tested by its direct skill PID because the current item
 			// catalog has no book row that points to it; do not invent a book PID.
-			int[] v25Job14Families = new int[6] { 7000405, 7000406, 7000407, 7000501, 7000601, 7000602 };
+			int[] v25Job14Families = new int[7] { 7000405, 7000406, 7000407, 7000501, 7000502, 7000601, 7000602 };
 			int v25MissingFamilies = 0;
 			string v25MissingFamilyList = string.Empty;
 			for (int j = 0; j < v25Job14Families.Length; j++)

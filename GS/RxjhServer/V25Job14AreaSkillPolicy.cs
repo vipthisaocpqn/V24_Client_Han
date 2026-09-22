@@ -13,7 +13,7 @@ public static class V25Job14AreaSkillPolicy
 {
 	public static bool IsAreaSkill(int skillPid)
 	{
-		return skillPid == 7000102 || skillPid == 7000104 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407;
+		return skillPid == 7000102 || skillPid == 7000104 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000502;
 	}
 
 	public static int ResolveTargetCount(int skillPid, int learnedLevel, int databaseFallback)
@@ -23,7 +23,7 @@ public static class V25Job14AreaSkillPolicy
 			return databaseFallback;
 		}
 
-		if (skillPid == 7000407)
+		if (skillPid == 7000407 || skillPid == 7000502)
 		{
 			return learnedLevel >= 3 ? 5 : 4;
 		}

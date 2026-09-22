@@ -47,6 +47,7 @@ Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000404)) 
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000405)) '7000405-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000406)) '7000406-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000407)) '7000407-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000502)) '7000502-is-area'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000101)) '7000101-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000103)) '7000103-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000403)) '7000403-remains-single-target'
@@ -60,6 +61,9 @@ foreach ($skillPid in 7000102, 7000104, 7000401, 7000402, 7000404, 7000405, 7000
 Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407, 1, 1)) '7000407-level1-four-targets'
 Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407, 2, 1)) '7000407-level2-four-targets'
 Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407, 3, 1)) '7000407-level3-five-targets'
+Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000502, 1, 1)) '7000502-level1-four-targets'
+Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000502, 2, 1)) '7000502-level2-four-targets'
+Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000502, 3, 1)) '7000502-level3-five-targets'
 Assert-Equal 7 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000103, 3, 7)) 'non-area-keeps-database-fallback'
 
 $playersSource = Get-Content -LiteralPath $playersPath -Raw

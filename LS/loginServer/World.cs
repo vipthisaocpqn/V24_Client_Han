@@ -119,6 +119,14 @@ namespace loginServer
 
 		public static int 是否加密 = 1;
 
+		// Local-only test switch.  Production/default remains disabled; when enabled
+		// the login path may ignore an account status lock only for the exact account
+		// configured below and a loopback client.  Password, IP-ban and syntax checks
+		// are deliberately not bypassed.
+		public static bool LocalTestBypassAccountStatus = false;
+
+		public static string LocalTestAccountId = "";
+
 		public static string 服务器名;
 
 		public void SetConfig()
@@ -146,6 +154,22 @@ namespace loginServer
 			复查查询多开 = ((Config.IniReadValue("LoginServer", "复查查询多开") == "") ? 复查查询多开 : int.Parse(Config.IniReadValue("LoginServer", "复查查询多开")));
 			复查查询操作 = ((Config.IniReadValue("LoginServer", "复查查询操作") == "") ? 复查查询操作 : int.Parse(Config.IniReadValue("LoginServer", "复查查询操作")));
 			是否加密 = ((!(Config.IniReadValue("LoginServer", "是否加密") == "")) ? int.Parse(Config.IniReadValue("LoginServer", "是否加密")) : 0);
+			string localTestBypass = Config.IniReadValue("LoginServer", "LocalTestBypassAccountStatus").Trim();
+			if (localTestBypass.Length == 0)
+			{
+				localTestBypass = Environment.GetEnvironmentVariable("V25_LOCAL_TEST_BYPASS_ACCOUNT_STATUS") ?? "";
+			}
+			LocalTestBypassAccountStatus = string.Equals(localTestBypass, "1", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(localTestBypass, "true", StringComparison.OrdinalIgnoreCase);
+			LocalTestAccountId = Config.IniReadValue("LoginServer", "LocalTestAccountId").Trim();
+			if (LocalTestAccountId.Length == 0)
+			{
+				LocalTestAccountId = (Environment.GetEnvironmentVariable("V25_LOCAL_TEST_ACCOUNT_ID") ?? "").Trim();
+			}
+			Form1.WriteLine(2, "LOCAL_TEST_ACCOUNT_STATUS_BYPASS|enabled=" +
+				(LocalTestBypassAccountStatus ? "1" : "0") + "|account=" +
+				(LocalTestAccountId.Length == 0 ? "<none>" : LocalTestAccountId) +
+				"|loopbackOnly=1|passwordCheck=1");
 			string[] array = Config.IniReadValue("LoginServer", "分区线路状态").Split(',');
 			for (int i = 0; i < 20; i++)
 			{

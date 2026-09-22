@@ -246,6 +246,19 @@ namespace loginServer
 					Form1.WriteLine(1, Converter.ToString(data));
 					Form1.WriteLine(1, ex3.Message);
 				}
+				// Explicitly scoped local test escape hatch.  This does not remove the
+				// account/password check: GetUserId has already validated those.  It only
+				// converts a timed/status lock into the normal success path for the one
+				// configured test account over loopback.  Production is off by default.
+				if ((num > 0 || num == -3) && World.LocalTestBypassAccountStatus &&
+					World.LocalTestAccountId.Length > 0 &&
+					string.Equals(text2, World.LocalTestAccountId, StringComparison.OrdinalIgnoreCase) &&
+					IsLoopbackClient(Client))
+				{
+					Form1.WriteLine(2, "LOCAL_TEST_ACCOUNT_STATUS_BYPASS_APPLIED|account=" + text2 +
+						"|status=" + num + "|ip=" + Client + "|passwordCheck=1|loopbackOnly=1");
+					num = -99;
+				}
 				switch (num)
 				{
 				case -3:
@@ -471,6 +484,28 @@ namespace loginServer
 				Form1.WriteLine(1, "getid系统错误" + ex7.Message);
 				Client.Send(array35, array35.Length);
 			}
+		}
+
+		private static bool IsLoopbackClient(NetState client)
+		{
+			if (client == null)
+			{
+				return false;
+			}
+			string endpoint = client.ToString();
+			if (endpoint == null)
+			{
+				return false;
+			}
+			string host = endpoint.Trim();
+			int colon = host.IndexOf(':');
+			if (colon > 0)
+			{
+				host = host.Substring(0, colon);
+			}
+			return string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(host, "::1", StringComparison.OrdinalIgnoreCase) ||
+				string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase);
 		}
 
 		public void 版本验证(byte[] data, int length)

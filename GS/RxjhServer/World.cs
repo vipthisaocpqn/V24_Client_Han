@@ -7528,11 +7528,10 @@ public class World
 			// V25 FIX: keep the client job-14 skill dependency visible at startup.
 			// The item catalog and the skill-effect table are separate contracts;
 			// do not infer a skill just because YBi contains its book.
-			// Only these five families are referenced by the eleven V25 book PIDs
-			// present in YBi.  7000501/7000502 exist in mugong.cfg but no client
-			// item points to them, so they remain audit-only until such an item is
-			// proven from a later client build.
-			int[] v25Job14Families = new int[5] { 7000405, 7000406, 7000407, 7000601, 7000602 };
+			// These six families are proven by the V25 client/YBi contract.  7000501
+			// is learned/tested by its direct skill PID because the current item
+			// catalog has no book row that points to it; do not invent a book PID.
+			int[] v25Job14Families = new int[6] { 7000405, 7000406, 7000407, 7000501, 7000601, 7000602 };
 			int v25MissingFamilies = 0;
 			string v25MissingFamilyList = string.Empty;
 			for (int j = 0; j < v25Job14Families.Length; j++)

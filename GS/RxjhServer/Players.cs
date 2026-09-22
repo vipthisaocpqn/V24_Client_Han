@@ -61126,13 +61126,31 @@ catch (Exception exLog)
 	// player skills even though the legacy DB labels them with job 14.
 	private bool IsV25Job14NativeMartialSkill(int skillPid)
 	{
-		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407);
+		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501);
 	}
 
 	private static bool TryGetV25Job14MartialProgression(int skillPid, int currentLevel, out int requiredPlayerLevel, out int requiredExperience)
 	{
 		requiredPlayerLevel = 0;
 		requiredExperience = 0;
+		if (skillPid == 7000501)
+		{
+			// V25 mugong.cfg exact progression for Thiên Ma Quân Hoàng Bộ - Đoạn:
+			// L1=(80,350000); upgrades are L2=(90,400000) and L3=(100,500000).
+			if (currentLevel == 1)
+			{
+				requiredPlayerLevel = 90;
+				requiredExperience = 400000;
+				return true;
+			}
+			if (currentLevel == 2)
+			{
+				requiredPlayerLevel = 100;
+				requiredExperience = 500000;
+				return true;
+			}
+			return false;
+		}
 		if (skillPid == 7000405)
 		{
 			// V25 mugong.cfg exact progression for Huyết Vũ Đăng Thiên:
@@ -61370,7 +61388,7 @@ catch (Exception exLog)
 	private static bool TryGetV25Job14MartialMpCost(int skillPid, int learnedLevel, out int mpCost)
 	{
 		mpCost = 0;
-		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404 && skillPid != 7000405 && skillPid != 7000406 && skillPid != 7000407))
+		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404 && skillPid != 7000405 && skillPid != 7000406 && skillPid != 7000407 && skillPid != 7000501))
 		{
 			return false;
 		}
@@ -61387,6 +61405,11 @@ catch (Exception exLog)
 		if (skillPid == 7000407)
 		{
 			mpCost = new int[3] { 140, 145, 150 }[learnedLevel - 1];
+			return true;
+		}
+		if (skillPid == 7000501)
+		{
+			mpCost = new int[3] { 75, 100, 160 }[learnedLevel - 1];
 			return true;
 		}
 		if (skillPid == 7000404)
@@ -61427,6 +61450,10 @@ catch (Exception exLog)
 		if (skillPid == 7000405)
 		{
 			return 4;
+		}
+		if (skillPid == 7000501)
+		{
+			return 5;
 		}
 		return skillPid == 7000407 ? 6 : 0;
 	}
@@ -75333,12 +75360,12 @@ catch (Exception exLog)
 
 	private static bool UsesV25Job14CombatWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501);
 	}
 
 	private static bool UsesV25Job14EffectWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501);
 	}
 
 	// V25 does not accept the legacy outer 0x000A used by V24 for an accepted

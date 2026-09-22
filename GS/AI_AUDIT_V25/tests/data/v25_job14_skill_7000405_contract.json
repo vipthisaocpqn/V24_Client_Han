@@ -1,0 +1,49 @@
+{
+  "skillPid": 7000405,
+  "displayName": "Huyết Vũ Đăng Thiên",
+  "clientClass": 23,
+  "martialIndex": 11,
+  "effectId": 212,
+  "dbType": 4,
+  "baseTargetCount": 3,
+  "maxLevel": 3,
+  "basePromotionStage": 3,
+  "damageByLevel": "840;1125;1260",
+  "levels": [
+    {
+      "level": 1,
+      "promotionStage": 3,
+      "playerLevel": 65,
+      "experience": 140000,
+      "mp": 70,
+      "damage": 840,
+      "targets": 3
+    },
+    {
+      "level": 2,
+      "promotionStage": 3,
+      "playerLevel": 75,
+      "experience": 330000,
+      "mp": 90,
+      "damage": 1125,
+      "targets": 3
+    },
+    {
+      "level": 3,
+      "promotionStage": 4,
+      "playerLevel": 85,
+      "experience": 360000,
+      "mp": 110,
+      "damage": 1260,
+      "targets": 4
+    }
+  ],
+  "evidence": {
+    "decodedYbiRecord": 394,
+    "decodedYbiEntryOffset": 4976,
+    "decodedYbiF1": "0x0B000001",
+    "decodedYbiEffectRelativeOffset": 98,
+    "legacyAudit": "migrations/20260918_v25_job14_martial_migration.json",
+    "databaseMarker": "V25_MUGONG_20260918"
+  }
+}

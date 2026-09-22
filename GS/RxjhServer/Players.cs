@@ -61126,13 +61126,32 @@ catch (Exception exLog)
 	// player skills even though the legacy DB labels them with job 14.
 	private bool IsV25Job14NativeMartialSkill(int skillPid)
 	{
-		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404);
+		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405);
 	}
 
 	private static bool TryGetV25Job14MartialProgression(int skillPid, int currentLevel, out int requiredPlayerLevel, out int requiredExperience)
 	{
 		requiredPlayerLevel = 0;
 		requiredExperience = 0;
+		if (skillPid == 7000405)
+		{
+			// V25 mugong.cfg exact progression for Huyết Vũ Đăng Thiên:
+			// the existing DB row enforces L1=(65, 140000); upgrades are
+			// L2=(75, 330000) and L3=(85, 360000).
+			if (currentLevel == 1)
+			{
+				requiredPlayerLevel = 75;
+				requiredExperience = 330000;
+				return true;
+			}
+			if (currentLevel == 2)
+			{
+				requiredPlayerLevel = 85;
+				requiredExperience = 360000;
+				return true;
+			}
+			return false;
+		}
 		if (skillPid == 7000404)
 		{
 			// V25 mugong.cfg exact progression for Huyết Vũ Kiếp Thiên Hạ - Quang:
@@ -61313,9 +61332,14 @@ catch (Exception exLog)
 	private static bool TryGetV25Job14MartialMpCost(int skillPid, int learnedLevel, out int mpCost)
 	{
 		mpCost = 0;
-		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404))
+		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404 && skillPid != 7000405))
 		{
 			return false;
+		}
+		if (skillPid == 7000405)
+		{
+			mpCost = new int[3] { 70, 90, 110 }[learnedLevel - 1];
+			return true;
 		}
 		if (skillPid == 7000404)
 		{
@@ -61344,7 +61368,15 @@ catch (Exception exLog)
 		// mugong.cfg raises 7000404's third rank from promotion stage 5 to 6.
 		// The legacy upgrade branch checks level/experience but not the per-rank
 		// promotion field, so preserve that V25-only gate explicitly.
-		return skillPid == 7000404 && currentLevel == 2 ? 6 : 0;
+		if (currentLevel != 2)
+		{
+			return 0;
+		}
+		if (skillPid == 7000404)
+		{
+			return 6;
+		}
+		return skillPid == 7000405 ? 4 : 0;
 	}
 
 	private bool TryUseV25MartialBook(int itemPid, out bool learned)
@@ -75249,12 +75281,12 @@ catch (Exception exLog)
 
 	private static bool UsesV25Job14CombatWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405);
 	}
 
 	private static bool UsesV25Job14EffectWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405);
 	}
 
 	// V25 does not accept the legacy outer 0x000A used by V24 for an accepted

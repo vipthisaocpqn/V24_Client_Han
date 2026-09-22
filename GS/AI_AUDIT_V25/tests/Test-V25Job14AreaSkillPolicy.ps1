@@ -1,4 +1,4 @@
-param()
+﻿param()
 
 $ErrorActionPreference = 'Stop'
 $testRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -7,10 +7,11 @@ $policyPath = Join-Path $gsRoot 'RxjhServer\V25Job14AreaSkillPolicy.cs'
 $playersPath = Join-Path $gsRoot 'RxjhServer\Players.cs'
 $migration0102Path = Join-Path $gsRoot 'migrations\20260921_v25_job14_skill_7000102.sql'
 $migration0104Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000104.sql'
+$migration0401Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000401.sql'
 $correctionPath = Join-Path $gsRoot 'migrations\20260922_v25_job14_aoe_7000102_7000104.sql'
 $rollbackPath = Join-Path $gsRoot 'migrations\20260922_v25_job14_aoe_7000102_7000104_rollback.sql'
 
-foreach ($requiredPath in $policyPath, $playersPath, $migration0102Path, $migration0104Path, $correctionPath, $rollbackPath) {
+foreach ($requiredPath in $policyPath, $playersPath, $migration0102Path, $migration0104Path, $migration0401Path, $correctionPath, $rollbackPath) {
     if (-not (Test-Path -LiteralPath $requiredPath)) {
         throw "Missing required file: $requiredPath"
     }
@@ -35,10 +36,11 @@ function Assert-Equal {
 
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000102)) '7000102-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000104)) '7000104-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000401)) '7000401-is-area'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000101)) '7000101-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000103)) '7000103-remains-single-target'
 
-foreach ($skillPid in 7000102, 7000104) {
+foreach ($skillPid in 7000102, 7000104, 7000401) {
     Assert-Equal 3 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 1, 1)) "$skillPid-level1-three-targets"
     Assert-Equal 3 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 2, 1)) "$skillPid-level2-three-targets"
     Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 3, 1)) "$skillPid-level3-four-targets"
@@ -55,12 +57,15 @@ Assert-Equal 1 ([regex]::Matches($playersSource, 'SendV25Job14CombatEffect\(item
 
 $migration0102Source = Get-Content -LiteralPath $migration0102Path -Raw
 $migration0104Source = Get-Content -LiteralPath $migration0104Path -Raw
+$migration0401Source = Get-Content -LiteralPath $migration0401Path -Raw
 $correctionSource = Get-Content -LiteralPath $correctionPath -Raw
 $rollbackSource = Get-Content -LiteralPath $rollbackPath -Raw
 Assert-Equal 1 ([regex]::Matches($migration0102Source, "700, 4, 0, 0, 4, 202").Count) '7000102-db-type4'
 Assert-Equal 1 ([regex]::Matches($migration0102Source, "2, 3, 0, '90;100;110'").Count) '7000102-db-base-three-targets'
 Assert-Equal 1 ([regex]::Matches($migration0104Source, "125000, 4, 0, 3, 4, 204").Count) '7000104-db-type4'
 Assert-Equal 1 ([regex]::Matches($migration0104Source, "4, 3, 0, '160;230;370'").Count) '7000104-db-base-three-targets'
+Assert-Equal 1 ([regex]::Matches($migration0401Source, "400000, 4, 0, 1, 4, 205").Count) '7000401-db-type4'
+Assert-Equal 1 ([regex]::Matches($migration0401Source, "7, 3, 0, '550;600;670'").Count) '7000401-db-base-three-targets'
 Assert-Equal 1 ([regex]::Matches($correctionSource, 'SET FLD_TYPE = 4,[\s\S]*?FLD_攻击数量 = 3').Count) 'live-db-correction-is-bounded'
 Assert-Equal 1 ([regex]::Matches($rollbackSource, 'skill\.FLD_TYPE = saved\.old_type,[\s\S]*?skill\.FLD_攻击数量 = saved\.old_target_count').Count) 'rollback-restores-audited-values'
 

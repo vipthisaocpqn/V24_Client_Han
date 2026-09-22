@@ -30135,6 +30135,35 @@ catch (Exception exLog)
 			}
 			return true;
 		}
+		// V25 test-only: fire a remote-shaped 0x0561 combat-effect frame on
+		// demand so effect art can be judged without stats/items/promotion.
+		// Template is byte-identical to CAP_04 remote frame 20 (64 bytes);
+		// only the session entity ids and the skill PID are patched.
+		// The client resolves visuals via datas/EFFECT/fxIndex.txt by skill
+		// PID, so no protocol change is involved. Usage: !v25fx [skillPid]
+		// (default 436101 = TT7, effect AMCA0341).
+		if (array.Length >= 1 && string.Equals(text2, "!v25fx", StringComparison.OrdinalIgnoreCase))
+		{
+			if (base.Client == null || !base.Client.LaV25)
+			{
+				系统提示("Lệnh này chỉ dành cho client V25.", 10, "V25");
+				return true;
+			}
+			int fxSkillPid = 436101;
+			if (array.Length >= 2 && !int.TryParse(array[1], out fxSkillPid))
+			{
+				fxSkillPid = 436101;
+			}
+			byte[] v25fx = Converter.hexStringToByte("AA553A007E0000006105300084270000780000006C010000000000000100000001000000C900000025D06A0000000000000000000000000000000000DB7C55AA");
+			int fxEntity = base.ID_ToanServerCuaNhanVat;
+			Buffer.BlockCopy(BitConverter.GetBytes(fxEntity), 0, v25fx, 4, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(fxEntity), 0, v25fx, 12, 4);
+			Buffer.BlockCopy(BitConverter.GetBytes(fxSkillPid), 0, v25fx, 40, 4);
+			base.Client.SendFullPacket_V22(v25fx);
+			Form1.WriteLine(7, "V25FX_TEST|phase=send|user=" + base.UserName + "|worldId=" + fxEntity + "|skillPid=" + fxSkillPid + "|frameLen=" + v25fx.Length);
+			系统提示("Đã phát hiệu ứng thử skill " + fxSkillPid + ".", 10, "V25");
+			return true;
+		}
         if (array.Length >= 1 && array[0] == "!delpill")
         {
             if (DanhSachTrangThaiThem != null)
@@ -41669,6 +41698,7 @@ catch (Exception exLog)
 		int num = 0;
 		try
 		{
+			bool traceV25Job14Skill = base.Player_Job == 14 && base.Client != null && base.Client.LaV25 && IsV25Job14NativeMartialSkill(武功ID);
 			base.NhanVatToaDo_X = BitConverter.ToSingle(Rxjh__X, 0);
 			base.NhanVatToaDo_Y = BitConverter.ToSingle(Rxjh__Y, 0);
 			上次坐标X = base.NhanVatToaDo_X;
@@ -41711,17 +41741,29 @@ catch (Exception exLog)
 			{
 				if (num2 < 1500)
 				{
+					if (traceV25Job14Skill)
+					{
+						Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_REJECT|phase=attack_gate|reason=base_cooldown|skillPid=" + 武功ID + "|target=" + 人物ID + "|elapsedMs=" + num2 + "|requiredMs=1500");
+					}
 					return;
 				}
 				自动攻击Stop();
 				if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || ((value.FLD_武功类型 == 0 || value.FLD_武功类型 == 3) && BitConverter.ToInt32(Rxjh__Z, 0) == 0))
 				{
+					if (traceV25Job14Skill)
+					{
+						Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_REJECT|phase=attack_gate|reason=" + (!World.TBL_KONGFU.ContainsKey(武功ID) ? "missing_skill_row" : "invalid_attack_z") + "|skillPid=" + 武功ID + "|target=" + 人物ID + "|attackZBits=" + BitConverter.ToInt32(Rxjh__Z, 0));
+					}
 					return;
 				}
 				if (人物ID >= 10000 && World.CoChoPhepTanCongNhanhKhong == 0)
 				{
 					if (num2 < value.FLD_TIME)
 					{
+						if (traceV25Job14Skill)
+						{
+							Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_REJECT|phase=attack_gate|reason=skill_cooldown|skillPid=" + 武功ID + "|target=" + 人物ID + "|elapsedMs=" + num2 + "|requiredMs=" + value.FLD_TIME);
+						}
 						return;
 					}
 				}
@@ -41736,6 +41778,10 @@ catch (Exception exLog)
 				if (武功ID != 0 && 武功类2.FLD_TYPE >= 5 && num3 == -1)
 				{
 					num = 3;
+					if (traceV25Job14Skill)
+					{
+						Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_REJECT|phase=attack_gate|reason=skill_type_gate|skillPid=" + 武功ID + "|target=" + 人物ID + "|skillType=" + 武功类2.FLD_TYPE + "|fatalResult=" + num3);
+					}
 					return;
 				}
 				num = 4;
@@ -41907,6 +41953,26 @@ catch (Exception exLog)
 					return false;
 				}
 				break;
+			case 14:
+				if (V25Job14CombatRangePolicy.UsesV25Job14Range(base.Client != null && base.Client.LaV25, base.Player_Job))
+				{
+					double v25Job14Range = V25Job14CombatRangePolicy.ResolveMonsterAttackRange(
+						isV25: true,
+						playerJob: base.Player_Job,
+						legacyDefaultRange: World.其他职业打怪距离,
+						configuredRangedRange: World.弓箭手打怪距离);
+					bool v25Job14RangeAllowed = num3 <= v25Job14Range;
+					Form1.WriteLine(7, "V25JOB14_ATTACK_RANGE|skillPid=" + 武功ID + "|distance=" + num3.ToString("F2") +
+						"|limit=" + v25Job14Range.ToString("F2") + "|legacyDefault=" + World.其他职业打怪距离.ToString("F2") +
+						"|allowed=" + (v25Job14RangeAllowed ? "1" : "0") + "|source=configured_ranged_contract");
+					if (!v25Job14RangeAllowed)
+					{
+						系统提示("距离太远。");
+						return false;
+					}
+					break;
+				}
+				goto default;
 			default:
 				if (num3 > World.其他职业打怪距离)
 				{
@@ -44774,7 +44840,7 @@ catch (Exception exLog)
 			{
 				Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=player_check|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
 			}
-			if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
+			if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || (IsV25Job14NativeMartialSkill(武功ID) && !LoaiVoCong.GetsfeWg(this, 武功ID)) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
 			{
 				return;
 			}
@@ -44804,7 +44870,7 @@ catch (Exception exLog)
 			{
 				武功ID = num;
 			}
-			if (!World.TBL_KONGFU.TryGetValue(武功ID, out value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
+			if (!World.TBL_KONGFU.TryGetValue(武功ID, out value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || (IsV25Job14NativeMartialSkill(武功ID) && !LoaiVoCong.GetsfeWg(this, 武功ID)) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
 			{
 				return;
 			}
@@ -45010,7 +45076,18 @@ catch (Exception exLog)
 				return;
 			}
 			发送打坐数据(5);
-			if (value.FLD_武功类型 == 3)
+			int v25Job14LearnedLevel = (value.FLD_武功类型 >= 0 && value.FLD_武功类型 < VoCongMoi.GetLength(0) && value.FLD_INDEX >= 0 && value.FLD_INDEX < VoCongMoi.GetLength(1) && VoCongMoi[value.FLD_武功类型, value.FLD_INDEX] != null) ? VoCongMoi[value.FLD_武功类型, value.FLD_INDEX].武功_等级 : 0;
+			if (IsV25Job14NativeMartialSkill(武功ID) && TryGetV25Job14MartialMpCost(武功ID, v25Job14LearnedLevel, out var v25Job14MpCost))
+			{
+				if (base.NhanVat_MP < v25Job14MpCost)
+				{
+					魔法不足提示();
+					return;
+				}
+				魔法使用(v25Job14MpCost);
+				Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT|phase=consume_mp|skillPid=" + 武功ID + "|skillLevel=" + v25Job14LearnedLevel + "|mpCost=" + v25Job14MpCost + "|target=player");
+			}
+			else if (value.FLD_武功类型 == 3)
 			{
 				int num5 = value.FLD_MP + (VoCongMoi[value.FLD_武功类型, value.FLD_INDEX].武功_等级 - 1) * value.FLD_每级加MP;
 				if (base.NhanVat_MP < num5)
@@ -47628,8 +47705,17 @@ catch (Exception exLog)
 	{
 		try
 		{
+			bool traceV25Job14Skill = base.Player_Job == 14 && base.Client != null && base.Client.LaV25 && IsV25Job14NativeMartialSkill(武功ID);
+			if (traceV25Job14Skill)
+			{
+				Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_TRACE|phase=enter|skillPid=" + 武功ID + "|target=" + 人物ID + "|map=" + base.NhanVatToaDo_BanDo + "|weaponPid=" + TrangBiDaMacTrongO[3].Get物品ID + "|mp=" + base.NhanVat_MP);
+			}
 			if (!MapClass.GetnpcTemplate(base.NhanVatToaDo_BanDo).TryGetValue(人物ID, out var value))
 			{
+				if (traceV25Job14Skill)
+				{
+					Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_REJECT|phase=target_lookup|reason=target_missing|skillPid=" + 武功ID + "|target=" + 人物ID + "|map=" + base.NhanVatToaDo_BanDo + "|mapEntityCount=" + MapClass.GetnpcTemplate(base.NhanVatToaDo_BanDo).Count);
+				}
 				return;
 			}
 			if (!攻击怪物检测(value, 0))
@@ -47650,8 +47736,16 @@ catch (Exception exLog)
 			}
 			else
 			{
-				if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value2) || value.IsNpc == 1 || base.NhanVatToaDo_BanDo != value.Rxjh_Map || BitConverter.ToInt32(TrangBiDaMacTrongO[3].物品ID, 0) == 0)
+				bool skillExists = World.TBL_KONGFU.TryGetValue(武功ID, out var value2);
+				bool skillOwned = !IsV25Job14NativeMartialSkill(武功ID) || LoaiVoCong.GetsfeWg(this, 武功ID);
+				long weaponPid = TrangBiDaMacTrongO[3].Get物品ID;
+				if (!skillExists || !skillOwned || value.IsNpc == 1 || base.NhanVatToaDo_BanDo != value.Rxjh_Map || weaponPid == 0L)
 				{
+					if (traceV25Job14Skill)
+					{
+						string reason = !skillExists ? "missing_skill_row" : (!skillOwned ? "skill_not_owned" : (value.IsNpc == 1 ? "target_is_static_npc" : (base.NhanVatToaDo_BanDo != value.Rxjh_Map ? "target_map_mismatch" : "weapon_missing")));
+						Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT_REJECT|phase=precondition|reason=" + reason + "|skillPid=" + 武功ID + "|target=" + 人物ID + "|targetPid=" + value.FLD_PID + "|targetIsNpc=" + value.IsNpc + "|playerMap=" + base.NhanVatToaDo_BanDo + "|targetMap=" + value.Rxjh_Map + "|weaponPid=" + weaponPid + "|skillOwned=" + (skillOwned ? "1" : "0"));
+					}
 					return;
 				}
 				if ((base.Player_Job == 4 || base.Player_Job == 11) && BitConverter.ToInt32(TrangBiDaMacTrongO[12].物品数量, 0) == 0)
@@ -47686,6 +47780,16 @@ catch (Exception exLog)
 						return;
 					}
 					魔法使用(base.CongLucVoCong_VoChong_MP);
+				}
+				else if (IsV25Job14NativeMartialSkill(武功ID) && value2.FLD_武功类型 >= 0 && value2.FLD_武功类型 < VoCongMoi.GetLength(0) && value2.FLD_INDEX >= 0 && value2.FLD_INDEX < VoCongMoi.GetLength(1) && VoCongMoi[value2.FLD_武功类型, value2.FLD_INDEX] != null && TryGetV25Job14MartialMpCost(武功ID, VoCongMoi[value2.FLD_武功类型, value2.FLD_INDEX].武功_等级, out var v25Job14MonsterMpCost))
+				{
+					if (base.NhanVat_MP < v25Job14MonsterMpCost)
+					{
+						魔法不足提示();
+						return;
+					}
+					魔法使用(v25Job14MonsterMpCost);
+					Form1.WriteLine(7, "V25JOB14_SKILL_COMBAT|phase=consume_mp|skillPid=" + 武功ID + "|skillLevel=" + VoCongMoi[value2.FLD_武功类型, value2.FLD_INDEX].武功_等级 + "|mpCost=" + v25Job14MonsterMpCost + "|target=monster");
 				}
 				else if (value2.武功_等级 == 3)
 				{
@@ -48716,6 +48820,14 @@ catch (Exception exLog)
 			{
 				num = 4;
 				int num3 = value.FLD_TYPE;
+				bool v25Job14AreaSkill = IsV25Job14Session(Play) && V25Job14AreaSkillPolicy.IsAreaSkill(武功ID);
+				if (v25Job14AreaSkill)
+				{
+					// V25 mugong.cfg marks 7000102/7000104 as 3-target area
+					// skills (4 targets at learned level 3).  Keep this override
+					// isolated from every V24/other-job combat path.
+					num3 = 4;
+				}
 				if (value.FLD_INDEX == 16 && value.FLD_武功类型 == 2 && value.FLD_攻击数量 == 1)
 				{
 					num3 = ((base.SoLanTanCongCuaVoCongVoChong > 1) ? 4 : 0);
@@ -48726,6 +48838,16 @@ catch (Exception exLog)
 					if (num3 == 4 || KichHoatLuuTinhManThien || 触发杀星义气虎 || KichHoatSatTinhNghiaKhi || KichHoatHieuUngLayNhiemCuaThanNu)
 					{
 						int num4 = value.FLD_攻击数量;
+						if (v25Job14AreaSkill)
+						{
+							int learnedLevel = (value.FLD_武功类型 >= 0 && value.FLD_武功类型 < VoCongMoi.GetLength(0) &&
+								value.FLD_INDEX >= 0 && value.FLD_INDEX < VoCongMoi.GetLength(1) &&
+								VoCongMoi[value.FLD_武功类型, value.FLD_INDEX] != null)
+								? VoCongMoi[value.FLD_武功类型, value.FLD_INDEX].武功_等级 : 0;
+							num4 = V25Job14AreaSkillPolicy.ResolveTargetCount(武功ID, learnedLevel, value.FLD_攻击数量);
+							Form1.WriteLine(7, "V25JOB14_AOE_SELECT|skillPid=" + 武功ID + "|skillLevel=" + learnedLevel +
+								"|dbType=" + value.FLD_TYPE + "|dbTargets=" + value.FLD_攻击数量 + "|resolvedTargets=" + num4);
+						}
 						if (KichHoatLuuTinhManThien)
 						{
 							num4 = 5;
@@ -50361,6 +50483,11 @@ catch (Exception exLog)
 					num = 3;
 					if (全服ID == base.ID_ToanServerCuaNhanVat)
 					{
+						// V25 Job14 basic attacks never enter the martial-skill branch below.
+						// Emit the same delayed 0x0561 confirmation proven by the remote
+						// skill=0 trace before applying HP/death, otherwise the client sees
+						// only C0/0088 and skips the normal attack animation entirely.
+						SendV25Job14CombatEffect(攻击类2, value.Rxjh_HP);
 						if (value.Rxjh_HP > 攻击类2.攻击力)
 						{
 							value.Play_Add(this, 攻击类2.攻击力);
@@ -50444,6 +50571,7 @@ catch (Exception exLog)
 					num = 16;
 					if (全服ID == base.ID_ToanServerCuaNhanVat)
 					{
+						SendV25Job14CombatEffect(攻击类2, value3.Rxjh_HP);
 						if (value3.Rxjh_HP > 攻击类2.攻击力)
 						{
 							value3.Play_Add(this, 攻击类2.攻击力);
@@ -50504,6 +50632,10 @@ catch (Exception exLog)
 				else
 				{
 					num = 24;
+					if (全服ID == base.ID_ToanServerCuaNhanVat)
+					{
+						SendV25Job14CombatEffect(攻击类2, value3.Rxjh_HP);
+					}
 					KichHoatBocPhatGiapLinh = false;
 					KichHoatLuuTinhManThien = false;
 					触发绝影射魂 = false;
@@ -50574,6 +50706,10 @@ catch (Exception exLog)
 							continue;
 						}
 						num = 34;
+						if (全服ID == base.ID_ToanServerCuaNhanVat)
+						{
+							SendV25Job14CombatEffect(item2.人物ID, value4.Rxjh_HP, item2.攻击力, item2.攻击类型, item2.武功ID);
+						}
 						if (value4.Rxjh_HP > item2.攻击力)
 						{
 							if (value4.ContainsKeyInAbnormalState(44))
@@ -60983,6 +61119,115 @@ catch (Exception exLog)
 	// server skill ids are the five YBi/mugong families below; the item PID is
 	// deliberately kept separate from the skill PID.  Returning handled=true
 	// prevents the legacy switch from consuming a book without learning it.
+	// Native class-23 martial skills are introduced only after the client
+	// definition and DB contract agree.  Do not fold
+	// the 750100..750103 pet family into this table: those PIDs are not Job14
+	// player skills even though the legacy DB labels them with job 14.
+	private bool IsV25Job14NativeMartialSkill(int skillPid)
+	{
+		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104);
+	}
+
+	private static bool TryGetV25Job14MartialProgression(int skillPid, int currentLevel, out int requiredPlayerLevel, out int requiredExperience)
+	{
+		requiredPlayerLevel = 0;
+		requiredExperience = 0;
+		if (skillPid == 7000104)
+		{
+			// V25 mugong.cfg exact progression for Huyết Vũ Bạo - Quang:
+			// L1=(player 60, exp 125000), L2=(player 68, exp 145000),
+			// L3=(player 76, exp 220000).
+			if (currentLevel == 1)
+			{
+				requiredPlayerLevel = 68;
+				requiredExperience = 145000;
+				return true;
+			}
+			if (currentLevel == 2)
+			{
+				requiredPlayerLevel = 76;
+				requiredExperience = 220000;
+				return true;
+			}
+			return false;
+		}
+		if (skillPid == 7000103)
+		{
+			// V25 mugong.cfg exact progression for Huyết Vũ Bạo - Đấu:
+			// L1=(player 40, exp 32000), L2=(player 48, exp 50000),
+			// L3=(player 56, exp 115000).
+			if (currentLevel == 1)
+			{
+				requiredPlayerLevel = 48;
+				requiredExperience = 50000;
+				return true;
+			}
+			if (currentLevel == 2)
+			{
+				requiredPlayerLevel = 56;
+				requiredExperience = 115000;
+				return true;
+			}
+			return false;
+		}
+		if (skillPid == 7000102)
+		{
+			// V25 mugong.cfg exact progression for Huyết Vũ Đạn - Bạo:
+			// L1=(player 15, exp 700), L2=(player 25, exp 1500),
+			// L3=(player 35, exp 10000).
+			if (currentLevel == 1)
+			{
+				requiredPlayerLevel = 25;
+				requiredExperience = 1500;
+				return true;
+			}
+			if (currentLevel == 2)
+			{
+				requiredPlayerLevel = 35;
+				requiredExperience = 10000;
+				return true;
+			}
+			return false;
+		}
+		if (skillPid != 7000101)
+		{
+			return false;
+		}
+		// V25 mugong.cfg contains three exact levels for Huyết Vũ Đạn:
+		// L1=(player 1, exp 0), L2=(player 10, exp 100),
+		// L3=(player 20, exp 1300).  The legacy DB has only linear delta
+		// columns, so preserve the non-linear requirements here.
+		if (currentLevel == 1)
+		{
+			requiredPlayerLevel = 10;
+			requiredExperience = 100;
+			return true;
+		}
+		if (currentLevel == 2)
+		{
+			requiredPlayerLevel = 20;
+			requiredExperience = 1300;
+			return true;
+		}
+		return false;
+	}
+
+	private static bool TryGetV25Job14MartialMpCost(int skillPid, int learnedLevel, out int mpCost)
+	{
+		mpCost = 0;
+		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104))
+		{
+			return false;
+		}
+		int[] costs = skillPid == 7000104
+			? new int[3] { 35, 51, 66 }
+			: (skillPid == 7000103
+				? new int[3] { 22, 26, 31 }
+				: (skillPid == 7000102 ? new int[3] { 8, 12, 20 } : new int[3] { 3, 6, 10 }));
+		mpCost = costs[learnedLevel - 1];
+		return true;
+	}
+
 	private bool TryUseV25MartialBook(int itemPid, out bool learned)
 	{
 		learned = false;
@@ -73896,6 +74141,7 @@ catch (Exception exLog)
 		int num = packetReader.ReadInt16();
 		packetReader.Seek(10, SeekOrigin.Begin);
 		int num2 = packetReader.ReadInt32();
+		bool v25Job14NativeMartialSkill = IsV25Job14NativeMartialSkill(num2);
 		if (base.Client != null && base.Client.LaV25 && base.Player_Job == 14)
 		{
 			Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_RX|phase=receive|target=" + num + "|skillPid=" + num2 + "|len=" + 封包大小 + "|jobLevel=" + base.Player_Job_leve + "|level=" + base.Player_Level);
@@ -73909,6 +74155,20 @@ catch (Exception exLog)
 				{
 					Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=lookup|skillPid=" + num2 + "|reason=missing_TBL_XWWL_KONGFU_row|action=preserve_client_state");
 				}
+				return;
+			}
+			int mappedSkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+			if (value.FLD_JOB != 0 && value.FLD_JOB != mappedSkillJob)
+			{
+				if (base.Client != null && base.Client.LaV25 && base.Player_Job == 14)
+				{
+					Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=job_gate|skillPid=" + num2 + "|mappedJob=" + mappedSkillJob + "|skillJob=" + value.FLD_JOB);
+				}
+				return;
+			}
+			if (value.FLD_武功类型 < 0 || value.FLD_武功类型 >= VoCongMoi.GetLength(0) || value.FLD_INDEX < 0 || value.FLD_INDEX >= VoCongMoi.GetLength(1))
+			{
+				Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=slot_gate|skillPid=" + num2 + "|skillType=" + value.FLD_武功类型 + "|skillIndex=" + value.FLD_INDEX);
 				return;
 			}
 			if (base.Player_Level < value.FLD_LEVEL)
@@ -73927,7 +74187,7 @@ catch (Exception exLog)
 				return;
 			}
 			LoaiVoCong 武功类2 = new LoaiVoCong(num2);
-			if (base.Player_Job == 8 || base.Player_Job == 9 || base.Player_Job == 13)
+			if (base.Player_Job == 8 || base.Player_Job == 9 || base.Player_Job == 13 || v25Job14NativeMartialSkill)
 			{
 				if (VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX] == null || VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX].武功_等级 == 0)
 				{
@@ -74079,6 +74339,11 @@ catch (Exception exLog)
 					{
 						num4 = 160000 + VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX].武功_等级 * value.FLD_每级加历练;
 					}
+					if (v25Job14NativeMartialSkill && TryGetV25Job14MartialProgression(num2, VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX].武功_等级, out var v25RequiredLevel, out var v25RequiredExperience))
+					{
+						num5 = v25RequiredLevel;
+						num4 = v25RequiredExperience;
+					}
 					if (base.Player_Level < num5)
 					{
 						ThongBaoHeThong("Nhân vật phải đạt cấp " + num5 + " mới có thể tu luyện.");
@@ -74108,6 +74373,19 @@ catch (Exception exLog)
 			UpdateSkillsAndStatus();
 			学习技能提示();
 			记算夫妻武功攻击力数据();
+			if (v25Job14NativeMartialSkill)
+			{
+				LoaiVoCong learnedSkill = VoCongMoi[value.FLD_武功类型, value.FLD_INDEX];
+				Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_APPLY|skillPid=" + num2 + "|skillType=" + value.FLD_武功类型 + "|skillIndex=" + value.FLD_INDEX + "|level=" + (learnedSkill == null ? 0 : learnedSkill.武功_等级) + "|maxLevel=" + value.FLD_武功最高级别 + "|remainingExp=" + base.Player_ExpErience + "|source=YBi+mugong+remote_006B");
+				// V25 Job14 is being reconstructed while the GS is restarted often for
+				// protocol tests.  The legacy path only persisted learned martial state
+				// on a later character save, so a successful L2 upgrade could remain in
+				// memory and fall back to the last DB level after a GS restart.  Persist
+				// the character row immediately for this verified native skill only;
+				// V24 and all other jobs retain the existing save cadence.
+				保存人物数据存储过程();
+				Form1.WriteLine(7, "V25JOB14_SKILL_PERSIST|skillPid=" + num2 + "|level=" + (learnedSkill == null ? 0 : learnedSkill.武功_等级) + "|remainingExp=" + base.Player_ExpErience + "|column=FLD_KONGFU|mode=immediate_character_save");
+			}
 		}
 		else if (num == base.ID_ToanServerCuaPetNhanVat && World.TBL_KONGFU.TryGetValue(num2, out value2))
 		{
@@ -74400,6 +74678,16 @@ catch (Exception exLog)
 	{
 		foreach (LoaiVoCong value in World.TBL_KONGFU.Values)
 		{
+			bool isV25 = player.Client != null && player.Client.LaV25;
+			if (!V25Job14SkillPolicy.MayAutoLearnPlayerSkill(isV25, player.Player_Job, value.FLD_PID))
+			{
+				// V25 Job14 uses native class-23 7000xxx martial skills.  The
+				// legacy rows 750100..750103 are pet skills; learning them as
+				// player skills overwrites VoCongMoi type/index slots and makes
+				// an already learned 7000101 disappear after the next DB save.
+				Form1.WriteLine(7, "V25JOB14_SKILL_AUTO_SKIP|phase=fake_player_auto_learn|skillPid=" + value.FLD_PID + "|reason=legacy_pet_only|preserve=native_7000xxx");
+				continue;
+			}
 			if (value.FLD_JOB == player.Player_Job && value.FLD_武功类型 != -1 && value.FLD_武功类型 == 0 && player.Player_Level >= value.FLD_LEVEL && player.Player_Job_leve >= value.FLD_JOBLEVEL && player.Player_ExpErience >= value.FLD_NEEDEXP && value.FLD_INDEX != 255 && (value.FLD_ZX == 0 || value.FLD_ZX == player.Player_Zx) && !LoaiVoCong.GetsfeWg(player, value.FLD_PID))
 			{
 				player.LearnSkill(value.FLD_武功类型, value.FLD_INDEX);
@@ -74605,6 +74893,23 @@ catch (Exception exLog)
 	{
 		try
 		{
+			if (IsV25Job14Session(player) && V25Job14AreaSkillPolicy.IsAreaSkill(武功ID))
+			{
+				// V25's outer dispatcher does not accept the legacy V24 0x002F
+				// group frame.  Route every selected target through the already
+				// verified C0/000A serializer; the confirmation callback emits one
+				// 0x0561 per target before its HP/death update is committed.
+				foreach (群攻击类 target in 群攻击)
+				{
+					int petDamage = target.人物ID == NPC全服ID ? 宠物攻击力 : 0;
+					player.发送攻击人物数据(player, target.人物ID, 武功ID, target.攻击力, target.攻击类型,
+						target.剩余血量, 0, petDamage);
+				}
+				Form1.WriteLine(7, "V25JOB14_AOE_WIRE|phase=000A_per_target|skillPid=" + 武功ID +
+					"|primaryTarget=" + NPC全服ID + "|targetCount=" + 群攻击.Count +
+					"|legacy002F=skip_for_v25|route=C0_000A_per_target");
+				return;
+			}
 			LoaiVoCong 武功类2 = World.TBL_KONGFU[武功ID];
 			using 发包类 发包类 = new 发包类();
 			bool flag = player.CungThu_TanCongDienRong_KichHoat_NgungThan;
@@ -74810,6 +75115,110 @@ catch (Exception exLog)
 		}
 		DieuKhienLienHoanChieuQuyenSu = 0;
 		return 0;
+	}
+
+	private static bool IsV25Job14Session(Players play)
+	{
+		return play != null && play.Client != null && play.Client.LaV25 && play.Player_Job == 14;
+	}
+
+	private static bool UsesV25Job14CombatWire(Players play, int skillPid)
+	{
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104);
+	}
+
+	private static bool UsesV25Job14EffectWire(Players play, int skillPid)
+	{
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104);
+	}
+
+	// V25 does not accept the legacy outer 0x000A used by V24 for an accepted
+	// player attack.  CAP_04 shows the same 141-byte legacy body carried as the
+	// inner 0x000A record of a compressed 0x00C0 envelope.  Select the dialect
+	// per recipient so a V25 Job14 attacker remains visible to both V25 and V24
+	// clients in range without changing any V24 payload bytes.
+	private void SendAttackResultWire(Players play, 发包类 packet, int skillPid, int targetWorldId)
+	{
+		bool useV25Job14Wire = UsesV25Job14CombatWire(play, skillPid);
+		byte[] v25Frame = null;
+		byte[] legacyBody = null;
+		if (useV25Job14Wire)
+		{
+			legacyBody = packet.ToArray3();
+			v25Frame = BuildV25C0Frame(0x000A, legacyBody, (uint)Math.Max(0, play.ID_ToanServerCuaNhanVat));
+			Form1.WriteLine(7, "V25JOB14_COMBAT_WIRE|phase=000A|outer=0x00C0|inner=0x000A|skillPid=" + skillPid +
+				"|attacker=" + play.ID_ToanServerCuaNhanVat + "|target=" + targetWorldId + "|bodyLen=" + legacyBody.Length +
+				"|expectedBodyLen=141|layoutOk=" + (legacyBody.Length == 141 ? 1 : 0) + "|frameLen=" + v25Frame.Length);
+		}
+		if (play.Client != null)
+		{
+			if (useV25Job14Wire && play.Client.LaV25)
+			{
+				play.Client.SendFullPacket_V22(v25Frame);
+			}
+			else
+			{
+				play.Client.SendPak(packet, 2560, play.ID_ToanServerCuaNhanVat);
+			}
+		}
+
+		if (PlayList == null || PlayList.Count == 0)
+		{
+			return;
+		}
+		foreach (Players recipient in PlayList.Values)
+		{
+			if (recipient.Client == null || !recipient.Client.Running)
+			{
+				continue;
+			}
+			if (useV25Job14Wire && recipient.Client.LaV25)
+			{
+				recipient.Client.SendFullPacket_V22(v25Frame);
+			}
+			else
+			{
+				recipient.Client.SendPak(packet, 2560, play.ID_ToanServerCuaNhanVat);
+			}
+		}
+	}
+
+	// The legacy attack confirmation timer reaches this method after the same
+	// ~1 second delay observed between remote 00C0/000A and outer 0x0561.  Emit
+	// the V25 effect frame here, before HP/death is committed, so the client can
+	// finish its attack animation/state instead of remaining visually locked.
+	private void SendV25Job14CombatEffect(LoaiTanCong attack, int targetHpBeforeHit)
+	{
+		if (attack == null || !UsesV25Job14EffectWire(this, attack.武功ID))
+		{
+			return;
+		}
+		SendV25Job14CombatEffect(attack.人物ID, targetHpBeforeHit, attack.攻击力, attack.攻击类型, attack.武功ID);
+	}
+
+	private void SendV25Job14CombatEffect(int targetWorldId, int targetHpBeforeHit, int damage, int effectId, int skillPid)
+	{
+		if (!UsesV25Job14EffectWire(this, skillPid))
+		{
+			return;
+		}
+		byte[] frame = V25Job14CombatWire.BuildEffectFrame(base.ID_ToanServerCuaNhanVat, targetWorldId,
+			targetHpBeforeHit, damage, effectId, skillPid);
+		base.Client.SendFullPacket_V22(frame);
+		if (PlayList != null && PlayList.Count > 0)
+		{
+			foreach (Players recipient in PlayList.Values)
+			{
+				if (recipient.Client != null && recipient.Client.Running && recipient.Client.LaV25)
+				{
+					recipient.Client.SendFullPacket_V22(frame);
+				}
+			}
+		}
+		Form1.WriteLine(7, "V25JOB14_COMBAT_WIRE|phase=0561|outer=0x0561|delaySource=attack_confirmation|skillPid=" +
+			skillPid + "|attacker=" + base.ID_ToanServerCuaNhanVat + "|target=" + targetWorldId +
+			"|hpBefore=" + targetHpBeforeHit + "|damage=" + damage + "|effect=" + effectId +
+			"|frameLen=" + frame.Length);
 	}
 
 	public void 发送攻击人物数据(Players Play, int 攻击对象人物全服ID, int 武功ID, int 攻击力, int 攻击类型, int 最后血量, int 障力吸收, int 宠物攻击力)
@@ -75031,11 +75440,7 @@ catch (Exception exLog)
 					发包类.Write(Play.SoLanXacNhanTanCongLienTuc);
 					发包类.Write2(Play.SoQuaiDaGietHienTai);
 					发包类.Write2(0);
-					if (Play.Client != null)
-					{
-						Play.Client.SendPak(发包类, 2560, Play.ID_ToanServerCuaNhanVat);
-					}
-					发送当前范围广播数据(发包类, 2560, Play.ID_ToanServerCuaNhanVat);
+					SendAttackResultWire(Play, 发包类, 武功ID, 攻击对象人物全服ID);
 					return;
 				}
 			}
@@ -75208,11 +75613,7 @@ catch (Exception exLog)
 			发包类2.Write(Play.SoLanXacNhanTanCongLienTuc);
 			发包类2.Write2(Play.SoQuaiDaGietHienTai);
 			发包类2.Write2(0);
-			if (Play.Client != null)
-			{
-				Play.Client.SendPak(发包类2, 2560, Play.ID_ToanServerCuaNhanVat);
-			}
-			发送当前范围广播数据(发包类2, 2560, Play.ID_ToanServerCuaNhanVat);
+			SendAttackResultWire(Play, 发包类2, 武功ID, 攻击对象人物全服ID);
 		}
 		catch (Exception ex)
 		{
@@ -79903,6 +80304,12 @@ catch (Exception exLog)
 		new Dictionary<int, LoaiVoCong>();
 		foreach (LoaiVoCong value in World.TBL_KONGFU.Values)
 		{
+			bool isV25 = player.Client != null && player.Client.LaV25;
+			if (!V25Job14SkillPolicy.MayAutoLearnPlayerSkill(isV25, player.Player_Job, value.FLD_PID))
+			{
+				Form1.WriteLine(7, "V25JOB14_SKILL_AUTO_SKIP|phase=auto_promotion_tail|skillPid=" + value.FLD_PID + "|reason=legacy_pet_only|preserve=native_7000xxx");
+				continue;
+			}
 			if (value.FLD_JOB == player.Player_Job && value.FLD_武功类型 != -1 && value.FLD_武功类型 == 0 && player.Player_Level >= value.FLD_LEVEL && player.Player_Job_leve >= value.FLD_JOBLEVEL && player.Player_ExpErience >= value.FLD_NEEDEXP && value.FLD_INDEX != 255 && (value.FLD_ZX == 0 || value.FLD_ZX == player.Player_Zx) && !LoaiVoCong.GetsfeWg(player, value.FLD_PID))
 			{
 				player.LearnSkill(value.FLD_武功类型, value.FLD_INDEX);

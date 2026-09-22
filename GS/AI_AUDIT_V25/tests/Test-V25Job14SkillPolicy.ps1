@@ -38,6 +38,13 @@ Assert-Equal $true ([RxjhServer.V25Job14SkillPolicy]::MayAutoLearnPlayerSkill($t
 Assert-Equal $true ([RxjhServer.V25Job14SkillPolicy]::MayAutoLearnPlayerSkill($false, 14, 750101)) 'v24-behavior-preserved'
 Assert-Equal $true ([RxjhServer.V25Job14SkillPolicy]::MayAutoLearnPlayerSkill($true, 13, 750101)) 'other-job-behavior-preserved'
 
+# Only native V25 Job14 martial skills lower the legacy base floor.  The
+# production handler still applies each row's FLD_TIME after this floor.
+Assert-Equal 1000 ([RxjhServer.V25Job14SkillPolicy]::ResolveBaseAttackCooldownMs($true, 14, $true)) 'v25-job14-native-base-cooldown'
+Assert-Equal 1500 ([RxjhServer.V25Job14SkillPolicy]::ResolveBaseAttackCooldownMs($false, 14, $true)) 'v24-job14-base-cooldown-preserved'
+Assert-Equal 1500 ([RxjhServer.V25Job14SkillPolicy]::ResolveBaseAttackCooldownMs($true, 13, $true)) 'other-job-base-cooldown-preserved'
+Assert-Equal 1500 ([RxjhServer.V25Job14SkillPolicy]::ResolveBaseAttackCooldownMs($true, 14, $false)) 'non-native-skill-base-cooldown-preserved'
+
 # Model the production collision: 7000101 and 750101 both occupy martial
 # type/index 0/1.  Applying the legacy Job14 candidates through the V25 policy
 # must leave the already learned native skill untouched.

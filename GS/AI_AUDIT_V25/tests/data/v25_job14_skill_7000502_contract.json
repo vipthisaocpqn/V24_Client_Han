@@ -1,0 +1,50 @@
+{
+  "skillPid": 7000502,
+  "displayName": "Thiên Ma Quân Hoàng Bộ - Quang",
+  "clientClass": 23,
+  "ybiRecord": 395,
+  "martialIndex": 16,
+  "effectId": 211,
+  "dbType": 4,
+  "baseTargetCount": 4,
+  "maxLevel": 3,
+  "basePromotionStage": 4,
+  "damageByLevel": "450;620;690",
+  "levels": [
+    {
+      "level": 1,
+      "promotionStage": 4,
+      "playerLevel": 85,
+      "experience": 370000,
+      "mp": 80,
+      "damage": 450,
+      "targets": 4
+    },
+    {
+      "level": 2,
+      "promotionStage": 4,
+      "playerLevel": 95,
+      "experience": 450000,
+      "mp": 130,
+      "damage": 620,
+      "targets": 4
+    },
+    {
+      "level": 3,
+      "promotionStage": 5,
+      "playerLevel": 105,
+      "experience": 560000,
+      "mp": 180,
+      "damage": 690,
+      "targets": 5
+    }
+  ],
+  "evidence": {
+    "mugongRows": "V25_RESOURCE_CFG_ROWS.csv rows 379-381",
+    "decodedYbiRecord": 395,
+    "decodedYbiEntryOffset": 3984,
+    "decodedYbiF1": "0x10000001",
+    "decodedYbiEffectRelativeOffset": 98,
+    "databaseMarker": "V25_JOB14_SKILL_7000502_20260922"
+  }
+}

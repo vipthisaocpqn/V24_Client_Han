@@ -41,6 +41,7 @@ Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000401)) 
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000402)) '7000402-is-area'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000101)) '7000101-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000103)) '7000103-remains-single-target'
+Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000403)) '7000403-remains-single-target'
 
 foreach ($skillPid in 7000102, 7000104, 7000401, 7000402) {
     Assert-Equal 3 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 1, 1)) "$skillPid-level1-three-targets"

@@ -16,6 +16,8 @@ $migration0402Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000
 $rollback0402Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000402_rollback.sql'
 $migration0403Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000403.sql'
 $rollback0403Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000403_rollback.sql'
+$migration0404Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000404.sql'
+$rollback0404Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000404_rollback.sql'
 
 function Assert-Equal {
     param(
@@ -42,8 +44,10 @@ $migration0402Source = Get-Content -LiteralPath $migration0402Path -Raw
 $rollback0402Source = Get-Content -LiteralPath $rollback0402Path -Raw
 $migration0403Source = Get-Content -LiteralPath $migration0403Path -Raw
 $rollback0403Source = Get-Content -LiteralPath $rollback0403Path -Raw
+$migration0404Source = Get-Content -LiteralPath $migration0404Path -Raw
+$rollback0404Source = Get-Content -LiteralPath $rollback0404Path -Raw
 
-Assert-Equal 3 ([regex]::Matches($playersSource, 'skillPid == 7000101 \|\| skillPid == 7000102 \|\| skillPid == 7000103 \|\| skillPid == 7000104 \|\| skillPid == 7000105 \|\| skillPid == 7000401 \|\| skillPid == 7000402 \|\| skillPid == 7000403').Count) 'native-catalog-and-both-wire-gates-contain-eight-client-skills'
+Assert-Equal 3 ([regex]::Matches($playersSource, 'skillPid == 7000101 \|\| skillPid == 7000102 \|\| skillPid == 7000103 \|\| skillPid == 7000104 \|\| skillPid == 7000105 \|\| skillPid == 7000401 \|\| skillPid == 7000402 \|\| skillPid == 7000403 \|\| skillPid == 7000404').Count) 'native-catalog-and-both-wire-gates-contain-nine-client-skills'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000103[\s\S]*?requiredPlayerLevel = 48;[\s\S]*?requiredExperience = 50000;[\s\S]*?requiredPlayerLevel = 56;[\s\S]*?requiredExperience = 115000;').Count) '7000103-exact-progression'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000103[\s\S]*?new int\[3\] \{ 22, 26, 31 \}').Count) '7000103-exact-mp-costs'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000104[\s\S]*?requiredPlayerLevel = 68;[\s\S]*?requiredExperience = 145000;[\s\S]*?requiredPlayerLevel = 76;[\s\S]*?requiredExperience = 220000;').Count) '7000104-exact-progression'
@@ -56,6 +60,10 @@ Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000402[\s\S]*?req
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000402[\s\S]*?new int\[3\] \{ 122, 165, 185 \}').Count) '7000402-exact-mp-costs'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000403[\s\S]*?requiredPlayerLevel = 96;[\s\S]*?requiredExperience = 460000;[\s\S]*?requiredPlayerLevel = 104;[\s\S]*?requiredExperience = 550000;').Count) '7000403-exact-progression'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000403[\s\S]*?new int\[3\] \{ 110, 150, 175 \}').Count) '7000403-exact-mp-costs'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000404[\s\S]*?requiredPlayerLevel = 105;[\s\S]*?requiredExperience = 560000;[\s\S]*?requiredPlayerLevel = 110;[\s\S]*?requiredExperience = 600000;').Count) '7000404-exact-progression'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000404[\s\S]*?new int\[3\] \{ 165, 185, 200 \}').Count) '7000404-exact-mp-costs'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'return skillPid == 7000404 && currentLevel == 2 \? 6 : 0;').Count) '7000404-level3-promotion-stage6'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'GetV25Job14MartialPromotionRequirement\(num2,[\s\S]{0,500}?base\.Player_Job_leve < v25RequiredJobLevel').Count) '7000404-promotion-gate-called-before-upgrade'
 Assert-Equal 0 ([regex]::Matches($playersSource, 'IsV25Job14NativeMartialSkill[\s\S]{0,300}75010[0-3]').Count) 'pet-family-not-native-player-skill'
 
 Assert-Equal 1 ([regex]::Matches($migrationSource, "7000103, N'Huyết Vũ Bạo - Đấu', 125, 125, 22, 40").Count) '7000103-base-client-values'
@@ -88,5 +96,10 @@ Assert-Equal 1 ([regex]::Matches($migration0403Source, "430000, 4, 0, 4, 0, 207"
 Assert-Equal 1 ([regex]::Matches($migration0403Source, "9, 1, 0, '600;670;720'").Count) '7000403-index-target-damage-contract'
 Assert-Equal 1 ([regex]::Matches($migration0403Source, 'V25_JOB14_SKILL_7000403_20260922').Count) '7000403-migration-marker'
 Assert-Equal 2 ([regex]::Matches($rollback0403Source, 'V25_JOB14_SKILL_7000403_20260922').Count) '7000403-rollback-is-marker-scoped'
+Assert-Equal 1 ([regex]::Matches($migration0404Source, "7000404, N'Huyết Vũ Kiếp Thiên Hạ - Quang', 700, 700, 165, 100").Count) '7000404-base-client-values'
+Assert-Equal 1 ([regex]::Matches($migration0404Source, "510000, 4, 0, 5, 4, 208").Count) '7000404-stage-effect-area-contract'
+Assert-Equal 1 ([regex]::Matches($migration0404Source, "10, 3, 0, '700;750;800'").Count) '7000404-index-target-damage-contract'
+Assert-Equal 1 ([regex]::Matches($migration0404Source, 'V25_JOB14_SKILL_7000404_20260922').Count) '7000404-migration-marker'
+Assert-Equal 2 ([regex]::Matches($rollback0404Source, 'V25_JOB14_SKILL_7000404_20260922').Count) '7000404-rollback-is-marker-scoped'
 
 Write-Host 'PASS V25 Job14 native martial catalog regression suite'

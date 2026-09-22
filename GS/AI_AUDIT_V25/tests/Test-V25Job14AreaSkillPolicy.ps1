@@ -12,10 +12,11 @@ $migration0402Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000
 $migration0404Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000404.sql'
 $skill0405ContractPath = Join-Path $testRoot 'data\v25_job14_skill_7000405_contract.json'
 $skill0406ContractPath = Join-Path $testRoot 'data\v25_job14_skill_7000406_contract.json'
+$skill0407ContractPath = Join-Path $testRoot 'data\v25_job14_skill_7000407_contract.json'
 $correctionPath = Join-Path $gsRoot 'migrations\20260922_v25_job14_aoe_7000102_7000104.sql'
 $rollbackPath = Join-Path $gsRoot 'migrations\20260922_v25_job14_aoe_7000102_7000104_rollback.sql'
 
-foreach ($requiredPath in $policyPath, $playersPath, $migration0102Path, $migration0104Path, $migration0401Path, $migration0402Path, $migration0404Path, $skill0405ContractPath, $skill0406ContractPath, $correctionPath, $rollbackPath) {
+foreach ($requiredPath in $policyPath, $playersPath, $migration0102Path, $migration0104Path, $migration0401Path, $migration0402Path, $migration0404Path, $skill0405ContractPath, $skill0406ContractPath, $skill0407ContractPath, $correctionPath, $rollbackPath) {
     if (-not (Test-Path -LiteralPath $requiredPath)) {
         throw "Missing required file: $requiredPath"
     }
@@ -45,6 +46,7 @@ Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000402)) 
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000404)) '7000404-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000405)) '7000405-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000406)) '7000406-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000407)) '7000407-is-area'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000101)) '7000101-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000103)) '7000103-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000403)) '7000403-remains-single-target'
@@ -54,6 +56,9 @@ foreach ($skillPid in 7000102, 7000104, 7000401, 7000402, 7000404, 7000405, 7000
     Assert-Equal 3 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 2, 1)) "$skillPid-level2-three-targets"
     Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 3, 1)) "$skillPid-level3-four-targets"
 }
+Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407, 1, 1)) '7000407-level1-four-targets'
+Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407, 2, 1)) '7000407-level2-four-targets'
+Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407, 3, 1)) '7000407-level3-five-targets'
 Assert-Equal 7 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000103, 3, 7)) 'non-area-keeps-database-fallback'
 
 $playersSource = Get-Content -LiteralPath $playersPath -Raw
@@ -71,6 +76,7 @@ $migration0402Source = Get-Content -LiteralPath $migration0402Path -Raw
 $migration0404Source = Get-Content -LiteralPath $migration0404Path -Raw
 $skill0405Contract = Get-Content -LiteralPath $skill0405ContractPath -Raw | ConvertFrom-Json
 $skill0406Contract = Get-Content -LiteralPath $skill0406ContractPath -Raw | ConvertFrom-Json
+$skill0407Contract = Get-Content -LiteralPath $skill0407ContractPath -Raw | ConvertFrom-Json
 $correctionSource = Get-Content -LiteralPath $correctionPath -Raw
 $rollbackSource = Get-Content -LiteralPath $rollbackPath -Raw
 Assert-Equal 1 ([regex]::Matches($migration0102Source, "700, 4, 0, 0, 4, 202").Count) '7000102-db-type4'
@@ -89,6 +95,9 @@ Assert-Equal '840;1125;1260' ([string]$skill0405Contract.damageByLevel) '7000405
 Assert-Equal 4 ([int]$skill0406Contract.dbType) '7000406-db-type4'
 Assert-Equal 3 ([int]$skill0406Contract.baseTargetCount) '7000406-db-base-three-targets'
 Assert-Equal '1290;1350;1410' ([string]$skill0406Contract.damageByLevel) '7000406-db-damage-contract'
+Assert-Equal 4 ([int]$skill0407Contract.dbType) '7000407-db-type4'
+Assert-Equal 4 ([int]$skill0407Contract.baseTargetCount) '7000407-db-base-four-targets'
+Assert-Equal '1440;1500;1575' ([string]$skill0407Contract.damageByLevel) '7000407-db-damage-contract'
 Assert-Equal 1 ([regex]::Matches($correctionSource, 'SET FLD_TYPE = 4,[\s\S]*?FLD_攻击数量 = 3').Count) 'live-db-correction-is-bounded'
 Assert-Equal 1 ([regex]::Matches($rollbackSource, 'skill\.FLD_TYPE = saved\.old_type,[\s\S]*?skill\.FLD_攻击数量 = saved\.old_target_count').Count) 'rollback-restores-audited-values'
 

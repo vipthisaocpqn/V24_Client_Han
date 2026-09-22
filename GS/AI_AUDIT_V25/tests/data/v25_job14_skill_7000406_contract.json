@@ -1,0 +1,49 @@
+{
+  "skillPid": 7000406,
+  "displayName": "Huyết Vũ Bạo Phong - Phá",
+  "clientClass": 23,
+  "martialIndex": 12,
+  "effectId": 213,
+  "dbType": 4,
+  "baseTargetCount": 3,
+  "maxLevel": 3,
+  "basePromotionStage": 4,
+  "damageByLevel": "1290;1350;1410",
+  "levels": [
+    {
+      "level": 1,
+      "promotionStage": 4,
+      "playerLevel": 90,
+      "experience": 400000,
+      "mp": 115,
+      "damage": 1290,
+      "targets": 3
+    },
+    {
+      "level": 2,
+      "promotionStage": 4,
+      "playerLevel": 94,
+      "experience": 440000,
+      "mp": 118,
+      "damage": 1350,
+      "targets": 3
+    },
+    {
+      "level": 3,
+      "promotionStage": 4,
+      "playerLevel": 98,
+      "experience": 480000,
+      "mp": 122,
+      "damage": 1410,
+      "targets": 4
+    }
+  ],
+  "evidence": {
+    "decodedYbiRecord": 394,
+    "decodedYbiEntryOffset": 5392,
+    "decodedYbiF1": "0x0C000001",
+    "decodedYbiEffectRelativeOffset": 98,
+    "legacyAudit": "migrations/20260918_v25_job14_martial_migration.json",
+    "databaseMarker": "V25_MUGONG_20260918"
+  }
+}

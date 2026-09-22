@@ -61126,7 +61126,7 @@ catch (Exception exLog)
 	// player skills even though the legacy DB labels them with job 14.
 	private bool IsV25Job14NativeMartialSkill(int skillPid)
 	{
-		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405);
+		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406);
 	}
 
 	private static bool TryGetV25Job14MartialProgression(int skillPid, int currentLevel, out int requiredPlayerLevel, out int requiredExperience)
@@ -61148,6 +61148,25 @@ catch (Exception exLog)
 			{
 				requiredPlayerLevel = 85;
 				requiredExperience = 360000;
+				return true;
+			}
+			return false;
+		}
+		if (skillPid == 7000406)
+		{
+			// V25 mugong.cfg exact progression for Huyết Vũ Bạo Phong - Phá:
+			// L1=(90, 400000); upgrades are L2=(94, 440000) and
+			// L3=(98, 480000). All three rows require promotion stage 4.
+			if (currentLevel == 1)
+			{
+				requiredPlayerLevel = 94;
+				requiredExperience = 440000;
+				return true;
+			}
+			if (currentLevel == 2)
+			{
+				requiredPlayerLevel = 98;
+				requiredExperience = 480000;
 				return true;
 			}
 			return false;
@@ -61332,13 +61351,18 @@ catch (Exception exLog)
 	private static bool TryGetV25Job14MartialMpCost(int skillPid, int learnedLevel, out int mpCost)
 	{
 		mpCost = 0;
-		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404 && skillPid != 7000405))
+		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404 && skillPid != 7000405 && skillPid != 7000406))
 		{
 			return false;
 		}
 		if (skillPid == 7000405)
 		{
 			mpCost = new int[3] { 70, 90, 110 }[learnedLevel - 1];
+			return true;
+		}
+		if (skillPid == 7000406)
+		{
+			mpCost = new int[3] { 115, 118, 122 }[learnedLevel - 1];
 			return true;
 		}
 		if (skillPid == 7000404)
@@ -75281,12 +75305,12 @@ catch (Exception exLog)
 
 	private static bool UsesV25Job14CombatWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406);
 	}
 
 	private static bool UsesV25Job14EffectWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406);
 	}
 
 	// V25 does not accept the legacy outer 0x000A used by V24 for an accepted

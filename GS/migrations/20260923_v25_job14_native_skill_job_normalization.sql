@@ -1,0 +1,83 @@
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @marker nvarchar(64) = N'V25_JOB14_NATIVE_SKILL_JOB_20260923';
+DECLARE @expected TABLE (pid int NOT NULL PRIMARY KEY);
+
+INSERT @expected (pid)
+VALUES
+    (7000101),(7000102),(7000103),(7000104),(7000105),
+    (7000401),(7000402),(7000403),(7000404),(7000405),(7000406),(7000407),
+    (7000501),(7000502),(7000601),(7000602),
+    (7004101),(7004102),(7004201),(7004202),(7004301),(7004302),
+    (7004401),(7004402),(7004501),(7004502),
+    (7006101),(7006102),(7006201),(7006202);
+
+IF (SELECT COUNT(*) FROM dbo.TBL_XWWL_KONGFU k JOIN @expected e ON e.pid = k.FLD_PID) <> 30
+BEGIN
+    ROLLBACK TRANSACTION;
+    RAISERROR(N'Expected exactly 30 native V25 Job14 skill rows; no row was changed.', 16, 1);
+    RETURN;
+END;
+
+IF EXISTS
+(
+    SELECT 1
+    FROM dbo.TBL_XWWL_KONGFU k
+    JOIN @expected e ON e.pid = k.FLD_PID
+    WHERE k.FLD_JOB NOT IN (4, 14)
+)
+BEGIN
+    ROLLBACK TRANSACTION;
+    RAISERROR(N'A native V25 Job14 skill row has an unexpected FLD_JOB; no row was changed.', 16, 1);
+    RETURN;
+END;
+
+IF OBJECT_ID(N'dbo.V25_JOB14_SKILL_JOB_BACKUP_20260923', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.V25_JOB14_SKILL_JOB_BACKUP_20260923
+    (
+        FLD_PID int NOT NULL,
+        old_job int NOT NULL,
+        marker nvarchar(64) NOT NULL,
+        backed_up_at datetime2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT PK_V25_JOB14_SKILL_JOB_BACKUP_20260923 PRIMARY KEY (FLD_PID, marker)
+    );
+END;
+
+INSERT dbo.V25_JOB14_SKILL_JOB_BACKUP_20260923 (FLD_PID, old_job, marker)
+SELECT k.FLD_PID, k.FLD_JOB, @marker
+FROM dbo.TBL_XWWL_KONGFU k
+JOIN @expected e ON e.pid = k.FLD_PID
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.V25_JOB14_SKILL_JOB_BACKUP_20260923 b
+    WHERE b.FLD_PID = k.FLD_PID AND b.marker = @marker
+);
+
+UPDATE k
+SET FLD_JOB = 14
+FROM dbo.TBL_XWWL_KONGFU k
+JOIN @expected e ON e.pid = k.FLD_PID
+WHERE k.FLD_JOB = 4;
+
+IF EXISTS
+(
+    SELECT 1
+    FROM dbo.TBL_XWWL_KONGFU k
+    JOIN @expected e ON e.pid = k.FLD_PID
+    WHERE k.FLD_JOB <> 14
+)
+BEGIN
+    ROLLBACK TRANSACTION;
+    RAISERROR(N'Native V25 Job14 skill normalization did not converge to FLD_JOB=14.', 16, 1);
+    RETURN;
+END;
+
+COMMIT TRANSACTION;
+
+SELECT k.FLD_PID, k.FLD_NAME, k.FLD_JOB, k.FLD_武功类型, k.FLD_INDEX, k.FLD_JOBLEVEL
+FROM dbo.TBL_XWWL_KONGFU k
+JOIN @expected e ON e.pid = k.FLD_PID
+ORDER BY k.FLD_PID;

@@ -37,8 +37,11 @@ không thay đổi kích thước `0x0093`, `0x0071` hay `0x007C` một cách su
   case `0x0090`, trước/sau unlock, trước/sau gửi `0x0091`.
 - Reset đầy đủ `NPC_DangThaoTac`, `IDThaoTac`, `KieuThaoTac`,
   `TrangDieuKhien`, `KieuHanhDongHienTai` sau khi đóng.
-- Phân loại `0x3073` theo payload đã đối chiếu: chỉ payload world-ready mới
-  gọi `SendV25WorldReady()`; payload có PID post-BUY thì bỏ qua cặp `003C/00E0`.
+- Phân loại `0x3073` theo payload đã đối chiếu để tách world-entry khỏi
+  post-BUY. **Đính chính 19/09/2026:** cả hai context đều không được làm GS tự
+  phát `003C/00E0`. Với world-entry, chính client phát `0x003C` rồi `0x00E0`;
+  GS trả `0x003D` qua handler `0x003C` hiện hữu. Payload post-BUY tiếp tục chỉ
+  được phân loại và không kích hoạt handshake world-entry.
 - Không đổi protocol V24, DB schema, stored procedure hoặc serializer item V24.
 
 ## Bằng chứng runtime thành công

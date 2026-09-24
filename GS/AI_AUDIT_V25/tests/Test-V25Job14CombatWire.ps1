@@ -53,7 +53,8 @@ Assert-Equal 1 ([regex]::Matches($playersSource, 'BuildV25C0Frame\(0x000A, legac
 Assert-Equal 7 ([regex]::Matches($playersSource, 'SendV25Job14CombatEffect\(').Count) 'effect-helper-overloads-and-single-plus-area-confirmation-call-sites'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skill=0 trace before applying HP/death').Count) 'basic-confirmation-call-site-documented'
 Assert-Equal 2 ([regex]::Matches($playersSource, 'SendAttackResultWire\(Play,').Count) 'both-single-target-build-branches-use-dialect-router'
-Assert-Equal 1 ([regex]::Matches($playersSource, 'UsesV25Job14CombatWire\(Players play, int skillPid\)\s*\{\s*return IsV25Job14Session\(play\) && \(skillPid == 0 \|\| skillPid == 7000101 \|\| skillPid == 7000102 \|\| skillPid == 7000103 \|\| skillPid == 7000104 \|\| skillPid == 7000105 \|\| skillPid == 7000401 \|\| skillPid == 7000402 \|\| skillPid == 7000403 \|\| skillPid == 7000404 \|\| skillPid == 7000405 \|\| skillPid == 7000406 \|\| skillPid == 7000407 \|\| skillPid == 7000501 \|\| skillPid == 7000502\);').Count) 'basic-and-native-attacks-use-c0-inner-000a'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'UsesV25Job14CombatWire\(Players play, int skillPid\)[\s\S]{0,700}?V25Job14AscensionSkillPolicy\.IsAscensionSkill\(skillPid\)').Count) 'basic-native-and-ascension-attacks-use-c0-inner-000a'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'UsesV25Job14EffectWire\(Players play, int skillPid\)[\s\S]{0,700}?V25Job14AscensionSkillPolicy\.IsAscensionSkill\(skillPid\)').Count) 'native-ascension-effects-use-0561'
 Assert-Equal 0 ([regex]::Matches($playersSource, 'phase=000A_suppress').Count) 'basic-attack-c0-inner-000a-not-suppressed'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'UsesV25Job14EffectWire\(this, attack\.').Count) 'basic-and-native-effects-use-confirmation-path'
 

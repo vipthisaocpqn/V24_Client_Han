@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $testRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $gsRoot = Resolve-Path -LiteralPath (Join-Path $testRoot '..\..')
 $policyPath = Join-Path $gsRoot 'RxjhServer\V25Job14AreaSkillPolicy.cs'
+$ascensionPolicyPath = Join-Path $gsRoot 'RxjhServer\V25Job14AscensionSkillPolicy.cs'
 $playersPath = Join-Path $gsRoot 'RxjhServer\Players.cs'
 $migration0102Path = Join-Path $gsRoot 'migrations\20260921_v25_job14_skill_7000102.sql'
 $migration0104Path = Join-Path $gsRoot 'migrations\20260922_v25_job14_skill_7000104.sql'
@@ -16,15 +17,16 @@ $skill0407ContractPath = Join-Path $testRoot 'data\v25_job14_skill_7000407_contr
 $correctionPath = Join-Path $gsRoot 'migrations\20260922_v25_job14_aoe_7000102_7000104.sql'
 $rollbackPath = Join-Path $gsRoot 'migrations\20260922_v25_job14_aoe_7000102_7000104_rollback.sql'
 
-foreach ($requiredPath in $policyPath, $playersPath, $migration0102Path, $migration0104Path, $migration0401Path, $migration0402Path, $migration0404Path, $skill0405ContractPath, $skill0406ContractPath, $skill0407ContractPath, $correctionPath, $rollbackPath) {
+foreach ($requiredPath in $policyPath, $ascensionPolicyPath, $playersPath, $migration0102Path, $migration0104Path, $migration0401Path, $migration0402Path, $migration0404Path, $skill0405ContractPath, $skill0406ContractPath, $skill0407ContractPath, $correctionPath, $rollbackPath) {
     if (-not (Test-Path -LiteralPath $requiredPath)) {
         throw "Missing required file: $requiredPath"
     }
 }
 
+$ascensionPolicySource = Get-Content -LiteralPath $ascensionPolicyPath -Raw
 $policySource = Get-Content -LiteralPath $policyPath -Raw
-$policySource = $policySource -replace 'namespace RxjhServer;', "namespace RxjhServer {"
-$policySource += "`r`n}"
+$policySource = ($ascensionPolicySource + "`r`n" + $policySource) -replace 'namespace RxjhServer;', ''
+$policySource = "namespace RxjhServer {`r`n" + $policySource + "`r`n}"
 Add-Type -TypeDefinition $policySource -Language CSharp
 
 function Assert-Equal {
@@ -48,10 +50,17 @@ Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000405)) 
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000406)) '7000406-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000407)) '7000407-is-area'
 Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000502)) '7000502-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000601)) '7000601-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000602)) '7000602-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7004102)) '7004102-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7004202)) '7004202-is-area'
+Assert-Equal $true ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7006202)) '7006202-is-area'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000101)) '7000101-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000103)) '7000103-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000403)) '7000403-remains-single-target'
 Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7000501)) '7000501-remains-single-target'
+Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7004101)) '7004101-remains-single-target'
+Assert-Equal $false ([RxjhServer.V25Job14AreaSkillPolicy]::IsAreaSkill(7006201)) '7006201-remains-single-target'
 
 foreach ($skillPid in 7000102, 7000104, 7000401, 7000402, 7000404, 7000405, 7000406) {
     Assert-Equal 3 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, 1, 1)) "$skillPid-level1-three-targets"
@@ -64,6 +73,14 @@ Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000407
 Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000502, 1, 1)) '7000502-level1-four-targets'
 Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000502, 2, 1)) '7000502-level2-four-targets'
 Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000502, 3, 1)) '7000502-level3-five-targets'
+foreach ($skillPid in 7000601, 7000602) {
+    foreach ($skillLevel in 1..7) {
+        Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount($skillPid, $skillLevel, 1)) "$skillPid-level$skillLevel-five-targets"
+    }
+}
+Assert-Equal 3 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7004102, 1, 1)) '7004102-three-targets'
+Assert-Equal 4 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7004202, 1, 1)) '7004202-four-targets'
+Assert-Equal 5 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7006202, 1, 1)) '7006202-five-targets'
 Assert-Equal 7 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000103, 3, 7)) 'non-area-keeps-database-fallback'
 
 $playersSource = Get-Content -LiteralPath $playersPath -Raw

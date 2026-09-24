@@ -13,8 +13,8 @@ function Get-Snapshot {
     $procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^(Launcher|YGOnline|YBOnline|Yulgang_LowCPU|Game|Client)(\.exe)?$' } |
         ForEach-Object {
-            $pid = [int]$_.ProcessId
-            $connections = @(Get-NetTCPConnection -OwningProcess $pid -ErrorAction SilentlyContinue |
+            $processId = [int]$_.ProcessId
+            $connections = @(Get-NetTCPConnection -OwningProcess $processId -ErrorAction SilentlyContinue |
                 Select-Object LocalAddress,LocalPort,RemoteAddress,RemotePort,State)
             [ordered]@{
                 pid = $pid

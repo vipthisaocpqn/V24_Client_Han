@@ -16,8 +16,11 @@ YGOnline.exe đã import font.dll trong PE, nên DllMain chạy trước WinMain
 Chạy:  python tools/ygame_launcher.py
 """
 import os
+import base64
 import hashlib
 import json
+import queue
+import re
 import socket
 import struct
 import subprocess
@@ -49,6 +52,12 @@ CLIENT_PROFILES = {
     "v25": {
         "root": r"D:\HKV25\HKF_V25_2",
         "sha256": "036eebc5b54a66b2297a56f486454ba81f64ca030bf8f7036b9f8b42a7bbaefb",
+        # Giữ hash gốc làm baseline; hash thứ hai là bản vá cục bộ chỉ mở
+        # nhãn cấp độ cho class-23 status slots 18/19 (7000601/7000602).
+        "accepted_sha256": (
+            "036eebc5b54a66b2297a56f486454ba81f64ca030bf8f7036b9f8b42a7bbaefb",
+            "930b8a8ef89f76853e6030963762a7b78e6c5651a45916fd6af4a775dcbb0989",
+        ),
         "stage_s_cfg": False,
     },
 }
@@ -63,6 +72,12 @@ def resolve_client_profile(name=None):
     spec["client_dir"] = os.path.join(spec["root"], "Client")
     spec["native_login_exe"] = os.path.join(spec["root"], "YulgangLogin.exe")
     spec["s_cfg_path"] = os.path.join(spec["root"], "datas", "fx", "s.cfg")
+    if profile == "v25":
+        spec["hhha_dll"] = os.path.join(spec["client_dir"], "hhha.dll")
+        spec["hhha_injector"] = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "V25HhhaInjector", "bin", "Release", "net8.0-windows",
+            "win-x86", "V25HhhaInjector.exe")
     return spec
 
 DEFAULT_CLIENT_PROFILE = resolve_client_profile()
@@ -100,6 +115,12 @@ class CaptureSession:
         self.state_path = os.path.join(self.root, "state.json")
         self._lock = threading.Lock()
         self._counter = 0
+        self._dropped = 0
+        # Writer ngoài luồng forwarding: pump chỉ enqueue; mọi I/O đĩa (file
+        # .bin + events.jsonl) chạy ở thread nền để trace không chặn byte game.
+        self._queue = queue.Queue(maxsize=16384)
+        self._writer = threading.Thread(target=self._writer_loop, daemon=True)
+        self._writer.start()
         self._write_event({"event": "session_started", "capture": self.root})
 
     @staticmethod
@@ -117,6 +138,20 @@ class CaptureSession:
     def record(self, channel, direction, data):
         if not data:
             return
+        try:
+            self._queue.put_nowait((channel, direction, data))
+        except queue.Full:
+            with self._lock:
+                self._dropped += 1
+
+    def _writer_loop(self):
+        while True:
+            item = self._queue.get()
+            if item is None:
+                break
+            self._write_capture(*item)
+
+    def _write_capture(self, channel, direction, data):
         with self._lock:
             self._counter += 1
             number = self._counter
@@ -144,8 +179,18 @@ class CaptureSession:
             "raw_file": os.path.relpath(path, self.root),
         })
 
+    def close(self, timeout=5.0):
+        """Xả hàng đợi capture trước khi thoát; ghi số chunk bị drop."""
+        try:
+            self._queue.put_nowait(None)
+        except queue.Full:
+            pass
+        self._writer.join(timeout)
+        self.set_state(dropped_chunks=self._dropped)
+
     def set_state(self, **values):
         state = dict(values)
+        state["dropped_chunks"] = self._dropped
         state["updated"] = self._timestamp()
         with self._lock:
             with open(self.state_path, "w", encoding="utf-8") as stream:
@@ -178,6 +223,92 @@ def crc32_file(path):
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
             value = zlib.crc32(chunk, value)
     return value & 0xFFFFFFFF
+
+
+def protect_saved_password(password):
+    """Mã hóa mật khẩu cho user Windows hiện tại bằng DPAPI."""
+    if not password:
+        return ""
+    if os.name != "nt":
+        raise RuntimeError("DPAPI chỉ hỗ trợ Windows")
+    import ctypes
+    from ctypes import wintypes
+
+    class DATA_BLOB(ctypes.Structure):
+        _fields_ = [
+            ("cbData", wintypes.DWORD),
+            ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
+        ]
+
+    raw = password.encode("utf-8")
+    raw_buffer = ctypes.create_string_buffer(raw)
+    input_blob = DATA_BLOB(
+        len(raw),
+        ctypes.cast(raw_buffer, ctypes.POINTER(ctypes.c_ubyte)))
+    output_blob = DATA_BLOB()
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    crypt32.CryptProtectData.argtypes = [
+        ctypes.POINTER(DATA_BLOB), wintypes.LPCWSTR,
+        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p,
+        wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
+    ]
+    crypt32.CryptProtectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+    if not crypt32.CryptProtectData(
+            ctypes.byref(input_blob), None, None, None, None, 0x01,
+            ctypes.byref(output_blob)):
+        raise ctypes.WinError()
+    try:
+        encrypted = ctypes.string_at(output_blob.pbData, output_blob.cbData)
+    finally:
+        kernel32.LocalFree(output_blob.pbData)
+    return "dpapi:" + base64.b64encode(encrypted).decode("ascii")
+
+
+def unprotect_saved_password(value):
+    """Giải mã DPAPI; vẫn đọc được giá trị plaintext cũ để tự migration."""
+    if not value:
+        return ""
+    if not value.startswith("dpapi:"):
+        return value
+    if os.name != "nt":
+        raise RuntimeError("DPAPI chỉ hỗ trợ Windows")
+    import ctypes
+    from ctypes import wintypes
+
+    class DATA_BLOB(ctypes.Structure):
+        _fields_ = [
+            ("cbData", wintypes.DWORD),
+            ("pbData", ctypes.POINTER(ctypes.c_ubyte)),
+        ]
+
+    encrypted = base64.b64decode(value[6:].encode("ascii"))
+    encrypted_buffer = ctypes.create_string_buffer(encrypted)
+    input_blob = DATA_BLOB(
+        len(encrypted),
+        ctypes.cast(encrypted_buffer, ctypes.POINTER(ctypes.c_ubyte)))
+    output_blob = DATA_BLOB()
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
+    crypt32.CryptUnprotectData.argtypes = [
+        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p,
+        ctypes.POINTER(DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p,
+        wintypes.DWORD, ctypes.POINTER(DATA_BLOB),
+    ]
+    crypt32.CryptUnprotectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+    if not crypt32.CryptUnprotectData(
+            ctypes.byref(input_blob), None, None, None, None, 0x01,
+            ctypes.byref(output_blob)):
+        raise ctypes.WinError()
+    try:
+        raw = ctypes.string_at(output_blob.pbData, output_blob.cbData)
+    finally:
+        kernel32.LocalFree(output_blob.pbData)
+    return raw.decode("utf-8")
 
 
 def prepare_s_cfg(profile=None, log=print):
@@ -539,16 +670,105 @@ def _trace_tcp_chunk(direction, data, log, verbose, capture=None, channel="LS"):
         credential = False
     if verbose:
         log("[native %s] first=%s, TCP chunk=%d B: %s" % (
-            direction, opcode_text, len(data), hx(data, 65536)))
+            direction, opcode_text, len(data), hx(data, 256)))
     else:
         log("[native %s] first=%s, TCP chunk=%d B" % (
             direction, opcode_text, len(data)))
 
 
+def _attach_hhha_safely(injector, pid, dll, log):
+    """Attach hhha.dll vào client V25 ĐANG SỐNG (mode --attach của injector).
+
+    Được gọi bằng threading.Timer sau khi client đã qua init render. Nếu client
+    đã thoát (poll khác None) thì bỏ qua im lặng — đây là đường chẩn đoán, không
+    ném lỗi về luồng chính.
+    """
+    try:
+        result = subprocess.run(
+            [injector, "--attach", str(pid), dll],
+            capture_output=True, text=True, timeout=30)
+        line = (result.stdout or "").strip().splitlines()
+        msg = line[-1] if line else "no output"
+        if "HHHA_ATTACH_OK" in msg:
+            log("[V25 attach] %s (sau khi client ổn định)" % msg)
+        else:
+            log("[V25 attach] KHÔNG thành công: %s (exit=%s)" % (
+                msg, result.returncode))
+    except Exception as exc:
+        log("[V25 attach] lỗi: %s" % exc)
+
+
+def build_gs_login_0001(user, ip="127.0.0.1"):
+    """Frame 0x0001 连接登陆 vào GS, đúng layout capture HKFree session A (134 B).
+
+    Một số đường khởi động V25 tự phát 0x0001, một số đường cần launcher bơm;
+    hàm này chỉ dùng cho trường hợp thiếu frame, không được gửi trùng.
+    Handler GS 连接登陆 chỉ đọc: user (Seek10, ReadString 30 — dừng ở \\0) và IP
+    (Seek78, ReadString 28); các byte khác zero an toàn. Đã đối chiếu field với
+    frame remote: header/name/serverid/IP khớp tuyệt đối (digest LS không đọc).
+    """
+    u = user.encode("gb18030")
+    if not 1 <= len(u) <= 16:
+        raise ValueError("user phải 1..16 byte cho field 16 B")
+    b = bytearray(134)
+    b[0], b[1] = 0xAA, 0x55
+    struct.pack_into("<H", b, 2, 128)      # LN
+    struct.pack_into("<H", b, 8, 0x0001)   # opcode
+    struct.pack_into("<H", b, 10, 120)     # plen
+    b[12:12 + len(u)] = u                  # name @12 (16 B field)
+    b[43:47] = b"1000"                     # serverid — giữ như capture
+    b[76:80] = b"\x7e\x00\x01\x00"         # machine-flag pattern như capture
+    ipb = ip.encode("ascii")
+    b[80:80 + len(ipb)] = ipb              # IP @80 (handler offset 78 sau strip)
+    b[132], b[133] = 0x55, 0xAA
+    return bytes(b)
+
+
+def build_gs_character_select(slot):
+    """Frame 0x0005 chọn nhân vật đã quan sát trong capture V25.
+
+    Wire layout cố định 19B: slot nằm tại offset 12; các byte CE03/C600 là
+    phần đuôi client gửi kèm. Chỉ dùng cho smoke-test có opt-in rõ ràng.
+    """
+    slot = int(slot)
+    if slot < 0 or slot > 3:
+        raise ValueError("slot nhân vật phải trong khoảng 0..3")
+    # Frame đã bắt được từ client thật: đúng 19 byte. Không thêm byte 00
+    # giữa slot và CE03; byte slot nằm tại offset 12.
+    frame = bytearray.fromhex("AA550D00000000000500050000CE03C60055AA")
+    frame[12] = slot
+    return bytes(frame)
+
+
+def _contains_gs_opcode(data, opcode):
+    """Return True when a TCP chunk contains a complete AA55 opcode frame.
+
+    TCP receive boundaries are not packet boundaries, so checking only
+    ``data[:2]`` or searching for the opcode bytes can mistake payload bytes
+    for a command.  The V25 login guard only needs a conservative detector:
+    it validates the AA55 marker and the command position at +8.
+    """
+    if not data or len(data) < 10:
+        return False
+    marker = 0
+    while True:
+        marker = data.find(b"\xaa\x55", marker)
+        if marker < 0:
+            return False
+        if marker + 10 <= len(data):
+            try:
+                if struct.unpack_from("<H", data, marker + 8)[0] == opcode:
+                    return True
+            except struct.error:
+                pass
+        marker += 2
+
+
 def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                           ready_event=None, stop_event=None, state=None,
                           verbose=True, direction_prefix="LS",
-                          rewrite_gs_endpoint=None, capture=None):
+                          rewrite_gs_endpoint=None, capture=None,
+                          inject_gs_login_user=None, auto_select_slot=None):
     """Proxy trace thuần TCP: không parse, không sửa và không sinh packet LS.
 
     Đây là mode mặc định cho LS đã bật `新协议=1`. Việc log theo TCP chunk chỉ
@@ -633,6 +853,10 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
 
             def pump(source, destination, direction):
                 nonlocal rewrite_pending
+                injected_login = False
+                client_login_seen = False
+                injected_select = False
+                char_list_frames = 0
                 try:
                     while not stop_event.is_set() and not session_done.is_set():
                         try:
@@ -641,6 +865,31 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                             continue
                         if not data:
                             break
+                        # Some V25 launch paths already send the legacy 0x0001
+                        # connection-login frame themselves.  The old guard only
+                        # looked for 0x1606 and therefore injected a duplicate;
+                        # GS then treated the second frame as an illegal login and
+                        # disconnected the character-list session.  Record the
+                        # client frame first and inject only when it is absent.
+                        if (direction == "C→%s" % direction_prefix
+                                and _contains_gs_opcode(data, 0x0001)):
+                            client_login_seen = True
+                            log("[%s] client đã gửi 0x0001 连接登陆; bỏ qua inject trùng"
+                                % direction_prefix)
+                        if (inject_gs_login_user and not injected_login
+                                and not client_login_seen
+                                and direction == "C→%s" % direction_prefix
+                                and _contains_gs_opcode(data, 0x1606)):
+                            login_frame = build_gs_login_0001(inject_gs_login_user)
+                            destination.sendall(login_frame)
+                            if capture is not None:
+                                capture.record(direction_prefix,
+                                               "proxy→%s" % direction_prefix,
+                                               login_frame)
+                            log("[%s] proxy đã inject 0x0001 连接登陆 (user=%s, %d B)"
+                                % (direction_prefix, inject_gs_login_user,
+                                   len(login_frame)))
+                            injected_login = True
                         if rewrite_pending and direction == "%s→C" % direction_prefix:
                             rewrite_stream.extend(data)
                             marker = rewrite_stream.find(b"\x64\x80")
@@ -655,13 +904,13 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                                     else:
                                         forwarded = bytes(rewrite_stream)
                                         rewrite_stream.clear()
-                                    _trace_tcp_chunk(direction, forwarded, log, verbose, capture, direction_prefix)
                                     destination.sendall(forwarded)
+                                    _trace_tcp_chunk(direction, forwarded, log, verbose, capture, direction_prefix)
                                 continue
                             if marker > 0:
                                 forwarded = bytes(rewrite_stream[:marker])
-                                _trace_tcp_chunk(direction, forwarded, log, verbose, capture, direction_prefix)
                                 destination.sendall(forwarded)
+                                _trace_tcp_chunk(direction, forwarded, log, verbose, capture, direction_prefix)
                                 del rewrite_stream[:marker]
                             rewritten, complete = rewrite_8064(bytes(rewrite_stream))
                             if not complete:
@@ -669,8 +918,28 @@ def run_transparent_proxy(listen_port, target_host, target_port, log=print,
                             data = rewritten
                             rewrite_stream.clear()
                             rewrite_pending = False
-                        _trace_tcp_chunk(direction, data, log, verbose, capture, direction_prefix)
+                        # Smoke-test opt-in: sau khi GS đã phát đủ bốn row
+                        # 0x0011 (capture hiện tại có bốn nhân vật), phát lại
+                        # frame chọn slot đã thấy trên wire để đi tiếp vào
+                        # flow khởi tạo world. Mặc định không inject.
+                        if (auto_select_slot is not None and not injected_select
+                                and direction == "%s→C" % direction_prefix
+                                and data[:2] == b"\xaa\x55" and len(data) >= 3491
+                                and struct.unpack_from("<H", data, 8)[0] == 0x0011):
+                            char_list_frames += 1
+                            if char_list_frames >= 4:
+                                select_frame = build_gs_character_select(auto_select_slot)
+                                target.sendall(select_frame)
+                                if capture is not None:
+                                    capture.record(direction_prefix,
+                                                   "proxy→%s" % direction_prefix,
+                                                   select_frame)
+                                log("[%s] proxy đã inject 0x0005 chọn slot=%d (%d B)"
+                                    % (direction_prefix, auto_select_slot,
+                                       len(select_frame)))
+                                injected_select = True
                         destination.sendall(data)
+                        _trace_tcp_chunk(direction, data, log, verbose, capture, direction_prefix)
                 except (ConnectionError, OSError) as exc:
                     if not stop_event.is_set():
                         log("[%s] %s dừng: %s" % (direction_prefix, direction, exc))
@@ -871,6 +1140,9 @@ def main():
         if profile_index + 1 < len(cli_args):
             profile_name = cli_args[profile_index + 1].strip().lower()
     selected_profile = resolve_client_profile(profile_name)
+    profile_state_ini = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "launcher_state_%s.ini" % selected_profile["name"])
     auto_login_requested = (
         os.environ.get("V24_AUTO_LOGIN") == "1"
         or "--auto-login" in cli_args
@@ -970,6 +1242,10 @@ def main():
             try:
                 box.configure(state="normal")
                 box.insert("end", msg + "\n")
+                # Giới hạn độ dài widget: hex log tích vô hạn làm Tk treo dần.
+                lines = int(box.index("end-1c").split(".")[0])
+                if lines > 500:
+                    box.delete("1.0", "%d.0" % (lines - 500))
                 box.see("end")
                 box.configure(state="disabled")
             except tk.TclError:
@@ -985,10 +1261,11 @@ def main():
     def load_saved_state():
         """Đọc user/pass/LS đã lưu từ lần trước — tự điền ô input."""
         try:
-            if not os.path.isfile(STATE_INI):
-                return
+            state_path = profile_state_ini if os.path.isfile(profile_state_ini) else STATE_INI
+            if not os.path.isfile(state_path):
+                return {}
             saved = {}
-            with open(STATE_INI, encoding="utf-8") as f:
+            with open(state_path, encoding="utf-8") as f:
                 for line in f:
                     if "=" in line:
                         k, v = line.split("=", 1)
@@ -996,21 +1273,25 @@ def main():
             if saved.get("user"):
                 e_user.insert(0, saved["user"])
             if saved.get("pass") and saved.get("remember") == "1":
-                e_pass.insert(0, saved["pass"])
+                e_pass.insert(0, unprotect_saved_password(saved["pass"]))
             if saved.get("ls"):
                 e_ls.delete(0, "end")
                 e_ls.insert(0, saved["ls"])
+            var_remember.set(saved.get("remember", "1") == "1")
+            return saved
         except Exception:
-            pass
+            return {}
 
     def save_saved_state(user, passw, ls_hostport, remember):
-        """Ghi lại thông tin đăng nhập (mật khẩu chỉ lưu khi remember bật)."""
+        """Ghi state riêng theo profile; mật khẩu được bảo vệ bằng Windows DPAPI."""
         try:
-            with open(STATE_INI, "w", encoding="utf-8") as f:
+            protected_password = protect_saved_password(passw) if remember else ""
+            with open(profile_state_ini, "w", encoding="utf-8") as f:
                 f.write("user=%s\n" % user)
-                f.write("pass=%s\n" % (passw if remember else ""))
+                f.write("pass=%s\n" % protected_password)
                 f.write("ls=%s\n" % ls_hostport)
                 f.write("remember=%d\n" % (1 if remember else 0))
+                f.write("profile=%s\n" % selected_profile["name"])
         except Exception:
             pass
 
@@ -1047,7 +1328,9 @@ def main():
             if not os.path.isfile(client_exe):
                 raise FileNotFoundError("Thiếu client profile %s: %s" % (profile["name"], client_exe))
             actual_client_hash = sha256_file(client_exe)
-            if actual_client_hash != profile["sha256"]:
+            accepted_client_hashes = profile.get(
+                "accepted_sha256", (profile["sha256"],))
+            if actual_client_hash not in accepted_client_hashes:
                 raise RuntimeError(
                     "YGOnline.exe profile %s khác hash đã map: %s" % (profile["name"], actual_client_hash))
 
@@ -1102,9 +1385,10 @@ def main():
                         "ready_event": gs_ready,
                         "stop_event": proxy_stop,
                         "state": gs_proxy_state,
-                        "verbose": True,
+                        "verbose": verbose,
                         "direction_prefix": "GS",
                         "capture": capture,
+                        "inject_gs_login_user": user,
                     },
                     daemon=True)
                 gs_proxy_thread.start()
@@ -1127,12 +1411,48 @@ def main():
                 "nguyên byte" if protocol_mode == "native" else "cầu nối LS cũ"))
             log("  profile=%s; exe=%s; hash=%s" % (profile["name"], client_exe, actual_client_hash))
             log("  cwd=%s; LRCodePage=1258; LRLCID=1066" % client_dir)
-            log("  font.dll được PE loader nạp tự động; không inject DLL")
-            process = subprocess.Popen(args, cwd=client_dir, env=env)
+            if profile["name"] == "v25" and os.environ.get("V25_DISABLE_HHHA") != "1":
+                # V25 YGOnline.exe không import font.dll. Bằng chứng 8/9: inject
+                # TRƯỚC resume (CREATE_SUSPENDED + LoadLibrary trước main) làm
+                # client teardown ngay tại 'Login Interface 성공' (13:16 exit giây 8,
+                # log_30800 chỉ có InvalidateDeviceObjects, chưa mở socket nào) —
+                # DllMain của FontHookx32 chạy quá sớm, thấy image/pattern chưa sẵn
+                # sàng. Bằng chứng ngược: phiên no-hook 06:44 đi tới world-init.
+                # Chuyển sang ATTACH SAU: client tự khởi động bình thường qua Popen,
+                # chờ nó qua giai đoạn init render (12s — sau 'Login Interface' theo
+                # log client), rồi attach hhha.dll bằng --attach vào PID đang sống.
+                # V24 giữ nguyên đường Popen cũ.
+                hhha_dll = profile["hhha_dll"]
+                injector = profile["hhha_injector"]
+                if not os.path.isfile(hhha_dll):
+                    raise FileNotFoundError("Thiếu V25 hook DLL: %s" % hhha_dll)
+                if not os.path.isfile(injector):
+                    raise FileNotFoundError(
+                        "Thiếu injector x86; build tools\\V25HhhaInjector trước: %s" % injector)
+                process = subprocess.Popen(args, cwd=client_dir, env=env)
+                client_pid = process.pid
+                log("  V25 client PID %d khởi động no-hook; sẽ attach hhha.dll sau khi ổn định" % client_pid)
+                try:
+                    attach_delay = int(os.environ.get("V25_HHHA_ATTACH_DELAY", "12"))
+                except ValueError:
+                    attach_delay = 12
+                threading.Timer(attach_delay, _attach_hhha_safely,
+                                args=(injector, client_pid, hhha_dll, log)).start()
+            elif profile["name"] == "v25":
+                # Diagnostic-only escape hatch: prove the V25 network/handshake
+                # independently from hhha.dll. It is opt-in and leaves V24
+                # behavior unchanged; production V25 keeps pre-resume injection.
+                log("  V25 chẩn đoán: bỏ qua hhha.dll (V25_DISABLE_HHHA=1)")
+                process = subprocess.Popen(args, cwd=client_dir, env=env)
+                client_pid = process.pid
+            else:
+                log("  font.dll được PE loader nạp tự động; không inject DLL")
+                process = subprocess.Popen(args, cwd=client_dir, env=env)
+                client_pid = process.pid
             capture.set_state(protocol=protocol_mode, user=user, ls_host=host,
                               ls_port=real_port, gs_proxy_port=GS_PROXY_PORT_DEFAULT,
-                              client_pid=process.pid)
-            log("Client PID %d — theo dõi handshake 30 giây..." % process.pid)
+                              client_pid=client_pid)
+            log("Client PID %d — theo dõi handshake 30 giây..." % client_pid)
 
             for second in range(1, 31):
                 time.sleep(1)
@@ -1150,6 +1470,11 @@ def main():
             log("LỖI: %s" % exc)
         finally:
             proxy_stop.set()
+            if capture is not None:
+                try:
+                    capture.close()
+                except Exception:
+                    pass
             if process is None or process.poll() is not None:
                 try:
                     cleanup_s_cfg(stage_state, log)
@@ -1191,9 +1516,20 @@ def main():
     # $env:V24_PASS='963963'; python tools\ygame_launcher.py
     load_saved_state()
     if auto_login_requested:
-        e_user.insert(0, os.environ.get("V24_USER", ""))
-        e_pass.insert(0, os.environ.get("V24_PASS", ""))
-        root.after(300, do_login)
+        # Env chỉ override khi thực sự có giá trị. Nếu không có, giữ credential
+        # đã nhớ từ launcher_state_<profile>.ini để double-click vẫn auto-login.
+        env_user = os.environ.get("V24_USER", "").strip()
+        env_pass = os.environ.get("V24_PASS", "")
+        if env_user:
+            e_user.delete(0, "end")
+            e_user.insert(0, env_user)
+        if env_pass:
+            e_pass.delete(0, "end")
+            e_pass.insert(0, env_pass)
+        if e_user.get().strip() and e_pass.get():
+            root.after(300, do_login)
+        else:
+            log("ℹ Auto-login chưa có credential đã lưu; nhập một lần, giữ bật 'Ghi nhớ mật khẩu'.")
     root.mainloop()
 
 

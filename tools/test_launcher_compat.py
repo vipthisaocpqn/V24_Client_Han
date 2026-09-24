@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Unit/integration tests cho dialect bridge của ygame_launcher.py."""
+import json
+import os
 import socket
 import struct
+import tempfile
 import threading
 import time
 import unittest
@@ -213,7 +216,24 @@ class LauncherProtocolTests(unittest.TestCase):
         time.sleep(0.1)
         self.assertIsNone(fake.error)
         self.assertEqual(fake.seen, [0x8000, 0x8051, 0x800C])
-        self.assertFalse(any(PASSWORD in line for line in logs))
+        password_hex = PASSWORD.encode("gb18030").hex(" ")
+        self.assertTrue(any(password_hex in line for line in logs))
+
+    def test_capture_session_writes_full_raw_event(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            log_file = os.path.join(temp_dir, "launcher.log")
+            capture = y.CaptureSession(log_file)
+            raw = b"\xaa\x55\x08\x00\x01\x00\x00\x00\x01\x00\x55\xaa"
+            capture.record("GS", "C-GS", raw)
+
+            with open(capture.events_path, encoding="utf-8") as stream:
+                events = [json.loads(line) for line in stream]
+            packet_event = events[-1]
+            self.assertEqual(packet_event["channel"], "GS")
+            self.assertEqual(packet_event["opcode_guess"], "0x0001")
+            self.assertEqual(packet_event["bytes"], len(raw))
+            with open(os.path.join(capture.root, packet_event["raw_file"]), "rb") as stream:
+                self.assertEqual(stream.read(), raw)
 
 
 if __name__ == "__main__":

@@ -45,7 +45,27 @@ Date: 2026-09-24
   `04E62AEDF4C8E4264C6162B329BA52DBE60420707F8A19AA321B07D66FA79AAC`.
   Runtime process was restarted and listens on 1991, 9001 and 9911.
 
-## Still required before declaring the UI defect closed
+## Correction 2026-09-24 (post-push audit) — stale suite updated
+
+A full re-run of all twelve `GS/AI_AUDIT_V25/tests/Test-V25*.ps1` suites after
+`d8298079` found **one stale suite**, not a product defect:
+
+- `Test-V25Job14NativeMartialCatalog.ps1` asserted that the fourteen-PID list
+  (`7000101..7000502`) appeared **three** times in `Players.cs`
+  (`native-catalog-and-both-wire-gates-contain-fourteen-client-skills`,
+  `expected=3 actual=1`).
+- Commit `d8298079` deliberately changed both wire gates to the version-based
+  dialect proven by report 75: `UsesV25CombatWire`/`UsesV25EffectWire` are now
+  `IsV25CombatSession(play) && skillPid >= 0`, so they no longer enumerate the
+  Job14 PIDs. `Test-V25Job14CombatWire.ps1` was updated in the same commit;
+  this suite was missed.
+- Fix: the assertion now keeps the real invariant — the native catalog gate
+  (`IsV25Job14NativeMartialSkill`) still owns all fourteen client skills, each
+  wire gate still resolves through `IsV25CombatSession(play) && skillPid >= 0`,
+  and neither wire gate may be re-gated by `Player_Job`.
+- Result: `Test-V25Job14NativeMartialCatalog.ps1` PASS, and all twelve suites
+  re-run green (see counts in the project memory checkpoint). No GS source,
+  DB, protocol, client or YBi byte changed by this correction.
 
 1. Relog the Job14 test character after this deployment.
 2. Confirm the two special icons show their existing rank (currently 7), not

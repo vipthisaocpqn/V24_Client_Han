@@ -63,7 +63,16 @@ $skill0407Contract = Get-Content -LiteralPath $skill0407ContractPath -Raw | Conv
 $skill0501Contract = Get-Content -LiteralPath $skill0501ContractPath -Raw | ConvertFrom-Json
 $skill0502Contract = Get-Content -LiteralPath $skill0502ContractPath -Raw | ConvertFrom-Json
 
-Assert-Equal 3 ([regex]::Matches($playersSource, 'skillPid == 7000101 \|\| skillPid == 7000102 \|\| skillPid == 7000103 \|\| skillPid == 7000104 \|\| skillPid == 7000105 \|\| skillPid == 7000401 \|\| skillPid == 7000402 \|\| skillPid == 7000403 \|\| skillPid == 7000404 \|\| skillPid == 7000405 \|\| skillPid == 7000406 \|\| skillPid == 7000407 \|\| skillPid == 7000501 \|\| skillPid == 7000502').Count) 'native-catalog-and-both-wire-gates-contain-fourteen-client-skills'
+# The V25 combat/effect dialect follows the client version, not the class
+# (report 75), so both wire gates are deliberately job-agnostic and no longer
+# enumerate the fourteen Job14 PIDs.  Keep asserting that the native catalog
+# gate still owns all fourteen client skills and that neither wire gate was
+# reverted to a job/per-PID gate.
+Assert-Equal 1 ([regex]::Matches($playersSource, 'private bool IsV25Job14NativeMartialSkill\(int skillPid\)[\s\S]{0,1500}?skillPid == 7000101 \|\| skillPid == 7000102 \|\| skillPid == 7000103 \|\| skillPid == 7000104 \|\| skillPid == 7000105 \|\| skillPid == 7000401 \|\| skillPid == 7000402 \|\| skillPid == 7000403 \|\| skillPid == 7000404 \|\| skillPid == 7000405 \|\| skillPid == 7000406 \|\| skillPid == 7000407 \|\| skillPid == 7000501 \|\| skillPid == 7000502').Count) 'native-catalog-gate-contains-fourteen-client-skills'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'UsesV25CombatWire\(Players play, int skillPid\)[\s\S]{0,180}?IsV25CombatSession\(play\) && skillPid >= 0;').Count) 'combat-wire-gate-uses-v25-client-dialect'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'UsesV25EffectWire\(Players play, int skillPid\)[\s\S]{0,180}?IsV25CombatSession\(play\) && skillPid >= 0;').Count) 'effect-wire-gate-uses-v25-client-dialect'
+Assert-Equal 0 ([regex]::Matches($playersSource, 'UsesV25CombatWire\(Players play, int skillPid\)[\s\S]{0,180}?Player_Job').Count) 'combat-wire-gate-is-not-job-gated'
+Assert-Equal 0 ([regex]::Matches($playersSource, 'UsesV25EffectWire\(Players play, int skillPid\)[\s\S]{0,180}?Player_Job').Count) 'effect-wire-gate-is-not-job-gated'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000103[\s\S]*?requiredPlayerLevel = 48;[\s\S]*?requiredExperience = 50000;[\s\S]*?requiredPlayerLevel = 56;[\s\S]*?requiredExperience = 115000;').Count) '7000103-exact-progression'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000103[\s\S]*?new int\[3\] \{ 22, 26, 31 \}').Count) '7000103-exact-mp-costs'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'skillPid == 7000104[\s\S]*?requiredPlayerLevel = 68;[\s\S]*?requiredExperience = 145000;[\s\S]*?requiredPlayerLevel = 76;[\s\S]*?requiredExperience = 220000;').Count) '7000104-exact-progression'

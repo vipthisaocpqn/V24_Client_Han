@@ -39,9 +39,7 @@ class LauncherProfileTests(unittest.TestCase):
     def test_v25_executable_hash_matches_baseline(self):
         p = launcher.resolve_client_profile("v25")
         actual = hashlib.sha256(Path(p["client_exe"]).read_bytes()).hexdigest()
-        accepted = p.get("accepted_sha256", (p["sha256"],))
-        self.assertIn(p["sha256"], accepted)
-        self.assertIn(actual, accepted)
+        self.assertEqual(actual, p["sha256"])
 
 
 if __name__ == "__main__":

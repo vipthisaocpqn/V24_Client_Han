@@ -121,6 +121,38 @@ public class PlayersBes : 气功属性
 		return false;
 	}
 
+	// The class-23 status table stores gameplay skills in their native catalog
+	// slots.  The V25 Job14 UI is the one exception: its rank labels for the
+	// 7000600 group are bound by the client to packet positions 20 and 21,
+	// while the authoritative skills remain in slots 3 and 6.  This is a
+	// presentation-only mapping for 0x006B; it neither changes FLD_INDEX nor
+	// changes the PID sent in a learn/use request.
+	private LoaiVoCong GetV25Job14StatusPresentationSkill(int statusSlot)
+	{
+		LoaiVoCong nativeSkill = VoCongMoi[3, statusSlot];
+		if (Player_Job != 14 || Client == null || !Client.LaV25)
+		{
+			return nativeSkill;
+		}
+		if (statusSlot == 3 && nativeSkill != null && nativeSkill.FLD_PID == 7000601 && VoCongMoi[3, 20] == null)
+		{
+			return null;
+		}
+		if (statusSlot == 6 && nativeSkill != null && nativeSkill.FLD_PID == 7000602 && VoCongMoi[3, 21] == null)
+		{
+			return null;
+		}
+		if (statusSlot == 20 && nativeSkill == null && VoCongMoi[3, 3] != null && VoCongMoi[3, 3].FLD_PID == 7000601)
+		{
+			return VoCongMoi[3, 3];
+		}
+		if (statusSlot == 21 && nativeSkill == null && VoCongMoi[3, 6] != null && VoCongMoi[3, 6].FLD_PID == 7000602)
+		{
+			return VoCongMoi[3, 6];
+		}
+		return nativeSkill;
+	}
+
 	// Job 14 shares the verified TBL_XWWL_SKILL rows of job 4.  Keep this
 	// diagnostic one-shot so frequent status recalculations do not add latency.
 	private int _v25Job14QigongLogOnce;
@@ -18140,7 +18172,9 @@ public class PlayersBes : 气功属性
 					}
 				}
 			}
-			Form1.WriteLine(7, "V25JOB14_SKILL_STATE|phase=status_build|qigongPoints=" + Player_Qigong_point + "|base=" + v25State + "|martialCount=" + v25MartialCount + "|ascensionCount=" + (NangCapKhiCongThangThien == null ? 0 : NangCapKhiCongThangThien.Count) + "|counterCount=" + (KhiCongPhanChe == null ? 0 : KhiCongPhanChe.Count) + "|counterPoints=" + FLD_DiemPhanKhangKhiCong + "|jobLevel=" + Player_Job_leve);
+			LoaiVoCong nativeSlot3 = VoCongMoi[3, 3];
+			LoaiVoCong nativeSlot6 = VoCongMoi[3, 6];
+			Form1.WriteLine(7, "V25JOB14_SKILL_STATE|phase=status_build|qigongPoints=" + Player_Qigong_point + "|base=" + v25State + "|martialCount=" + v25MartialCount + "|ascensionCount=" + (NangCapKhiCongThangThien == null ? 0 : NangCapKhiCongThangThien.Count) + "|nativeSlot3=" + (nativeSlot3 == null ? "empty" : nativeSlot3.FLD_PID + ":" + nativeSlot3.武功_等级) + "|nativeSlot6=" + (nativeSlot6 == null ? "empty" : nativeSlot6.FLD_PID + ":" + nativeSlot6.武功_等级) + "|counterCount=" + (KhiCongPhanChe == null ? 0 : KhiCongPhanChe.Count) + "|counterPoints=" + FLD_DiemPhanKhangKhiCong + "|jobLevel=" + Player_Job_leve);
 		}
 		bool flag = false;
 		bool flag2 = false;
@@ -18427,10 +18461,11 @@ public class PlayersBes : 气功属性
 			num = 9;
 			for (int num9 = 1; num9 < 32; num9++)
 			{
-				if (VoCongMoi[3, num9] != null)
+				LoaiVoCong v25StatusPresentationSkill = GetV25Job14StatusPresentationSkill(num9);
+				if (v25StatusPresentationSkill != null)
 				{
-					发包类.Write4(VoCongMoi[3, num9].FLD_PID);
-					发包类.Write4(VoCongMoi[3, num9].武功_等级);
+					发包类.Write4(v25StatusPresentationSkill.FLD_PID);
+					发包类.Write4(v25StatusPresentationSkill.武功_等级);
 				}
 				else
 				{

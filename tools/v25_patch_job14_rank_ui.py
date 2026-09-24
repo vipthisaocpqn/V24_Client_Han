@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Patch the V25 class-23 skill UI to render ranks for status slots 18/19.
+"""Audit or restore the rejected V25 Job14 rank-UI client experiment.
 
-The client already receives the correct PID/level pairs in opcode 0x006B.  Its
-class-23 label mapper, however, returns -1 for both slots, so the rank binding
-is skipped.  This patch adds exact mappings 18 -> label 12 and 19 -> label 13,
-and lets status slot 19 share the same parent UI group as slot 18.
-
-Only the fixed, hash-checked YGOnline.exe image is changed.  YBOnline.exe stays
-as the pristine comparison image.  A byte-identical backup is created before
-the first write.
+Runtime testing disproved the old executable patch.  Static re-audit also
+showed that the modified mapper branch belongs to class 12, not class 23.
+Applying the patch is therefore disabled.  ``--restore`` is retained so any
+experimental image can be returned to the exact audited baseline.
 """
 from __future__ import annotations
 
@@ -63,6 +59,7 @@ def main() -> None:
         default=Path("Client/YGOnline.exe.pre_v25_job14_rank_ui_20260924.bak"),
     )
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--restore", action="store_true")
     args = parser.parse_args()
 
     data = args.client.read_bytes()
@@ -70,35 +67,24 @@ def main() -> None:
     current_state = state(data, pe)
     print(f"state={current_state}|sha256={sha256(data)}|path={args.client.resolve()}")
 
-    if not args.apply:
+    if args.apply:
+        raise SystemExit(
+            "refusing to apply: hypothesis rejected; class 23 uses the default mapper branch"
+        )
+    if not args.restore:
         return
-    if current_state == "patched":
-        print("result=already_patched")
+    if current_state == "original":
+        print("result=already_restored")
         return
-    if current_state != "original" or sha256(data) != ORIGINAL_SHA256:
-        raise SystemExit("refusing to patch: client bytes/hash do not match the audited image")
-
-    if args.backup.exists():
-        backup_data = args.backup.read_bytes()
-        if sha256(backup_data) != ORIGINAL_SHA256:
-            raise SystemExit("refusing to overwrite a non-matching existing backup")
-    else:
-        shutil.copy2(args.client, args.backup)
-
-    patched = bytearray(data)
-    label_offset = raw_offset(pe, LABEL_MAPPER_VA)
-    group_offset = raw_offset(pe, GROUP_EXCLUSION_IMMEDIATE_VA)
-    patched[label_offset : label_offset + len(PATCHED_LABEL_MAPPER)] = PATCHED_LABEL_MAPPER
-    patched[group_offset] = 0x7F
-    args.client.write_bytes(patched)
-
+    if current_state != "patched":
+        raise SystemExit("refusing to restore: client is neither the audited original nor rejected patch")
+    if not args.backup.exists() or sha256(args.backup.read_bytes()) != ORIGINAL_SHA256:
+        raise SystemExit("refusing to restore: audited original backup is unavailable")
+    shutil.copy2(args.backup, args.client)
     written = args.client.read_bytes()
-    written_pe = pefile.PE(data=written, fast_load=True)
-    if state(written, written_pe) != "patched":
-        raise SystemExit("post-write verification failed")
-    print(
-        f"result=patched|sha256={sha256(written)}|backup={args.backup.resolve()}"
-    )
+    if sha256(written) != ORIGINAL_SHA256:
+        raise SystemExit("post-restore verification failed")
+    print(f"result=restored|sha256={sha256(written)}|source={args.backup.resolve()}")
 
 
 if __name__ == "__main__":

@@ -52,12 +52,6 @@ CLIENT_PROFILES = {
     "v25": {
         "root": r"D:\HKV25\HKF_V25_2",
         "sha256": "036eebc5b54a66b2297a56f486454ba81f64ca030bf8f7036b9f8b42a7bbaefb",
-        # Giữ hash gốc làm baseline; hash thứ hai là bản vá cục bộ chỉ mở
-        # nhãn cấp độ cho class-23 status slots 18/19 (7000601/7000602).
-        "accepted_sha256": (
-            "036eebc5b54a66b2297a56f486454ba81f64ca030bf8f7036b9f8b42a7bbaefb",
-            "930b8a8ef89f76853e6030963762a7b78e6c5651a45916fd6af4a775dcbb0989",
-        ),
         "stage_s_cfg": False,
     },
 }

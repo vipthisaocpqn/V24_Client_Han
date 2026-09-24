@@ -3,12 +3,13 @@ using System;
 namespace RxjhServer;
 
 /// <summary>
-/// Byte-exact builders for the V25 Job14 combat acknowledgement flow.
+/// Byte-exact builder for the V25 combat acknowledgement flow.
 ///
 /// Remote CAP_04 proves that an accepted 0x0009 request receives an immediate
 /// 00C0/000A record and, roughly one second later, this outer 0x0561 frame.
-/// Keeping the fixed-size outer frame here makes the contract unit-testable
-/// without constructing a live player or socket.
+/// A later Job1/146201 capture proves this is a V25 client dialect rather than
+/// a Job14-only dialect.  The historical class name remains to avoid needless
+/// ABI churn; no job or skill PID remapping occurs in this builder.
 /// </summary>
 public static class V25Job14CombatWire
 {

@@ -86,10 +86,10 @@ Assert-Equal 7 ([RxjhServer.V25Job14AreaSkillPolicy]::ResolveTargetCount(7000103
 $playersSource = Get-Content -LiteralPath $playersPath -Raw
 Assert-Equal 1 ([regex]::Matches($playersSource, 'V25Job14AreaSkillPolicy\.ResolveTargetCount').Count) 'runtime-resolves-level-target-count'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'V25JOB14_AOE_SELECT').Count) 'selection-is-audited'
-Assert-Equal 1 ([regex]::Matches($playersSource, 'V25JOB14_AOE_WIRE').Count) 'wire-route-is-audited'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'V25COMBAT_AOE_WIRE').Count) 'wire-route-is-audited'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'legacy002F=skip_for_v25\|route=C0_000A_per_target').Count) 'v25-skips-legacy-002f'
 Assert-Equal 1 ([regex]::Matches($playersSource, 'player\.发送攻击人物数据\(player, target\.人物ID').Count) 'each-area-target-uses-verified-single-target-builder'
-Assert-Equal 1 ([regex]::Matches($playersSource, 'SendV25Job14CombatEffect\(item2\.人物ID').Count) 'secondary-targets-receive-0561'
+Assert-Equal 1 ([regex]::Matches($playersSource, 'SendV25CombatEffect\(item2\.人物ID').Count) 'secondary-targets-receive-0561'
 
 $migration0102Source = Get-Content -LiteralPath $migration0102Path -Raw
 $migration0104Source = Get-Content -LiteralPath $migration0104Path -Raw

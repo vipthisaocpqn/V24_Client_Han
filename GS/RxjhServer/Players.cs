@@ -48821,7 +48821,8 @@ catch (Exception exLog)
 			{
 				num = 4;
 				int num3 = value.FLD_TYPE;
-				bool v25Job14AreaSkill = IsV25Job14Session(Play) && V25Job14AreaSkillPolicy.IsAreaSkill(武功ID);
+				bool v25Job14AreaSkill = IsV25CombatSession(Play) && Play.Player_Job == 14 &&
+					V25Job14AreaSkillPolicy.IsAreaSkill(武功ID);
 				if (v25Job14AreaSkill)
 				{
 					// V25 mugong.cfg marks 7000102/7000104 as 3-target area
@@ -50484,11 +50485,11 @@ catch (Exception exLog)
 					num = 3;
 					if (全服ID == base.ID_ToanServerCuaNhanVat)
 					{
-						// V25 Job14 basic attacks never enter the martial-skill branch below.
+						// V25 basic attacks never enter the martial-skill branch below.
 						// Emit the same delayed 0x0561 confirmation proven by the remote
 						// skill=0 trace before applying HP/death, otherwise the client sees
 						// only C0/0088 and skips the normal attack animation entirely.
-						SendV25Job14CombatEffect(攻击类2, value.Rxjh_HP);
+						SendV25CombatEffect(攻击类2, value.Rxjh_HP);
 						if (value.Rxjh_HP > 攻击类2.攻击力)
 						{
 							value.Play_Add(this, 攻击类2.攻击力);
@@ -50572,7 +50573,7 @@ catch (Exception exLog)
 					num = 16;
 					if (全服ID == base.ID_ToanServerCuaNhanVat)
 					{
-						SendV25Job14CombatEffect(攻击类2, value3.Rxjh_HP);
+						SendV25CombatEffect(攻击类2, value3.Rxjh_HP);
 						if (value3.Rxjh_HP > 攻击类2.攻击力)
 						{
 							value3.Play_Add(this, 攻击类2.攻击力);
@@ -50635,7 +50636,7 @@ catch (Exception exLog)
 					num = 24;
 					if (全服ID == base.ID_ToanServerCuaNhanVat)
 					{
-						SendV25Job14CombatEffect(攻击类2, value3.Rxjh_HP);
+						SendV25CombatEffect(攻击类2, value3.Rxjh_HP);
 					}
 					KichHoatBocPhatGiapLinh = false;
 					KichHoatLuuTinhManThien = false;
@@ -50709,7 +50710,7 @@ catch (Exception exLog)
 						num = 34;
 						if (全服ID == base.ID_ToanServerCuaNhanVat)
 						{
-							SendV25Job14CombatEffect(item2.人物ID, value4.Rxjh_HP, item2.攻击力, item2.攻击类型, item2.武功ID);
+							SendV25CombatEffect(item2.人物ID, value4.Rxjh_HP, item2.攻击力, item2.攻击类型, item2.武功ID);
 						}
 						if (value4.Rxjh_HP > item2.攻击力)
 						{
@@ -75471,19 +75472,21 @@ catch (Exception exLog)
 	{
 		try
 		{
-			if (IsV25Job14Session(player) && V25Job14AreaSkillPolicy.IsAreaSkill(武功ID))
+			if (IsV25CombatSession(player))
 			{
-				// V25's outer dispatcher does not accept the legacy V24 0x002F
-				// group frame.  Route every selected target through the already
-				// verified C0/000A serializer; the confirmation callback emits one
-				// 0x0561 per target before its HP/death update is committed.
+				// The V25 dispatcher contract is client-version specific, not
+				// class specific.  It does not accept the legacy V24 0x002F group
+				// frame for Job1 either.  Route each selected target through the
+				// byte-proven C0/000A serializer; the confirmation callback emits
+				// one 0x0561 per target with the original skill PID/effect id.
 				foreach (群攻击类 target in 群攻击)
 				{
 					int petDamage = target.人物ID == NPC全服ID ? 宠物攻击力 : 0;
 					player.发送攻击人物数据(player, target.人物ID, 武功ID, target.攻击力, target.攻击类型,
 						target.剩余血量, 0, petDamage);
 				}
-				Form1.WriteLine(7, "V25JOB14_AOE_WIRE|phase=000A_per_target|skillPid=" + 武功ID +
+				Form1.WriteLine(7, "V25COMBAT_AOE_WIRE|phase=000A_per_target|skillPid=" + 武功ID +
+					"|job=" + player.Player_Job +
 					"|primaryTarget=" + NPC全服ID + "|targetCount=" + 群攻击.Count +
 					"|legacy002F=skip_for_v25|route=C0_000A_per_target");
 				return;
@@ -75695,42 +75698,44 @@ catch (Exception exLog)
 		return 0;
 	}
 
-	private static bool IsV25Job14Session(Players play)
+	private static bool IsV25CombatSession(Players play)
 	{
-		return play != null && play.Client != null && play.Client.LaV25 && play.Player_Job == 14;
+		return play != null && play.Client != null && play.Client.LaV25;
 	}
 
-	private static bool UsesV25Job14CombatWire(Players play, int skillPid)
+	private static bool UsesV25CombatWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502 || V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid));
+		return IsV25CombatSession(play) && skillPid >= 0;
 	}
 
-	private static bool UsesV25Job14EffectWire(Players play, int skillPid)
+	private static bool UsesV25EffectWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502 || V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid));
+		return IsV25CombatSession(play) && skillPid >= 0;
 	}
 
 	// V25 does not accept the legacy outer 0x000A used by V24 for an accepted
 	// player attack.  CAP_04 shows the same 141-byte legacy body carried as the
-	// inner 0x000A record of a compressed 0x00C0 envelope.  Select the dialect
-	// per recipient so a V25 Job14 attacker remains visible to both V25 and V24
-	// clients in range without changing any V24 payload bytes.
+	// inner 0x000A record of a compressed 0x00C0 envelope.  The 2026-09-24
+	// Job1/146201 capture independently proves that the dialect follows the
+	// client version, not the class: legacy outer 0x000A applies damage but does
+	// not render EF.  Select it per recipient without changing V24 payloads.
 	private void SendAttackResultWire(Players play, 发包类 packet, int skillPid, int targetWorldId)
 	{
-		bool useV25Job14Wire = UsesV25Job14CombatWire(play, skillPid);
+		bool useV25Wire = UsesV25CombatWire(play, skillPid);
 		byte[] v25Frame = null;
 		byte[] legacyBody = null;
-		if (useV25Job14Wire)
+		if (useV25Wire)
 		{
 			legacyBody = packet.ToArray3();
 			v25Frame = BuildV25C0Frame(0x000A, legacyBody, (uint)Math.Max(0, play.ID_ToanServerCuaNhanVat));
-			Form1.WriteLine(7, "V25JOB14_COMBAT_WIRE|phase=000A|outer=0x00C0|inner=0x000A|skillPid=" + skillPid +
+			Form1.WriteLine(7, "V25COMBAT_WIRE|phase=000A|outer=0x00C0|inner=0x000A|skillPid=" + skillPid +
+				"|job=" + play.Player_Job +
 				"|attacker=" + play.ID_ToanServerCuaNhanVat + "|target=" + targetWorldId + "|bodyLen=" + legacyBody.Length +
 				"|expectedBodyLen=141|layoutOk=" + (legacyBody.Length == 141 ? 1 : 0) + "|frameLen=" + v25Frame.Length);
 		}
 		if (play.Client != null)
 		{
-			if (useV25Job14Wire && play.Client.LaV25)
+			if (useV25Wire && play.Client.LaV25)
 			{
 				play.Client.SendFullPacket_V22(v25Frame);
 			}
@@ -75750,7 +75755,7 @@ catch (Exception exLog)
 			{
 				continue;
 			}
-			if (useV25Job14Wire && recipient.Client.LaV25)
+			if (useV25Wire && recipient.Client.LaV25)
 			{
 				recipient.Client.SendFullPacket_V22(v25Frame);
 			}
@@ -75765,18 +75770,18 @@ catch (Exception exLog)
 	// ~1 second delay observed between remote 00C0/000A and outer 0x0561.  Emit
 	// the V25 effect frame here, before HP/death is committed, so the client can
 	// finish its attack animation/state instead of remaining visually locked.
-	private void SendV25Job14CombatEffect(LoaiTanCong attack, int targetHpBeforeHit)
+	private void SendV25CombatEffect(LoaiTanCong attack, int targetHpBeforeHit)
 	{
-		if (attack == null || !UsesV25Job14EffectWire(this, attack.武功ID))
+		if (attack == null || !UsesV25EffectWire(this, attack.武功ID))
 		{
 			return;
 		}
-		SendV25Job14CombatEffect(attack.人物ID, targetHpBeforeHit, attack.攻击力, attack.攻击类型, attack.武功ID);
+		SendV25CombatEffect(attack.人物ID, targetHpBeforeHit, attack.攻击力, attack.攻击类型, attack.武功ID);
 	}
 
-	private void SendV25Job14CombatEffect(int targetWorldId, int targetHpBeforeHit, int damage, int effectId, int skillPid)
+	private void SendV25CombatEffect(int targetWorldId, int targetHpBeforeHit, int damage, int effectId, int skillPid)
 	{
-		if (!UsesV25Job14EffectWire(this, skillPid))
+		if (!UsesV25EffectWire(this, skillPid))
 		{
 			return;
 		}
@@ -75793,8 +75798,8 @@ catch (Exception exLog)
 				}
 			}
 		}
-		Form1.WriteLine(7, "V25JOB14_COMBAT_WIRE|phase=0561|outer=0x0561|delaySource=attack_confirmation|skillPid=" +
-			skillPid + "|attacker=" + base.ID_ToanServerCuaNhanVat + "|target=" + targetWorldId +
+		Form1.WriteLine(7, "V25COMBAT_WIRE|phase=0561|outer=0x0561|delaySource=attack_confirmation|skillPid=" +
+			skillPid + "|job=" + base.Player_Job + "|attacker=" + base.ID_ToanServerCuaNhanVat + "|target=" + targetWorldId +
 			"|hpBefore=" + targetHpBeforeHit + "|damage=" + damage + "|effect=" + effectId +
 			"|frameLen=" + frame.Length);
 	}

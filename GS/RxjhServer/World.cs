@@ -7528,10 +7528,18 @@ public class World
 			// V25 FIX: keep the client job-14 skill dependency visible at startup.
 			// The item catalog and the skill-effect table are separate contracts;
 			// do not infer a skill just because YBi contains its book.
-			// These six families are proven by the V25 client/YBi contract.  7000501
+			// These families are proven by the V25 client/YBi contract.  7000501
 			// is learned/tested by its direct skill PID because the current item
 			// catalog has no book row that points to it; do not invent a book PID.
-			int[] v25Job14Families = new int[7] { 7000405, 7000406, 7000407, 7000501, 7000502, 7000601, 7000602 };
+			// Ascension books 2214..2221 unlock two child skills per YBi parent
+			// group, so every child is an explicit startup dependency.
+			int[] v25Job14Families = new int[21]
+			{
+				7000405, 7000406, 7000407, 7000501, 7000502, 7000601, 7000602,
+				7004101, 7004102, 7004201, 7004202, 7004301, 7004302,
+				7004401, 7004402, 7004501, 7004502, 7006101, 7006102,
+				7006201, 7006202
+			};
 			int v25MissingFamilies = 0;
 			string v25MissingFamilyList = string.Empty;
 			for (int j = 0; j < v25Job14Families.Length; j++)

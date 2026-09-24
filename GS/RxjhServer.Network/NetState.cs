@@ -462,7 +462,7 @@ public class NetState : IDisposable
 
 	private static bool IsV25EvidenceOpcode(ushort op)
 	{
-		return op == 0x0011 || op == 0x0022 || op == 0x0064 || op == 0x0066 || op == 0x0069 || op == 0x006A || op == 0x006B || op == 0x0071 || op == 0x0080 || op == 0x0088 || op == 0x00A0 || op == 0x00B2 || op == 0x00C0 || op == 0x0212 || op == 0x100B || op == 0x1059 || op == 0x1721 || op == 0x1723;
+		return op == 0x0011 || op == 0x0022 || op == 0x0046 || op == 0x0064 || op == 0x0066 || op == 0x0069 || op == 0x006A || op == 0x006B || op == 0x0071 || op == 0x0080 || op == 0x0088 || op == 0x00A0 || op == 0x00B2 || op == 0x00C0 || op == 0x0212 || op == 0x100B || op == 0x1059 || op == 0x1721 || op == 0x1723;
 	}
 
 	private bool ShouldV25FullDump(ushort op, int packetLength)

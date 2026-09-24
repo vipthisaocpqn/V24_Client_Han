@@ -471,7 +471,7 @@ public class LoaiVoCong : IDisposable
 
 	public static bool 检查修炼条件(Players Playe, int FLD_武功类型, int FLD_INDEX)
 	{
-		int skillJob = PlayersBes.ResolveV25SkillJob(Playe.Player_Job, Playe.Client != null && Playe.Client.LaV25);
+		int skillJob = Playe.Player_Job;
 		LoaiVoCong wg = GetWg(Playe.Player_Zx, skillJob, FLD_武功类型, FLD_INDEX);
 		if (wg != null)
 		{
@@ -490,14 +490,24 @@ public class LoaiVoCong : IDisposable
 
 	public static void 学习武功书(Players Playe, int FLD_武功类型, int FLD_INDEX)
 	{
-		int skillJob = PlayersBes.ResolveV25SkillJob(Playe.Player_Job, Playe.Client != null && Playe.Client.LaV25);
+		int skillJob = Playe.Player_Job;
 		LoaiVoCong wg = GetWg(Playe.Player_Zx, skillJob, FLD_武功类型, FLD_INDEX);
 		if (wg != null)
 		{
 			Playe.VoCongMoi[wg.FLD_武功类型, wg.FLD_INDEX] = new LoaiVoCong(wg.FLD_PID);
-			if (wg.FLD_武功类型 == 3)
+			// V25 Job14 ascension books unlock the entry at rank 0.  The client
+			// shows that unlocked entry and requires a separate '+' action before
+			// rank 1 can be used.  Keep the legacy type-3 level-1 behaviour for
+			// V24 and every other job/skill family.
+			bool v25Job14AscensionUnlock = Playe.Client != null && Playe.Client.LaV25 &&
+				Playe.Player_Job == 14 && V25Job14AscensionSkillPolicy.IsAscensionSkill(wg.FLD_PID);
+			if (wg.FLD_武功类型 == 3 && !v25Job14AscensionUnlock)
 			{
 				Playe.VoCongMoi[wg.FLD_武功类型, wg.FLD_INDEX].武功_等级 = 1;
+			}
+			else if (v25Job14AscensionUnlock)
+			{
+				Playe.VoCongMoi[wg.FLD_武功类型, wg.FLD_INDEX].武功_等级 = 0;
 			}
 			if ((Playe.Player_Job == 8 || Playe.Player_Job == 9) && (wg.FLD_武功类型 == 0 || wg.FLD_武功类型 == 3))
 			{

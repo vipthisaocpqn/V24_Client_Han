@@ -88,15 +88,6 @@ public class PlayersBes : 气功属性
 		return IsV25CharacterItemJobAllowed(playerJob, item.FLD_RESIDE1, item.V25RoleMask, isV25Client && item.HasV25Metadata);
 	}
 
-	// Martial-skill families still use the verified legacy job-4 namespace.
-	// Base qigong has a separate resolver below: prefer exact Job14 rows when
-	// the DB contains them, and fall back to Job4 only for an older DB that
-	// has not received those rows.  Neither resolver changes Player_Job.
-	public static int ResolveV25SkillJob(int playerJob, bool isV25Client)
-	{
-		return isV25Client && playerJob == 14 ? 4 : playerJob;
-	}
-
 	public static int ResolveV25BaseQigongJob(int playerJob, bool isV25Client)
 	{
 		if (isV25Client && playerJob == 14)
@@ -9779,7 +9770,7 @@ public class PlayersBes : 气功属性
 					if (num17 != 0)
 					{
 						LoaiVoCong 武功类2 = new LoaiVoCong(num17);
-						int loadedSkillJob = ResolveV25SkillJob(Player_Job, Client != null && Client.LaV25);
+						int loadedSkillJob = Player_Job;
 						if ((武功类2.FLD_JOB == 0 || loadedSkillJob == 武功类2.FLD_JOB) && (武功类2.FLD_ZX == 0 || Player_Zx == 武功类2.FLD_ZX) && Player_Job_leve >= 武功类2.FLD_JOBLEVEL && Player_Level >= 武功类2.FLD_LEVEL)
 						{
 							武功类2.武功_等级 = ((num18 < 武功类2.FLD_武功最高级别) ? num18 : 武功类2.FLD_武功最高级别);
@@ -9826,7 +9817,13 @@ public class PlayersBes : 气功属性
 					int num20 = BitConverter.ToInt32(array11, num19 * 8 + 4);
 					LoaiVoCong 武功类3 = new LoaiVoCong(fLD_PID_);
 					武功类3.武功_等级 = ((num20 < 武功类3.FLD_武功最高级别) ? num20 : 武功类3.FLD_武功最高级别);
-					int loadedSkillJob2 = ResolveV25SkillJob(Player_Job, Client != null && Client.LaV25);
+					if (Client != null && Client.LaV25 && Player_Job == 14 &&
+						V25Job14AscensionSkillPolicy.IsAscensionSkill(fLD_PID_) && num20 == 0)
+					{
+						Form1.WriteLine(7, "V25JOB14_ASCENSION_LEVEL0_STATE|phase=load|skillPid=" + fLD_PID_ +
+							"|storedLevel=0|action=preserve_book_unlock_requires_plus");
+					}
+					int loadedSkillJob2 = Player_Job;
 					if ((武功类3.FLD_JOB == 0 || loadedSkillJob2 == 武功类3.FLD_JOB) && (武功类3.FLD_ZX == 0 || Player_Zx == 武功类3.FLD_ZX) && Player_Job_leve >= 武功类3.FLD_JOBLEVEL && Player_Level >= 武功类3.FLD_LEVEL)
 					{
 						VoCongMoi[武功类3.FLD_武功类型, 武功类3.FLD_INDEX] = 武功类3;
@@ -22214,6 +22211,13 @@ public class PlayersBes : 气功属性
 			{
 				if (VoCongMoi[3, i] != null)
 				{
+					if (Client != null && Client.LaV25 && Player_Job == 14 &&
+						V25Job14AscensionSkillPolicy.IsAscensionSkill(VoCongMoi[3, i].FLD_PID) &&
+						VoCongMoi[3, i].武功_等级 == 0)
+					{
+						Form1.WriteLine(7, "V25JOB14_ASCENSION_LEVEL0_STATE|phase=save|skillPid=" + VoCongMoi[3, i].FLD_PID +
+							"|storedLevel=0|action=persist_book_unlock_requires_plus");
+					}
 					发包类.Write4(VoCongMoi[3, i].FLD_PID);
 					发包类.Write4(VoCongMoi[3, i].武功_等级);
 				}

@@ -41984,10 +41984,10 @@ catch (Exception exLog)
 			}
 			if (武功ID != 0)
 			{
-				int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+				int v25SkillJob = base.Player_Job;
 				if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
 				{
-					Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=monster_check|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
+					Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=monster_check|playerJob=" + v25SkillJob + "|skillPid=" + 武功ID);
 				}
 				if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0) || v25SkillJob != value.FLD_JOB || (value.FLD_ZX != 0 && DuLieuSuPhu.STNAME != "" && base.Player_Zx != value.FLD_ZX) || (base.Player_Job_leve < value.FLD_JOBLEVEL && (DuLieuSuPhu.STNAME == "" || base.Player_Job_leve < value.FLD_JOBLEVEL - 1)))
 				{
@@ -44836,12 +44836,12 @@ catch (Exception exLog)
 	{
 		try
 		{
-			int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+			int v25SkillJob = base.Player_Job;
 			if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
 			{
-				Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=player_check|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
+				Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=player_check|playerJob=" + v25SkillJob + "|skillPid=" + 武功ID);
 			}
-			if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || (IsV25Job14NativeMartialSkill(武功ID) && !LoaiVoCong.GetsfeWg(this, 武功ID)) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
+			if (!World.TBL_KONGFU.TryGetValue(武功ID, out var value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || (IsV25Job14NativeMartialSkill(武功ID) && !HasUsableV25Job14MartialSkill(武功ID)) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
 			{
 				return;
 			}
@@ -44871,7 +44871,7 @@ catch (Exception exLog)
 			{
 				武功ID = num;
 			}
-			if (!World.TBL_KONGFU.TryGetValue(武功ID, out value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || (IsV25Job14NativeMartialSkill(武功ID) && !LoaiVoCong.GetsfeWg(this, 武功ID)) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
+			if (!World.TBL_KONGFU.TryGetValue(武功ID, out value) || (value.FLD_PID != 601201 && value.FLD_PID != 601202 && (v25SkillJob != value.FLD_JOB || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX))) || (IsV25Job14NativeMartialSkill(武功ID) && !HasUsableV25Job14MartialSkill(武功ID)) || ((value.FLD_PID == 601201 || value.FLD_PID == 601202 || value.FLD_PID == 100301 || value.FLD_PID == 200301 || value.FLD_PID == 300301 || value.FLD_PID == 400301 || value.FLD_PID == 500301 || value.FLD_PID == 800301) && base.FLD_DoiTuongTinhNhan.Length == 0))
 			{
 				return;
 			}
@@ -47738,7 +47738,7 @@ catch (Exception exLog)
 			else
 			{
 				bool skillExists = World.TBL_KONGFU.TryGetValue(武功ID, out var value2);
-				bool skillOwned = !IsV25Job14NativeMartialSkill(武功ID) || LoaiVoCong.GetsfeWg(this, 武功ID);
+				bool skillOwned = !IsV25Job14NativeMartialSkill(武功ID) || HasUsableV25Job14MartialSkill(武功ID);
 				long weaponPid = TrangBiDaMacTrongO[3].Get物品ID;
 				if (!skillExists || !skillOwned || value.IsNpc == 1 || base.NhanVatToaDo_BanDo != value.Rxjh_Map || weaponPid == 0L)
 				{
@@ -47764,10 +47764,10 @@ catch (Exception exLog)
 				{
 					武功ID = num;
 				}
-				int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+				int v25SkillJob = base.Player_Job;
 				if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
 				{
-					Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=skill_attack_monster|requestedJob=14|mappedJob=" + v25SkillJob + "|skillPid=" + 武功ID);
+					Form1.WriteLine(7, "V25JOB14_SKILL_GATE|phase=skill_attack_monster|playerJob=" + v25SkillJob + "|skillPid=" + 武功ID);
 				}
 				if ((value2.FLD_PID == 400001 && !World.TBL_KONGFU.TryGetValue(base.ID_KyNangDangKichHoat, out value2)) || v25SkillJob != value2.FLD_JOB || (value2.FLD_ZX != 0 && DuLieuSuPhu.STNAME == "" && base.Player_Zx != value2.FLD_ZX))
 				{
@@ -51006,7 +51006,7 @@ catch (Exception exLog)
 					return;
 				}
 				KhoangCachGiuaCacLanPhatDongKyNang = DateTime.Now;
-				if ((value.FLD_JOB != 0 && PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25) != value.FLD_JOB) || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX) || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || !LoaiVoCong.GetsfeWg(this, value.FLD_PID))
+				if ((value.FLD_JOB != 0 && base.Player_Job != value.FLD_JOB) || (value.FLD_ZX != 0 && base.Player_Zx != value.FLD_ZX) || base.Player_Job_leve < value.FLD_JOBLEVEL || base.Player_Level < value.FLD_LEVEL || !LoaiVoCong.GetsfeWg(this, value.FLD_PID) || (IsV25Job14NativeMartialSkill(value.FLD_PID) && !HasUsableV25Job14MartialSkill(value.FLD_PID)))
 				{
 					return;
 				}
@@ -60958,10 +60958,10 @@ catch (Exception exLog)
 					系统提示("游戏币不足了,学习气功需要" + value.FLD_NEED_MONEY + "两.");
 					break;
 				}
-				int v25SkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+				int v25SkillJob = base.Player_Job;
 				if (base.Player_Job == 14 && base.Client != null && base.Client.LaV25)
 				{
-					Form1.WriteLine(7, "V25JOB14_ITEM_COMPAT|phase=qigong_skill_gate|mappedJob=" + v25SkillJob + "|itemPid=" + num2 + "|source=job4_skill_rows");
+					Form1.WriteLine(7, "V25JOB14_ITEM_COMPAT|phase=qigong_skill_gate|playerJob=" + v25SkillJob + "|itemPid=" + num2 + "|source=exact_job_catalog");
 				}
 				// V25 raw job 23 is the new client class.  The legacy table has
 				// no column 14, so these rows deliberately keep all old class
@@ -61126,13 +61126,32 @@ catch (Exception exLog)
 	// player skills even though the legacy DB labels them with job 14.
 	private bool IsV25Job14NativeMartialSkill(int skillPid)
 	{
-		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502);
+		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 && (skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502 || V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid));
+	}
+
+	private bool HasUsableV25Job14MartialSkill(int skillPid)
+	{
+		if (!IsV25Job14NativeMartialSkill(skillPid) ||
+			!World.TBL_KONGFU.TryGetValue(skillPid, out var skill) || skill == null ||
+			skill.FLD_武功类型 < 0 || skill.FLD_武功类型 >= VoCongMoi.GetLength(0) ||
+			skill.FLD_INDEX < 0 || skill.FLD_INDEX >= VoCongMoi.GetLength(1))
+		{
+			return false;
+		}
+		LoaiVoCong learned = VoCongMoi[skill.FLD_武功类型, skill.FLD_INDEX];
+		return learned != null && learned.FLD_PID == skillPid &&
+			(!V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid) || learned.武功_等级 > 0);
 	}
 
 	private static bool TryGetV25Job14MartialProgression(int skillPid, int currentLevel, out int requiredPlayerLevel, out int requiredExperience)
 	{
 		requiredPlayerLevel = 0;
 		requiredExperience = 0;
+		if (V25Job14AscensionSkillPolicy.TryGetUpgradeRequirements(skillPid, currentLevel,
+			out _, out requiredPlayerLevel, out requiredExperience))
+		{
+			return true;
+		}
 		if (skillPid == 7000502)
 		{
 			// V25 mugong.cfg: L1=(85,370000), L2=(95,450000), L3=(105,560000).
@@ -61405,6 +61424,10 @@ catch (Exception exLog)
 	private static bool TryGetV25Job14MartialMpCost(int skillPid, int learnedLevel, out int mpCost)
 	{
 		mpCost = 0;
+		if (V25Job14AscensionSkillPolicy.TryGetMpCost(skillPid, learnedLevel, out mpCost))
+		{
+			return true;
+		}
 		if (learnedLevel < 1 || learnedLevel > 3 || (skillPid != 7000101 && skillPid != 7000102 && skillPid != 7000103 && skillPid != 7000104 && skillPid != 7000105 && skillPid != 7000401 && skillPid != 7000402 && skillPid != 7000403 && skillPid != 7000404 && skillPid != 7000405 && skillPid != 7000406 && skillPid != 7000407 && skillPid != 7000501 && skillPid != 7000502))
 		{
 			return false;
@@ -61458,6 +61481,11 @@ catch (Exception exLog)
 
 	private static int GetV25Job14MartialPromotionRequirement(int skillPid, int currentLevel)
 	{
+		if (V25Job14AscensionSkillPolicy.TryGetUpgradeRequirements(skillPid, currentLevel,
+			out var ascensionJobLevel, out _, out _))
+		{
+			return ascensionJobLevel;
+		}
 		// mugong.cfg raises 7000404's third rank from promotion stage 5 to 6.
 		// The legacy upgrade branch checks level/experience but not the per-rank
 		// promotion field, so preserve that V25-only gate explicitly.
@@ -61484,58 +61512,168 @@ catch (Exception exLog)
 		return skillPid == 7000407 ? 6 : 0;
 	}
 
-	private bool TryUseV25MartialBook(int itemPid, out bool learned)
+	public bool UsesV25Job14AscensionPromotionFlow(int targetJobLevel)
 	{
+		int[] skillPids;
+		return base.Client != null && base.Client.LaV25 && base.Player_Job == 14 &&
+			V25Job14AscensionSkillPolicy.TryGetPromotionSkillGroup(targetJobLevel, out skillPids);
+	}
+
+	/// <summary>
+	/// V25 client class 23 is represented by Player_Job == 14 in this GS. The
+	/// native promotion path unlocks the exact ascension PIDs at level 0 instead
+	/// of issuing a legacy skill book. Existing exact PIDs are preserved; only
+	/// proven legacy Job4 430xxx/436xxx slot collisions are replaced after a
+	/// complete backup marker is written to the GS log.
+	/// </summary>
+	public bool TryUnlockV25Job14AscensionPromotionSkills(int targetJobLevel)
+	{
+		int[] skillPids;
+		if (!UsesV25Job14AscensionPromotionFlow(targetJobLevel) ||
+			!V25Job14AscensionSkillPolicy.TryGetPromotionSkillGroup(targetJobLevel, out skillPids))
+		{
+			return false;
+		}
+
+		int skillJob = base.Player_Job;
+		var contracts = new LoaiVoCong[skillPids.Length];
+		var existingSkills = new LoaiVoCong[skillPids.Length];
+		for (int i = 0; i < skillPids.Length; i++)
+		{
+			int skillPid = skillPids[i];
+			LoaiVoCong skill;
+			if (!World.TBL_KONGFU.TryGetValue(skillPid, out skill) || skill == null)
+			{
+				Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION_REJECT|phase=preflight|targetJobLevel=" + targetJobLevel +
+					"|skillPid=" + skillPid + "|reason=no_exact_catalog_pid|action=promotion_kept_no_legacy_book");
+				return true;
+			}
+			if ((skill.FLD_JOB != 0 && skill.FLD_JOB != skillJob) ||
+				(skill.FLD_ZX != 0 && skill.FLD_ZX != base.Player_Zx) ||
+				skill.FLD_JOBLEVEL != targetJobLevel || skill.FLD_LEVEL > base.Player_Level ||
+				skill.FLD_武功类型 != 3 || skill.FLD_INDEX < 0 || skill.FLD_INDEX >= VoCongMoi.GetLength(1))
+			{
+				Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION_REJECT|phase=preflight|targetJobLevel=" + targetJobLevel +
+					"|skillPid=" + skillPid + "|playerJob=" + skillJob + "|skillJob=" + skill.FLD_JOB +
+					"|requiredJobLevel=" + skill.FLD_JOBLEVEL + "|requiredPlayerLevel=" + skill.FLD_LEVEL +
+					"|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX +
+					"|reason=catalog_contract_mismatch|action=promotion_kept_no_legacy_book");
+				return true;
+			}
+
+			LoaiVoCong existing = VoCongMoi[skill.FLD_武功类型, skill.FLD_INDEX];
+			if (existing != null && existing.FLD_PID != skillPid &&
+				!V25Job14AscensionSkillPolicy.IsLegacyJob4PromotionSlotConflict(existing.FLD_PID))
+			{
+				Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION_REJECT|phase=preflight|targetJobLevel=" + targetJobLevel +
+					"|skillPid=" + skillPid + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX +
+					"|existingPid=" + existing.FLD_PID + "|existingLevel=" + existing.武功_等级 +
+					"|reason=unknown_slot_conflict|action=preserve_existing_no_legacy_book");
+				return true;
+			}
+			contracts[i] = skill;
+			existingSkills[i] = existing;
+		}
+
+		bool changed = false;
+		for (int i = 0; i < contracts.Length; i++)
+		{
+			LoaiVoCong skill = contracts[i];
+			LoaiVoCong existing = existingSkills[i];
+			if (existing != null && existing.FLD_PID == skill.FLD_PID)
+			{
+				Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION|phase=preserve_exact|targetJobLevel=" + targetJobLevel +
+					"|skillPid=" + skill.FLD_PID + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX +
+					"|level=" + existing.武功_等级 + "|column=FLD_升天武功|action=idempotent_preserve");
+				continue;
+			}
+
+			if (existing != null)
+			{
+				Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION_BACKUP|targetJobLevel=" + targetJobLevel +
+					"|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX +
+					"|oldPid=" + existing.FLD_PID + "|oldLevel=" + existing.武功_等级 +
+					"|replacementPid=" + skill.FLD_PID + "|column=FLD_升天武功|recordLayout=int32_pid_le,int32_level_le|action=replace_legacy_430_436_conflict");
+			}
+
+			LoaiVoCong learnedSkill = new LoaiVoCong(skill.FLD_PID);
+			learnedSkill.武功_等级 = 0;
+			VoCongMoi[skill.FLD_武功类型, skill.FLD_INDEX] = learnedSkill;
+			changed = true;
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION|phase=unlock_exact|targetJobLevel=" + targetJobLevel +
+				"|skillPid=" + skill.FLD_PID + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX +
+				"|level=0|column=FLD_升天武功|requiresPlus=1|source=promotion_class23_exact_pid");
+		}
+
+		if (changed)
+		{
+			保存人物数据存储过程();
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_PROMOTION_PERSIST|targetJobLevel=" + targetJobLevel +
+				"|skillPids=" + string.Join(",", skillPids) + "|column=FLD_升天武功|mode=immediate_character_save");
+		}
+		return true;
+	}
+
+	private bool TryUseV25MartialBook(int itemPid, out int[] learnedSkillPids, out bool learned)
+	{
+		learnedSkillPids = null;
 		learned = false;
 		if (base.Client == null || !base.Client.LaV25)
 		{
 			return false;
 		}
-		int skillPid;
-		switch (itemPid)
+		if (!V25Job14MartialBookPolicy.TryGetSkillGroup(itemPid, out var skillPids))
 		{
-		case 1000002211:
-			skillPid = 7000405;
-			break;
-		case 1000002212:
-			skillPid = 7000406;
-			break;
-		case 1000002213:
-			skillPid = 7000407;
-			break;
-		case 1000002214:
-			skillPid = 7000602;
-			break;
-		case 1000002215:
-		case 1000002216:
-		case 1000002217:
-		case 1000002218:
-		case 1000002219:
-		case 1000002220:
-		case 1000002221:
-			skillPid = 7000601;
-			break;
-		default:
 			return false;
 		}
-		if (!World.TBL_KONGFU.TryGetValue(skillPid, out var skill) || skill == null)
+		learnedSkillPids = skillPids;
+		int skillJob = base.Player_Job;
+		var contracts = new LoaiVoCong[skillPids.Length];
+		for (int i = 0; i < skillPids.Length; i++)
 		{
-			Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_UNRESOLVED|phase=use|itemPid=" + itemPid + "|skillPid=" + skillPid + "|reason=no_TBL_XWWL_KONGFU_family|action=item_preserved|job=" + base.Player_Job + "|jobLevel=" + base.Player_Job_leve);
-			return true;
+			int skillPid = skillPids[i];
+			if (!World.TBL_KONGFU.TryGetValue(skillPid, out var skill) || skill == null)
+			{
+				Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_UNRESOLVED|phase=group_preflight|itemPid=" + itemPid + "|skillPids=" + string.Join(",", skillPids) + "|missingSkillPid=" + skillPid + "|reason=no_TBL_XWWL_KONGFU_family|action=item_preserved|job=" + base.Player_Job + "|jobLevel=" + base.Player_Job_leve);
+				return true;
+			}
+			if ((skill.FLD_JOB != 0 && skill.FLD_JOB != skillJob) ||
+				(skill.FLD_ZX != 0 && skill.FLD_ZX != base.Player_Zx) ||
+				skill.FLD_JOBLEVEL > base.Player_Job_leve || skill.FLD_LEVEL > base.Player_Level)
+			{
+				Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_REJECT|phase=group_preflight|itemPid=" + itemPid + "|skillPid=" + skillPid + "|playerJob=" + skillJob + "|skillJob=" + skill.FLD_JOB + "|requiredJobLevel=" + skill.FLD_JOBLEVEL + "|requiredLevel=" + skill.FLD_LEVEL + "|reason=eligibility_gate|action=item_preserved");
+				return true;
+			}
+			if (skill.FLD_武功类型 < 0 || skill.FLD_武功类型 >= VoCongMoi.GetLength(0) ||
+				skill.FLD_INDEX < 0 || skill.FLD_INDEX >= VoCongMoi.GetLength(1))
+			{
+				Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_REJECT|phase=group_preflight|itemPid=" + itemPid + "|skillPid=" + skillPid + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX + "|reason=slot_out_of_range|action=item_preserved");
+				return true;
+			}
+			if (VoCongMoi[skill.FLD_武功类型, skill.FLD_INDEX] != null)
+			{
+				系统提示("武功 " + skill.FLD_NAME + " 不能重复修炼。");
+				Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_REJECT|phase=group_preflight|itemPid=" + itemPid + "|skillPid=" + skillPid + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX + "|reason=slot_already_occupied|action=item_preserved");
+				return true;
+			}
+			contracts[i] = skill;
 		}
-		int skillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, true);
-		if (skill.FLD_JOB != 0 && skill.FLD_JOB != skillJob)
+
+		// Do not call 学习武功书 here. Job14 is mapped to legacy DB job 4 and
+		// its V25 ascension indexes overlap the old job-4 grid. Looking up by
+		// (job,type,index) can therefore select an old-class PID. The book policy
+		// and catalog already proved the exact PIDs, so install those instances
+		// atomically after the complete group preflight.
+		for (int i = 0; i < contracts.Length; i++)
 		{
-			Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_REJECT|phase=use|itemPid=" + itemPid + "|skillPid=" + skillPid + "|mappedJob=" + skillJob + "|skillJob=" + skill.FLD_JOB + "|reason=job_gate");
-			return true;
+			LoaiVoCong skill = contracts[i];
+			LoaiVoCong learnedSkill = new LoaiVoCong(skill.FLD_PID);
+			learnedSkill.武功_等级 = V25Job14AscensionSkillPolicy.IsAscensionSkill(skill.FLD_PID) ? 0 : learnedSkill.武功_等级;
+			VoCongMoi[skill.FLD_武功类型, skill.FLD_INDEX] = learnedSkill;
+			Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK|phase=learned_group_member|itemPid=" + itemPid + "|skillPids=" + string.Join(",", skillPids) + "|skillPid=" + skill.FLD_PID + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX + "|level=" + learnedSkill.武功_等级 + "|requiresPlus=" + (V25Job14AscensionSkillPolicy.IsAscensionSkill(skill.FLD_PID) ? 1 : 0) + "|playerJob=" + skillJob + "|maxLevel=" + skill.FLD_武功最高级别 + "|source=V25_YBi_416B_group");
 		}
-		if (!LoaiVoCong.检查修炼条件(this, skill.FLD_武功类型, skill.FLD_INDEX))
-		{
-			return true;
-		}
-		LoaiVoCong.学习武功书(this, skill.FLD_武功类型, skill.FLD_INDEX);
 		learned = true;
-		Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK|phase=learned|itemPid=" + itemPid + "|skillPid=" + skillPid + "|skillType=" + skill.FLD_武功类型 + "|skillIndex=" + skill.FLD_INDEX + "|mappedJob=" + skillJob + "|maxLevel=" + skill.FLD_武功最高级别 + "|source=YBi+mugong");
+		Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_GROUP|phase=learned|itemPid=" + itemPid + "|skillPids=" + string.Join(",", skillPids) + "|memberCount=" + skillPids.Length + "|action=consume_once_then_persist");
 		return true;
 	}
 
@@ -61595,8 +61733,9 @@ catch (Exception exLog)
 				系统提示("历练不足了,学习武功书需要" + value.FLD_NEED_FIGHTEXP + "历练.");
 				return;
 			}
+			int[] v25MartialSkillPids;
 			bool v25MartialLearned;
-			bool v25MartialHandled = TryUseV25MartialBook(num3, out v25MartialLearned);
+			bool v25MartialHandled = TryUseV25MartialBook(num3, out v25MartialSkillPids, out v25MartialLearned);
 			if (v25MartialHandled && !v25MartialLearned)
 			{
 				return;
@@ -62734,6 +62873,14 @@ catch (Exception exLog)
 			UpdateSkillsAndStatus();
 			UpdateMoneyAndWeight();
 			UpdateExperienceAndTraining();
+			if (v25MartialHandled && v25MartialLearned)
+			{
+				保存人物数据存储过程();
+				Form1.WriteLine(7, "V25JOB14_MARTIAL_BOOK_PERSIST|itemPid=" + num3 + "|skillPids=" + string.Join(",", v25MartialSkillPids ?? new int[0]) +
+					"|memberCount=" + (v25MartialSkillPids == null ? 0 : v25MartialSkillPids.Length) +
+					"|column=" + ((v25MartialSkillPids != null && v25MartialSkillPids.Length > 0 && V25Job14AscensionSkillPolicy.IsAscensionSkill(v25MartialSkillPids[0])) ? "FLD_升天武功" : "FLD_KONGFU") +
+					"|mode=post_item_consume_immediate_character_save");
+			}
 		}
 catch (Exception exLog)
 {
@@ -74413,12 +74560,12 @@ catch (Exception exLog)
 				}
 				return;
 			}
-			int mappedSkillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
-			if (value.FLD_JOB != 0 && value.FLD_JOB != mappedSkillJob)
+			int skillJob = base.Player_Job;
+			if (value.FLD_JOB != 0 && value.FLD_JOB != skillJob)
 			{
 				if (base.Client != null && base.Client.LaV25 && base.Player_Job == 14)
 				{
-					Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=job_gate|skillPid=" + num2 + "|mappedJob=" + mappedSkillJob + "|skillJob=" + value.FLD_JOB);
+					Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=job_gate|skillPid=" + num2 + "|playerJob=" + skillJob + "|skillJob=" + value.FLD_JOB);
 				}
 				return;
 			}
@@ -74443,10 +74590,33 @@ catch (Exception exLog)
 				return;
 			}
 			LoaiVoCong 武功类2 = new LoaiVoCong(num2);
+			if (V25Job14AscensionSkillPolicy.IsAscensionSkill(num2) &&
+				(VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX] == null ||
+				 VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX].FLD_PID != num2))
+			{
+				Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=ascension_book_gate|skillPid=" + num2 +
+					"|reason=requires_book_unlock_level0|action=preserve_client_state");
+				return;
+			}
 			if (base.Player_Job == 8 || base.Player_Job == 9 || base.Player_Job == 13 || v25Job14NativeMartialSkill)
 			{
 				if (VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX] == null || VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX].武功_等级 == 0)
 				{
+					int initialExperienceCost = value.FLD_NEEDEXP;
+					if (V25Job14AscensionSkillPolicy.TryGetUpgradeRequirements(num2, 0,
+						out var initialRequiredJobLevel, out var initialRequiredPlayerLevel, out var initialRequiredExperience))
+					{
+						if (base.Player_Job_leve < initialRequiredJobLevel || base.Player_Level < initialRequiredPlayerLevel ||
+							base.Player_ExpErience < initialRequiredExperience)
+						{
+							Form1.WriteLine(7, "V25JOB14_SKILL_LEARN_REJECT|phase=ascension_rank1_gate|skillPid=" + num2 +
+								"|requiredJobLevel=" + initialRequiredJobLevel + "|requiredPlayerLevel=" + initialRequiredPlayerLevel +
+								"|requiredExperience=" + initialRequiredExperience + "|currentJobLevel=" + base.Player_Job_leve +
+								"|currentPlayerLevel=" + base.Player_Level + "|currentExperience=" + base.Player_ExpErience);
+							return;
+						}
+						initialExperienceCost = initialRequiredExperience;
+					}
 					if (武功类2.FLD_PID == 2009101)
 					{
 						for (int i = 0; i < 3; i++)
@@ -74498,7 +74668,13 @@ catch (Exception exLog)
 					}
 					武功类2.武功_等级 = 1;
 					VoCongMoi[武功类2.FLD_武功类型, 武功类2.FLD_INDEX] = 武功类2;
-					base.Player_ExpErience -= value.FLD_NEEDEXP;
+					base.Player_ExpErience -= initialExperienceCost;
+					if (V25Job14AscensionSkillPolicy.IsAscensionSkill(num2))
+					{
+						Form1.WriteLine(7, "V25JOB14_ASCENSION_RANK_TRANSITION|skillPid=" + num2 +
+							"|from=0|to=1|experienceCost=" + initialExperienceCost +
+							"|ascensionPointCost=" + value.FLD_每级武功点数 + "|source=client_plus");
+					}
 				}
 				else
 				{
@@ -74633,7 +74809,8 @@ catch (Exception exLog)
 			}
 			UpdateExperienceAndTraining();
 			UpdateSkillsAndStatus();
-			学习技能提示();
+			LoaiVoCong updatedSkillForAck = VoCongMoi[value.FLD_武功类型, value.FLD_INDEX];
+			学习技能提示(updatedSkillForAck == null ? 1 : updatedSkillForAck.武功_等级);
 			记算夫妻武功攻击力数据();
 			if (v25Job14NativeMartialSkill)
 			{
@@ -74646,7 +74823,7 @@ catch (Exception exLog)
 				// the character row immediately for this verified native skill only;
 				// V24 and all other jobs retain the existing save cadence.
 				保存人物数据存储过程();
-				Form1.WriteLine(7, "V25JOB14_SKILL_PERSIST|skillPid=" + num2 + "|level=" + (learnedSkill == null ? 0 : learnedSkill.武功_等级) + "|remainingExp=" + base.Player_ExpErience + "|column=FLD_KONGFU|mode=immediate_character_save");
+				Form1.WriteLine(7, "V25JOB14_SKILL_PERSIST|skillPid=" + num2 + "|level=" + (learnedSkill == null ? 0 : learnedSkill.武功_等级) + "|remainingExp=" + base.Player_ExpErience + "|column=" + (value.FLD_武功类型 == 3 ? "FLD_升天武功" : "FLD_KONGFU") + "|mode=immediate_character_save");
 			}
 		}
 		else if (num == base.ID_ToanServerCuaPetNhanVat && World.TBL_KONGFU.TryGetValue(num2, out value2))
@@ -74816,6 +74993,10 @@ catch (Exception exLog)
 
 	private void 加升天武功点(byte[] data, int length)
 	{
+		if (TryHandleV25Job14AscensionUpgrade(data, length))
+		{
+			return;
+		}
 		int num = BitConverter.ToInt32(data, 10);
 		if (!World.TBL_KONGFU.TryGetValue(num, out var value) || value.FLD_武功类型 != 3)
 		{
@@ -74910,7 +75091,7 @@ catch (Exception exLog)
 
 	public void 学习技能(int FLD_武功类型, int FLD_INDEX)
 	{
-		int skillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+		int skillJob = base.Player_Job;
 		LoaiVoCong wg = LoaiVoCong.GetWg(base.Player_Zx, skillJob, FLD_武功类型, FLD_INDEX);
 		if (wg != null)
 		{
@@ -74925,7 +75106,7 @@ catch (Exception exLog)
 
     public void LearningSkills(int FLD_VoCongLoaiHinh, int FLD_INDEX, int FLD_SKILL_LV = 0)
     {
-        int skillJob = PlayersBes.ResolveV25SkillJob(base.Player_Job, base.Client != null && base.Client.LaV25);
+		int skillJob = base.Player_Job;
         LoaiVoCong wg = LoaiVoCong.GetWg(base.Player_Zx, skillJob, FLD_VoCongLoaiHinh, FLD_INDEX);
         if (wg != null)
         {
@@ -74957,15 +75138,150 @@ catch (Exception exLog)
 		}
 	}
 
-	public void 学习技能提示()
+	public void 学习技能提示(int v25SkillLevel = 1)
 	{
 		byte[] array = Converter.hexStringToByte("AA554A01000046003C01000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000AC260000000000000000000055AA");
 		Buffer.BlockCopy(BitConverter.GetBytes(base.Player_ExpErience), 0, array, 322, 4);
 		Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, array, 4, 2);
 		if (base.Client != null)
 		{
-			base.Client.Send(array, array.Length);
+			if (base.Client.LaV25)
+			{
+				// V25 FIX: remote 2026-09-22 skill-up capture proves that the
+				// acknowledgement following C0/006B is a 338-byte standard frame:
+				// uint32 worldId at +4, opcode 0x0046 at +8 and body length at +10.
+				// The legacy 336-byte template keeps opcode at +6. NetState.Send
+				// dropped that source frame, leaving the UI at level 0 even though
+				// GS memory and FLD_升天武功 had already advanced.
+				byte[] v25Ack = new byte[array.Length + 2];
+				Buffer.BlockCopy(array, 0, v25Ack, 0, 6);
+				Buffer.BlockCopy(array, 6, v25Ack, 8, array.Length - 6);
+				Buffer.BlockCopy(BitConverter.GetBytes(base.ID_ToanServerCuaNhanVat), 0, v25Ack, 4, 4);
+				Buffer.BlockCopy(BitConverter.GetBytes((ushort)(v25Ack.Length - 6)), 0, v25Ack, 2, 2);
+				// The V25 0x0046 body is [result:int32][learned level:int32]...
+				// (body starts at frame +12). The legacy template contains level 1,
+				// which is correct only for the first learn. Keeping that constant after
+				// an upgrade makes the 0x0045 UI retain a stale visual rank even though
+				// C0/006B and FLD_升天武功 already contain the new value.
+				int acknowledgedLevel = Math.Max(0, v25SkillLevel);
+				Buffer.BlockCopy(BitConverter.GetBytes(acknowledgedLevel), 0, v25Ack, 16, 4);
+				base.Client.SendFullPacket_V22(v25Ack);
+				Form1.WriteLine(7, "V25SKILL_LEARN_ACK|phase=send|op=0x0046|frameLen=" + v25Ack.Length +
+					"|declared=" + BitConverter.ToUInt16(v25Ack, 2) + "|worldId=" + base.ID_ToanServerCuaNhanVat +
+					"|skillLevel=" + acknowledgedLevel + "|experience=" + base.Player_ExpErience + "|layout=remote_338_standard_header");
+			}
+			else
+			{
+				base.Client.Send(array, array.Length);
+			}
 		}
+	}
+
+	private bool TryHandleV25Job14AscensionUpgrade(byte[] data, int length)
+	{
+		if (base.Client == null || !base.Client.LaV25 || base.Player_Job != 14)
+		{
+			return false;
+		}
+
+		int skillPid;
+		if (!V25Job14AscensionUpgradeWire.TryReadSkillPid(data, length, out skillPid))
+		{
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=parse|op=0x1806|len=" + length +
+				"|reason=invalid_v25_dispatch_frame|expectedPidOffset=10");
+			return true;
+		}
+
+		Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_RX|op=0x1806|skillPid=" + skillPid +
+			"|len=" + length + "|pidOffset=10|frameStage=post_dispatch_normalized|jobLevel=" + base.Player_Job_leve + "|playerLevel=" + base.Player_Level);
+
+		LoaiVoCong contract;
+		if (!World.TBL_KONGFU.TryGetValue(skillPid, out contract) || contract == null ||
+			!V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid) || contract.FLD_武功类型 != 3)
+		{
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=catalog|skillPid=" + skillPid +
+				"|reason=missing_or_non_native_ascension_pid");
+			return true;
+		}
+
+		int skillJob = base.Player_Job;
+		if ((contract.FLD_JOB != 0 && contract.FLD_JOB != skillJob) ||
+			(contract.FLD_ZX != 0 && contract.FLD_ZX != base.Player_Zx) ||
+			contract.FLD_INDEX < 0 || contract.FLD_INDEX >= VoCongMoi.GetLength(1))
+		{
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=contract|skillPid=" + skillPid +
+				"|playerJob=" + skillJob + "|skillJob=" + contract.FLD_JOB + "|skillZX=" + contract.FLD_ZX +
+				"|playerZX=" + base.Player_Zx + "|skillIndex=" + contract.FLD_INDEX + "|reason=contract_mismatch");
+			return true;
+		}
+
+		LoaiVoCong learnedSkill = VoCongMoi[3, contract.FLD_INDEX];
+		if (learnedSkill == null || learnedSkill.FLD_PID != skillPid)
+		{
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=ownership|skillPid=" + skillPid +
+				"|skillIndex=" + contract.FLD_INDEX + "|existingPid=" + (learnedSkill == null ? 0 : learnedSkill.FLD_PID) +
+				"|reason=exact_pid_not_unlocked");
+			return true;
+		}
+
+		int currentLevel = learnedSkill.武功_等级;
+		int requiredJobLevel;
+		int requiredPlayerLevel;
+		int requiredExperience;
+		if (!V25Job14AscensionSkillPolicy.TryGetUpgradeRequirements(skillPid, currentLevel,
+			out requiredJobLevel, out requiredPlayerLevel, out requiredExperience))
+		{
+			if (currentLevel >= contract.FLD_武功最高级别)
+			{
+				learnedSkill.武功_等级 = contract.FLD_武功最高级别;
+			}
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=rank_gate|skillPid=" + skillPid +
+				"|currentLevel=" + currentLevel + "|maxLevel=" + contract.FLD_武功最高级别 + "|reason=max_or_unmapped_rank");
+			return true;
+		}
+
+		if (base.Player_Job_leve < requiredJobLevel || base.Player_Level < requiredPlayerLevel)
+		{
+			ThongBaoHeThong("Nhân vật cần Thăng Thiên " + (requiredJobLevel - 5) + " và cấp " + requiredPlayerLevel + " để tăng kỹ năng này.");
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=eligibility|skillPid=" + skillPid +
+				"|currentLevel=" + currentLevel + "|requiredJobLevel=" + requiredJobLevel +
+				"|requiredPlayerLevel=" + requiredPlayerLevel + "|currentJobLevel=" + base.Player_Job_leve +
+				"|currentPlayerLevel=" + base.Player_Level + "|reason=promotion_or_level_gate");
+			return true;
+		}
+
+		int pointCost = currentLevel <= 0 ? 0 : currentLevel * contract.FLD_每级武功点数;
+		if (base.Player_ExpErience < requiredExperience)
+		{
+			ThongBaoHeThong("Lịch luyện cần đạt " + requiredExperience + " để tăng kỹ năng này.");
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=experience|skillPid=" + skillPid +
+				"|currentLevel=" + currentLevel + "|requiredExperience=" + requiredExperience +
+				"|currentExperience=" + base.Player_ExpErience + "|reason=insufficient_experience");
+			return true;
+		}
+		if (DiemVoCongThangThien < pointCost)
+		{
+			ThongBaoHeThong("Điểm Võ công Thăng Thiên không đủ, không thể tu luyện.");
+			Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_REJECT|phase=points|skillPid=" + skillPid +
+				"|currentLevel=" + currentLevel + "|pointCost=" + pointCost + "|currentPoints=" + DiemVoCongThangThien +
+				"|reason=insufficient_ascension_points");
+			return true;
+		}
+
+		base.Player_ExpErience -= requiredExperience;
+		DiemVoCongThangThien -= pointCost;
+		learnedSkill.武功_等级 = currentLevel + 1;
+		UpdateExperienceAndTraining();
+		UpdateSkillsAndStatus();
+		学习技能提示(learnedSkill.武功_等级);
+		Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_APPLY|op=0x1806|skillPid=" + skillPid +
+			"|from=" + currentLevel + "|to=" + learnedSkill.武功_等级 + "|experienceCost=" + requiredExperience +
+			"|pointCost=" + pointCost + "|remainingExperience=" + base.Player_ExpErience +
+			"|remainingPoints=" + DiemVoCongThangThien + "|statusWire=C0/006B|ackWire=0x0046");
+		保存人物数据存储过程();
+		Form1.WriteLine(7, "V25JOB14_ASCENSION_UPGRADE_PERSIST|skillPid=" + skillPid +
+			"|level=" + learnedSkill.武功_等级 + "|column=FLD_升天武功|mode=immediate_character_save");
+		return true;
 	}
 
 	public void 技能连击(byte[] data, int length)
@@ -75386,12 +75702,12 @@ catch (Exception exLog)
 
 	private static bool UsesV25Job14CombatWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502 || V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid));
 	}
 
 	private static bool UsesV25Job14EffectWire(Players play, int skillPid)
 	{
-		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502);
+		return IsV25Job14Session(play) && (skillPid == 0 || skillPid == 7000101 || skillPid == 7000102 || skillPid == 7000103 || skillPid == 7000104 || skillPid == 7000105 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000403 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000501 || skillPid == 7000502 || V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid));
 	}
 
 	// V25 does not accept the legacy outer 0x000A used by V24 for an accepted
@@ -79364,6 +79680,24 @@ catch (Exception exLog)
 		foreach (byte[] t in _v25WorldTailTemplates)
 		{
 			byte[] frame = (byte[])t.Clone();
+			ushort innerOpcode;
+			int innerBodyLength;
+			if (TryGetV25C0InnerOpcode(frame, out innerOpcode, out innerBodyLength) && innerOpcode == 0x006B)
+			{
+				// V25 FIX: the captured world-tail contains three status snapshots
+				// belonging to the remote evidence character. Replaying those static
+				// 0x006B bodies after the dynamic local snapshot overwrites the local
+				// martial/ascension levels in the client (for example DB level 6 is
+				// rendered again as level 0). Preserve the proven 0069/0069/006B
+				// ordering, but generate every 006B checkpoint from this character's
+				// current VoCongMoi state. This branch is reachable only in the V25
+				// login/world-tail flow; V24 framing and serializers stay unchanged.
+				Form1.WriteLine(7, "V25WORLDTAIL_DYNAMIC_REPLACE|templateInner=0x006B|bodyLen=" + innerBodyLength +
+					"|replacement=UpdateSkillsAndStatus|worldId=" + base.ID_ToanServerCuaNhanVat +
+					"|reason=prevent_remote_skill_state_overwrite");
+				UpdateSkillsAndStatus();
+				continue;
+			}
 			// frame+4 là COUNT bản ghi của envelope 00C0 (remote luôn = 1) — KHÔNG patch
 			// ID vào đây. Chỉ patch inner record ID tại +17 (nằm trong literal run LZF).
 			if (frame.Length > 21)

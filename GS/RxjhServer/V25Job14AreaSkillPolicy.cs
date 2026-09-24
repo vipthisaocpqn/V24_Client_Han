@@ -13,7 +13,7 @@ public static class V25Job14AreaSkillPolicy
 {
 	public static bool IsAreaSkill(int skillPid)
 	{
-		return skillPid == 7000102 || skillPid == 7000104 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000502;
+		return skillPid == 7000102 || skillPid == 7000104 || skillPid == 7000401 || skillPid == 7000402 || skillPid == 7000404 || skillPid == 7000405 || skillPid == 7000406 || skillPid == 7000407 || skillPid == 7000502 || V25Job14AscensionSkillPolicy.IsAreaSkill(skillPid);
 	}
 
 	public static int ResolveTargetCount(int skillPid, int learnedLevel, int databaseFallback)
@@ -26,6 +26,10 @@ public static class V25Job14AreaSkillPolicy
 		if (skillPid == 7000407 || skillPid == 7000502)
 		{
 			return learnedLevel >= 3 ? 5 : 4;
+		}
+		if (V25Job14AscensionSkillPolicy.IsAscensionSkill(skillPid))
+		{
+			return V25Job14AscensionSkillPolicy.ResolveTargetCount(skillPid, databaseFallback);
 		}
 		return learnedLevel >= 3 ? 4 : 3;
 	}

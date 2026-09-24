@@ -867,13 +867,16 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(6))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 6);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
-				Play.发送六转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(6))
+				{
+					Play.发送六转技能书(num);
+				}
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();
 				Play.InitializeEquippedItems();
@@ -930,13 +933,16 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(7))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 7);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
-				Play.发送七转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(7))
+				{
+					Play.发送七转技能书(num);
+				}
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();
 				Play.InitializeEquippedItems();
@@ -993,13 +999,16 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(8))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 8);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
-				Play.发送八转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(8))
+				{
+					Play.发送八转技能书(num);
+				}
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();
 				Play.InitializeEquippedItems();
@@ -1056,14 +1065,17 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(9))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 9);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
 				Play.神女武功点数 += 10;
-				Play.发送九转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(9))
+				{
+					Play.发送九转技能书(num);
+				}
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();
 				Play.InitializeEquippedItems();
@@ -1119,14 +1131,17 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(10))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 10);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
 				Play.神女武功点数 += 10;
-				Play.发送十转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(10))
+				{
+					Play.发送十转技能书(num);
+				}
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();
 				Play.InitializeEquippedItems();
@@ -1182,14 +1197,17 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(11))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 11);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
 				Play.神女武功点数 += 10;
-				Play.发送十一转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(11))
+				{
+					Play.发送十一转技能书(num);
+				}
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();
 				Play.InitializeEquippedItems();
@@ -1245,14 +1263,17 @@ public class MissionClass : IDisposable
 				break;
 			}
 			int num = Play.GetInventoryEmptySlot(Play);
-			if (num != -1)
+			if (num != -1 || Play.UsesV25Job14AscensionPromotionFlow(12))
 			{
 				Play.ChangeCharacterClass(Play.Player_Zx, 12);
 				Play.发送转职武器();
 				任务提示(任务ID, 21, 1);
 				设置任务(任务ID, 1);
 				Play.神女武功点数 += 28;
-				Play.发送十二转技能书(num);
+				if (!Play.TryUnlockV25Job14AscensionPromotionSkills(12))
+				{
+					Play.发送十二转技能书(num);
+				}
 				Play.储存反制气功();
 				Play.更新人物数据(Play);
 				Play.UpdateExperienceAndTraining();

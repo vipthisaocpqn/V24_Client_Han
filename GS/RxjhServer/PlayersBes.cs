@@ -153,6 +153,32 @@ public class PlayersBes : 气功属性
 		return nativeSkill;
 	}
 
+	// The class-23 renderer has a dedicated branch for the 7000600 family.
+	// In addition to the type-3 status records above, that branch reads the
+	// legacy PID/rank/max arrays in the same 0x006B body at indexes 18 and 19.
+	// Job14 stores these skills natively in type 3 slots 3 and 6, so expose a
+	// V25-only read-only presentation overlay at otherwise-empty type-0 entries.
+	// This does not mutate VoCongMoi, FLD_INDEX, the saved blob, or gameplay.
+	private LoaiVoCong GetV25Job14AuxiliaryStatusSkill(int martialType, int martialIndex)
+	{
+		LoaiVoCong skill = VoCongMoi[martialType, martialIndex];
+		if (skill != null || Player_Job != 14 || Client == null || !Client.LaV25 || martialType != 0)
+		{
+			return skill;
+		}
+		if (martialIndex == 18)
+		{
+			LoaiVoCong nativeSkill = VoCongMoi[3, 3];
+			return (nativeSkill != null && nativeSkill.FLD_PID == 7000601) ? nativeSkill : null;
+		}
+		if (martialIndex == 19)
+		{
+			LoaiVoCong nativeSkill2 = VoCongMoi[3, 6];
+			return (nativeSkill2 != null && nativeSkill2.FLD_PID == 7000602) ? nativeSkill2 : null;
+		}
+		return null;
+	}
+
 	// Job 14 shares the verified TBL_XWWL_SKILL rows of job 4.  Keep this
 	// diagnostic one-shot so frequent status recalculations do not add latency.
 	private int _v25Job14QigongLogOnce;
@@ -18289,9 +18315,10 @@ public class PlayersBes : 气功属性
 			发包类.Write2(0);
 			for (int j = 0; j < 32; j++)
 			{
-				if (VoCongMoi[0, j] != null)
+				LoaiVoCong v25AuxiliaryStatusSkill = GetV25Job14AuxiliaryStatusSkill(0, j);
+				if (v25AuxiliaryStatusSkill != null)
 				{
-					发包类.Write4(VoCongMoi[0, j].FLD_PID);
+					发包类.Write4(v25AuxiliaryStatusSkill.FLD_PID);
 				}
 				else
 				{
@@ -18324,9 +18351,10 @@ public class PlayersBes : 气功属性
 			num = 4;
 			for (int m = 0; m < 32; m++)
 			{
-				if (VoCongMoi[0, m] != null)
+				LoaiVoCong v25AuxiliaryStatusSkill2 = GetV25Job14AuxiliaryStatusSkill(0, m);
+				if (v25AuxiliaryStatusSkill2 != null)
 				{
-					发包类.Write2(VoCongMoi[0, m].武功_等级);
+					发包类.Write2(v25AuxiliaryStatusSkill2.武功_等级);
 				}
 				else
 				{
@@ -18358,9 +18386,10 @@ public class PlayersBes : 气功属性
 			num = 5;
 			for (int num3 = 0; num3 < 32; num3++)
 			{
-				if (VoCongMoi[0, num3] != null)
+				LoaiVoCong v25AuxiliaryStatusSkill3 = GetV25Job14AuxiliaryStatusSkill(0, num3);
+				if (v25AuxiliaryStatusSkill3 != null)
 				{
-					发包类.Write2(VoCongMoi[0, num3].FLD_武功最高级别);
+					发包类.Write2(v25AuxiliaryStatusSkill3.FLD_武功最高级别);
 				}
 				else
 				{
